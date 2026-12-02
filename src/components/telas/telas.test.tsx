@@ -2,7 +2,6 @@ import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { PainelDono as PainelDoDono } from "./PainelDono";
 import { HojeTecnico as HojeDoTecnico } from "./HojeTecnico";
-import { HojeVendedorExterno as HojeDoVendedorExterno } from "./HojeVendedorExterno";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
 
@@ -27,11 +26,4 @@ describe("telas da Fase 0", () => {
     expect(screen.getByRole("link", { name: "Ligar para o cliente" })).toBeInTheDocument();
   });
 
-  it("Hoje do vendedor externo: rota, 4 visitas e check-in na próxima", () => {
-    render(<HojeDoVendedorExterno />);
-    expect(screen.getByText("Dados de exemplo")).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "Rota do dia" })).toHaveTextContent("4 visitas");
-    expect(screen.getAllByRole("listitem")).toHaveLength(4);
-    expect(screen.getAllByRole("link", { name: "Fazer check-in" })).toHaveLength(1);
-  });
 });

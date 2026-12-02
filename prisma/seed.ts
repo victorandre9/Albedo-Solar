@@ -61,6 +61,21 @@ async function main() {
 
   await catalogoEClientesDeExemplo(empresa.id);
 
+  const carlos = await prisma.usuario.findUnique({ where: { email: `carlos@${DOMINIO}` } });
+  if (carlos && (await prisma.visita.count({ where: { vendedorId: carlos.id } })) === 0) {
+    const clientes = await prisma.cliente.findMany({ where: { empresaId: empresa.id }, include: { imoveis: { take: 1 } }, take: 3 });
+    await prisma.cliente.updateMany({ where: { id: { in: clientes.map((c) => c.id) } }, data: { donoId: carlos.id } });
+    const hoje = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+    const horas = ["09:00", "11:00", "15:00"];
+    await prisma.visita.createMany({
+      data: clientes.map((c, i) => ({
+        empresaId: empresa.id, vendedorId: carlos.id, clienteId: c.id, imovelId: c.imoveis[0]?.id,
+        agendadaPara: new Date(`${hoje}T${horas[i]}:00-03:00`), objetivo: ["Apresentar proposta (exemplo)", "Visita técnica (exemplo)", "Renovação de laudo (exemplo)"][i],
+      })),
+    });
+    console.log("Visitas de exemplo do Carlos criadas para hoje.");
+  }
+
   if ((await prisma.regraComissao.count({ where: { empresaId: empresa.id } })) === 0) {
     // Regras de EXEMPLO: o cliente ainda vai definir as reais.
     await prisma.regraComissao.createMany({

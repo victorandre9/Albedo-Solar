@@ -10,7 +10,7 @@ export function AbasComercial({ atual, perfis }: { atual: string; perfis: readon
     { href: "/comercial/orcamentos", rotulo: "Orçamentos" },
     { href: "/comercial/funil", rotulo: "Funil de projetos" },
     { href: "/comercial/metas", rotulo: "Metas e comissão" },
-    ...(gestao ? [{ href: "/comercial/equipe", rotulo: "Equipe e distribuição" }] : []),
+    ...(gestao ? [{ href: "/comercial/visitas", rotulo: "Visitas" }, { href: "/comercial/equipe", rotulo: "Equipe e distribuição" }] : []),
   ];
   return (
     <nav aria-label="Seções do comercial" className="flex flex-wrap gap-2">

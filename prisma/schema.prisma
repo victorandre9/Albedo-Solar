@@ -119,6 +119,7 @@ model Usuario {
   negocios      Negocio[]       @relation("negociosVendedor")
   comissoes     ComissaoParcela[]
   metas         Meta[]
+  visitas       Visita[]        @relation("visitasVendedor")
 
   @@index([empresaId])
 }
@@ -254,6 +255,7 @@ model Cliente {
   apoios     ClienteApoio[]
   leads      Lead[]
   orcamentos Orcamento[]
+  visitas    Visita[]
   negocios   Negocio[]
 
   @@unique([empresaId, documento])
@@ -292,6 +294,7 @@ model Imovel {
   atualizadoEm     DateTime     @updatedAt
 
   orcamentos Orcamento[]
+  visitas    Visita[]
 
   @@index([empresaId, bairro])
   @@index([clienteId])
@@ -624,4 +627,34 @@ model Meta {
 
   @@unique([vendedorId, mes])
   @@index([empresaId, mes])
+}
+
+enum StatusVisita {
+  AGENDADA
+  FEITA
+  CANCELADA
+}
+
+/// Visita comercial do vendedor externo, com check-in por GPS.
+model Visita {
+  id              String       @id @default(cuid())
+  empresaId       String
+  vendedorId      String
+  vendedor        Usuario      @relation("visitasVendedor", fields: [vendedorId], references: [id], onDelete: Cascade)
+  clienteId       String
+  cliente         Cliente      @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  imovelId        String?
+  imovel          Imovel?      @relation(fields: [imovelId], references: [id], onDelete: SetNull)
+  agendadaPara    DateTime
+  objetivo        String
+  status          StatusVisita @default(AGENDADA)
+  checkinEm       DateTime?
+  checkinLat      Float?
+  checkinLng      Float?
+  checkinPrecisao Float?
+  checkoutEm      DateTime?
+  resultado       String?
+  criadaEm        DateTime     @default(now())
+
+  @@index([empresaId, vendedorId, agendadaPara])
 }
