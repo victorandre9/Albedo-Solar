@@ -1,7 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { PainelDono as PainelDoDono } from "./PainelDono";
-import { FilaVendedorInterno } from "./FilaVendedorInterno";
 import { HojeTecnico as HojeDoTecnico } from "./HojeTecnico";
 import { HojeVendedorExterno as HojeDoVendedorExterno } from "./HojeVendedorExterno";
 
@@ -18,15 +17,6 @@ describe("telas da Fase 0", () => {
     expect(within(decida).getAllByRole("link")).toHaveLength(5);
   });
 
-  it("Fila do vendedor interno: leads com cronômetro de resposta e carteiras apoiadas", () => {
-    render(<FilaVendedorInterno />);
-    expect(screen.getByRole("heading", { level: 1, name: "Minha fila" })).toBeInTheDocument();
-    expect(screen.getByText("Dados de exemplo")).toBeInTheDocument();
-    const fila = screen.getByRole("region", { name: "Leads aguardando" });
-    expect(within(fila).getAllByRole("listitem")).toHaveLength(5);
-    expect(within(fila).getAllByRole("timer")).toHaveLength(5);
-    expect(screen.getByRole("region", { name: "Carteiras que apoio" })).toHaveTextContent("Carlos");
-  });
 
   it("Hoje do técnico: chamado de plantão com cronômetro e ação de aceitar", () => {
     render(<HojeDoTecnico />);

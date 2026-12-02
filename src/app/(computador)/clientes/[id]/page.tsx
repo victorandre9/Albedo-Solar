@@ -15,6 +15,10 @@ import { LIGACAO, ORIGEM, TIPO_IMOVEL } from "@/lib/rotulos-dominio";
 import { formatarDocumento } from "@/lib/documento";
 import { formatarTelefone, linkWhatsapp } from "@/lib/telefone";
 import { novoImovel, salvarCliente } from "../acoes";
+import { salvarCarteira } from "@/app/(computador)/comercial/acoes";
+import { listarEquipe } from "@/servicos/usuarios";
+import { obterEmpresa } from "@/servicos/configuracao";
+import { temPerfil } from "@/lib/permissoes";
 
 export const metadata: Metadata = { title: "Cliente" };
 
@@ -32,6 +36,10 @@ export default async function FichaCliente({ params }: PageProps<"/clientes/[id]
   const { id } = await params;
   const c = await carregar(ctx, id);
   const edita = podeEditarClientes(ctx.perfis);
+  const gestao = temPerfil(ctx.perfis, "DONO", "GESTOR_COMERCIAL");
+  const [equipe, empresa] = gestao ? await Promise.all([listarEquipe(ctx), obterEmpresa(ctx)]) : [[], null];
+  const vendedores = equipe.filter((u) => u.perfis.some((p) => p === "VENDEDOR_INTERNO" || p === "VENDEDOR_EXTERNO" || p === "GESTOR_COMERCIAL" || p === "DONO"));
+  const linhasApoio = [...c.apoios, ...Array.from({ length: Math.max(0, 2 - c.apoios.length) }, () => null)];
   const zap = linkWhatsapp(c.whatsapp);
   return (
     <>
@@ -85,7 +93,29 @@ export default async function FichaCliente({ params }: PageProps<"/clientes/[id]
             <p className="text-sm text-texto-suave">Orçamentos, ordens de serviço, laudos e garantias deste cliente aparecem aqui a partir das próximas fases.</p>
           </Cartao>
         </div>
-        <Cartao titulo="Dados do cliente" idTitulo="dados" className="xl:col-span-2">
+        <div className="flex min-w-0 flex-col gap-4 xl:col-span-2">
+        <Cartao titulo="Carteira" idTitulo="carteira">
+          <p className="text-sm">Dono: <b>{c.dono?.nome ?? "sem dono"}</b>{c.apoios.length > 0 && <> · Apoio: {c.apoios.map((a) => `${a.usuario.nome}${a.percentual != null ? ` (${a.percentual}%)` : ""}`).join(", ")}</>}</p>
+          {gestao && empresa && (
+            <Formulario acao={salvarCarteira} className="mt-3 flex flex-col gap-3" rotulo="Carteira do cliente">
+              <input type="hidden" name="clienteId" value={c.id} />
+              <Selecao rotulo="Dono da carteira" nome="donoId" idCampo="carteira-dono" vazio="Sem dono" opcoes={vendedores.map((v) => ({ valor: v.id, rotulo: v.nome }))} defaultValue={c.donoId ?? ""} ajuda="Recebe a comissão." />
+              {linhasApoio.map((a, n) => (
+                <div key={n} className="grid grid-cols-[1fr_6rem] gap-2">
+                  <Selecao rotulo={`Apoio ${n + 1}`} nome="apoioId" idCampo={`apoio-${n}`} vazio="—" opcoes={vendedores.map((v) => ({ valor: v.id, rotulo: v.nome }))} defaultValue={a?.usuarioId ?? ""} />
+                  {empresa.modoCarteira === "COMPARTILHADA" ? (
+                    <div>
+                      <label htmlFor={`apoio-pct-${n}`} className="text-sm font-semibold">% comissão</label>
+                      <input id={`apoio-pct-${n}`} name="apoioPercentual" type="number" min={0} max={100} defaultValue={a?.percentual ?? ""} className="mt-1 block min-h-11 w-full rounded-xl border border-borda-forte bg-superficie px-3" />
+                    </div>
+                  ) : <input type="hidden" name="apoioPercentual" value="" />}
+                </div>
+              ))}
+              <div><BotaoEnviar variante="contorno">Salvar carteira</BotaoEnviar></div>
+            </Formulario>
+          )}
+        </Cartao>
+        <Cartao titulo="Dados do cliente" idTitulo="dados">
           {edita ? (
             <Formulario acao={salvarCliente} className="flex flex-col gap-3" rotulo="Dados do cliente">
               <input type="hidden" name="id" value={c.id} />
@@ -102,6 +132,7 @@ export default async function FichaCliente({ params }: PageProps<"/clientes/[id]
             </dl>
           )}
         </Cartao>
+        </div>
       </div>
     </>
   );

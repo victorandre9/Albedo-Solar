@@ -149,3 +149,18 @@ describe("leads: distribuição e prazo de resposta", () => {
     await expect(criarLead(c.tec, { nome: "X lead", origem: "WHATSAPP" })).rejects.toMatchObject({ codigo: "PROIBIDO" });
   });
 });
+
+describe("configuração comercial", () => {
+  beforeEach(limparBanco);
+
+  it("gestor configura bairros/linhas/recebe leads e a regra de distribuição", async () => {
+    const c = await cenario();
+    const { configurarVendedor, definirDistribuicao, listarVendedores } = await import("./carteira");
+    await configurarVendedor(c.dono, c.ana.usuarioId, { bairros: ["Sion", "Sion"], linhasVenda: ["RESIDENCIAL"], recebeLeads: false });
+    await definirDistribuicao(c.dono, "REGIAO");
+    const ana = (await listarVendedores(c.dono)).find((v) => v.id === c.ana.usuarioId)!;
+    expect(ana).toMatchObject({ bairros: ["Sion"], linhasVenda: ["RESIDENCIAL"], recebeLeads: false });
+    await expect(configurarVendedor(c.dono, c.tec.usuarioId, { bairros: [], linhasVenda: [], recebeLeads: true })).rejects.toMatchObject({ codigo: "NAO_ENCONTRADO" });
+    await expect(definirDistribuicao(c.ana, "LINHA")).rejects.toMatchObject({ codigo: "PROIBIDO" });
+  });
+});

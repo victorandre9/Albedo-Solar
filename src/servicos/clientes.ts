@@ -124,7 +124,11 @@ export async function obterCliente(ctx: Contexto, id: string) {
   exigirLeituraClientes(ctx);
   const c = await dbDaEmpresa(ctx.empresaId).cliente.findFirst({
     where: { AND: [{ id }, await filtroCarteira(ctx)] },
-    include: { imoveis: { orderBy: { criadoEm: "asc" } } },
+    include: {
+      imoveis: { orderBy: { criadoEm: "asc" } },
+      dono: { select: { id: true, nome: true } },
+      apoios: { include: { usuario: { select: { id: true, nome: true } } } },
+    },
   });
   if (!c) throw naoEncontrado("Cliente");
   return c;

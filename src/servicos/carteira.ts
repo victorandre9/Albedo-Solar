@@ -85,3 +85,39 @@ export async function definirCarteiraCliente(ctx: Contexto, clienteId: string, e
       : []),
   ]);
 }
+
+const configVendedor = z.object({
+  bairros: z.array(z.string().trim().min(2).max(60)).max(100),
+  linhasVenda: z.array(z.enum(["PLANTAO_24H", "RESIDENCIAL", "COMERCIAL", "ENERGIA_SOLAR", "CARREGADOR_VEICULAR", "PROJETO_ELETRICO", "LAUDO_TECNICO", "PADRAO_CEMIG"])),
+  recebeLeads: z.boolean(),
+});
+
+/** Bairros, linhas e se o vendedor entra na distribuição automática. */
+export async function configurarVendedor(ctx: Contexto, id: string, entrada: z.input<typeof configVendedor>) {
+  exigirPerfil(ctx, "GESTOR_COMERCIAL");
+  const d = validar(configVendedor, entrada);
+  const r = await dbDaEmpresa(ctx.empresaId).usuario.updateMany({
+    where: { id, perfis: { hasSome: ["VENDEDOR_INTERNO", "VENDEDOR_EXTERNO"] } },
+    data: { ...d, bairros: [...new Set(d.bairros)] },
+  });
+  if (r.count === 0) throw naoEncontrado("Vendedor");
+}
+
+export async function definirDistribuicao(ctx: Contexto, modo: "RODIZIO" | "REGIAO" | "LINHA") {
+  exigirPerfil(ctx, "GESTOR_COMERCIAL");
+  const m = validar(z.enum(["RODIZIO", "REGIAO", "LINHA"], { error: "Escolha a regra de distribuição." }), modo);
+  await prisma.empresa.update({ where: { id: ctx.empresaId }, data: { modoDistribuicao: m } });
+}
+
+/** Vendedores com sua configuração comercial e tamanho da carteira. */
+export async function listarVendedores(ctx: Contexto) {
+  return dbDaEmpresa(ctx.empresaId).usuario.findMany({
+    where: { ativo: true, perfis: { hasSome: ["VENDEDOR_INTERNO", "VENDEDOR_EXTERNO"] } },
+    select: {
+      id: true, nome: true, perfis: true, regiao: true, bairros: true, linhasVenda: true, recebeLeads: true,
+      _count: { select: { clientesDono: true } },
+      apoiaExternos: { select: { externoId: true } },
+    },
+    orderBy: { nome: "asc" },
+  });
+}
