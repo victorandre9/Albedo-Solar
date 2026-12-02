@@ -1,7 +1,7 @@
 // Service worker do app de campo (técnico e vendedor externo).
 // - arquivos estáticos: cache primeiro (mudam de nome a cada versão);
 // - páginas do app: rede primeiro, com a última versão guardada para abrir sem sinal.
-const VERSAO = "albedo-v1";
+const VERSAO = "albedo-v2";
 const PAGINAS = ["/tecnico", "/vendedor"];
 
 self.addEventListener("install", () => self.skipWaiting());

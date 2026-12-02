@@ -13,7 +13,7 @@ export async function acaoChamadoTecnico(_: EstadoAcao, f: FormData) {
     async (ctx) => {
       if (acao === "aceitar") return aceitarChamado(ctx, id);
       if (acao === "devolver") return devolverChamado(ctx, id);
-      if (acao === "resolver") return resolverChamado(ctx, id, textoCru(f, "solucao") ?? "");
+      if (acao === "resolver") return resolverChamado(ctx, id, textoCru(f, "solucao") ?? "", new Date(), texto(f, "semAssinatura"));
       if (acao === "cheguei") {
         const lat = numero(f, "lat");
         const lng = numero(f, "lng");

@@ -2,10 +2,10 @@
 
 import { useEffect } from "react";
 
-/** Enquanto o app do técnico está aberto, informa a posição a cada 3 minutos (usada no despacho). */
-export function EnviaPosicao({ acao }: { acao: (lat: number, lng: number, precisao: number) => Promise<void> }) {
+/** Durante plantão ou chamado, informa a posição a cada 3 minutos (usada no despacho). Fora disso, nada é enviado. */
+export function EnviaPosicao({ acao, ativo }: { acao: (lat: number, lng: number, precisao: number) => Promise<void>; ativo: boolean }) {
   useEffect(() => {
-    if (!("geolocation" in navigator)) return;
+    if (!ativo || !("geolocation" in navigator)) return;
     const enviar = () =>
       navigator.geolocation.getCurrentPosition(
         (p) => void acao(p.coords.latitude, p.coords.longitude, Math.round(p.coords.accuracy)).catch(() => {}),
@@ -15,6 +15,7 @@ export function EnviaPosicao({ acao }: { acao: (lat: number, lng: number, precis
     enviar();
     const id = setInterval(enviar, 3 * 60_000);
     return () => clearInterval(id);
-  }, [acao]);
-  return null;
+  }, [acao, ativo]);
+  if (!ativo) return null;
+  return <p className="px-4 pt-2 text-xs text-texto-suave">Sua localização é enviada a cada 3 minutos só enquanto você está de plantão ou em chamado, para o despacho.</p>;
 }

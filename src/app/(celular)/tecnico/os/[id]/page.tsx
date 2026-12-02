@@ -35,6 +35,7 @@ export default async function OSTecnico({ params }: PageProps<"/tecnico/os/[id]"
         <ExecucaoOS
           os={{
             id: os.id,
+            usuarioId: ctx.usuarioId,
             status: os.status,
             itens: os.itens.map((i) => ({ id: i.id, descricao: i.descricao, quantidade: i.quantidade })),
             fotos: os.fotos.map((f) => ({ id: f.id, momento: f.momento, arquivoId: f.arquivoId })),

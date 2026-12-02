@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { Camera, Check, Plus } from "lucide-react";
-import { comprimirFoto, enviarEvento, pendentes, type ResultadoEnvio } from "@/lib/campo-cliente";
+import { comprimirFoto, enviarEvento as enviarCru, pendentes, recusados, type EventoCampo, type ResultadoEnvio } from "@/lib/campo-cliente";
 import { Assinatura } from "./Assinatura";
 
 type Item = { id: string; descricao: string; quantidade: number };
@@ -11,6 +11,7 @@ type Catalogo = { id: string; nome: string; unidade: string; tipo: string };
 
 export type DadosExecucao = {
   id: string;
+  usuarioId: string;
   status: "AGENDADA" | "EM_EXECUCAO" | "CONCLUIDA" | "CANCELADA";
   itens: Item[];
   fotos: Foto[];
@@ -37,12 +38,16 @@ export function ExecucaoOS({ os }: { os: DadosExecucao }) {
   const [relatorio, setRelatorio] = useState("");
   const [semAssinatura, setSemAssinatura] = useState("");
 
-  // Quando a fila do aparelho esvazia, o que estava "guardado" já foi enviado.
+  // Quando a fila desta OS esvazia sem recusas, o que estava "guardado" já foi aceito.
   useEffect(() => {
     const verificar = () =>
-      pendentes()
-        .then((p) => {
-          if (p.length === 0) {
+      Promise.all([pendentes(os.usuarioId), recusados(os.usuarioId)])
+        .then(([p, r]) => {
+          if (r.some((x) => x.osId === os.id)) {
+            setMsg({ tipo: "erro", texto: "Algum registro desta OS não foi aceito. Veja o aviso no topo e refaça." });
+            return;
+          }
+          if (!p.some((x) => x.osId === os.id)) {
             setItens((x) => (x.some((i) => i.guardado) ? x.map((i) => ({ ...i, guardado: false })) : x));
             setFotos((x) => (x.some((f) => f.guardado) ? x.map((f) => ({ ...f, guardado: false })) : x));
           }
@@ -50,7 +55,7 @@ export function ExecucaoOS({ os }: { os: DadosExecucao }) {
         .catch(() => {});
     window.addEventListener("albedo-fila", verificar);
     return () => window.removeEventListener("albedo-fila", verificar);
-  }, []);
+  }, [os.id, os.usuarioId]);
 
   function tratar(r: ResultadoEnvio, ok: string, aplicar: (guardado: boolean) => void) {
     if (typeof r === "object") {
@@ -62,6 +67,7 @@ export function ExecucaoOS({ os }: { os: DadosExecucao }) {
   }
 
   const acao = (fn: () => Promise<void>) => iniciar(fn);
+  const enviarEvento = (e: Omit<EventoCampo, "id" | "usuarioId">) => enviarCru({ ...e, usuarioId: os.usuarioId });
 
   return (
     <div className="flex flex-col gap-3">

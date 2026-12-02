@@ -12,7 +12,7 @@ export async function GET(_req: Request, { params }: RouteContext<"/api/arquivos
   return new Response(new Uint8Array(a.dados), {
     headers: {
       "Content-Type": a.tipo,
-      "Cache-Control": "private, max-age=86400",
+      "Cache-Control": "private, max-age=300",
       "X-Content-Type-Options": "nosniff",
       "Content-Security-Policy": "default-src 'none'",
     },

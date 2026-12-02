@@ -2,7 +2,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import type { Contexto } from "./contexto";
 import { ehViolacaoUnica, validar } from "./erros";
-import { adicionarFotoOS, adicionarItemOS, assinarOS, concluirOS, iniciarOS } from "./ordens";
+import { adicionarFotoOS, adicionarItemOS, assinarOS, concluirOS, exigirOSEmExecucao, iniciarOS } from "./ordens";
 import { salvarArquivo } from "./arquivos";
 
 /** Ação feita no campo, possivelmente sem sinal e enviada depois. O id é gerado no aparelho. */
@@ -20,23 +20,27 @@ export type EventoCampoEntrada = z.input<typeof evento>;
 export async function processarEventoCampo(ctx: Contexto, entrada: EventoCampoEntrada): Promise<"PROCESSADO" | "JA_RECEBIDO"> {
   const ev = validar(evento, entrada);
   try {
-    await prisma.eventoCampo.create({ data: { id: ev.id, empresaId: ctx.empresaId, usuarioId: ctx.usuarioId, tipo: ev.tipo } });
+    await prisma.eventoCampo.create({ data: { id: `${ctx.empresaId}:${ev.id}`, empresaId: ctx.empresaId, usuarioId: ctx.usuarioId, tipo: ev.tipo } });
   } catch (e) {
     if (ehViolacaoUnica(e)) return "JA_RECEBIDO";
     throw e;
   }
+  // Data do aparelho vale só dentro de 48 h (feito sem sinal e enviado depois); fora disso, a do servidor.
   const quando = (s?: string) => {
-    const d = s ? new Date(s) : new Date();
-    return d > new Date() ? new Date() : d;
+    const agora = new Date();
+    const d = s ? new Date(s) : agora;
+    return d > agora || agora.getTime() - d.getTime() > 48 * 3_600_000 ? agora : d;
   };
   try {
     if (ev.tipo === "INICIAR") await iniciarOS(ctx, ev.osId, quando(ev.em));
     if (ev.tipo === "ITEM") await adicionarItemOS(ctx, ev.osId, ev.dados);
     if (ev.tipo === "FOTO") {
+      await exigirOSEmExecucao(ctx, ev.osId);
       const a = await salvarArquivo(ctx, { tipo: ev.dados.mime, dados: Buffer.from(ev.dados.base64, "base64") });
       await adicionarFotoOS(ctx, ev.osId, { arquivoId: a.id, momento: ev.dados.momento, legenda: ev.dados.legenda });
     }
     if (ev.tipo === "ASSINATURA") {
+      await exigirOSEmExecucao(ctx, ev.osId);
       const a = await salvarArquivo(ctx, { tipo: ev.dados.mime, dados: Buffer.from(ev.dados.base64, "base64") });
       await assinarOS(ctx, ev.osId, { arquivoId: a.id, nome: ev.dados.nome });
     }
@@ -44,7 +48,7 @@ export async function processarEventoCampo(ctx: Contexto, entrada: EventoCampoEn
     return "PROCESSADO";
   } catch (e) {
     // Falhou: libera o id para o aparelho tentar de novo depois de corrigir.
-    await prisma.eventoCampo.delete({ where: { id: ev.id } }).catch(() => undefined);
+    await prisma.eventoCampo.delete({ where: { id: `${ctx.empresaId}:${ev.id}` } }).catch(() => undefined);
     throw e;
   }
 }

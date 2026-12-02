@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { LogOut, Menu, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
+import { BotaoSair } from "@/components/telas/BotaoSair";
 import type { ItemMenu } from "@/lib/navegacao";
 import type { Tema } from "@/lib/tema/tema";
 import { Icone } from "@/components/ui/Icone";
@@ -84,11 +85,9 @@ export function MenuLateral({
             <p className="text-sm font-semibold">{usuario.nome}</p>
             <p className="text-xs text-texto-suave">{usuario.papel}</p>
             {acaoSair && (
-              <form action={acaoSair} className="mt-2">
-                <button type="submit" className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm text-texto-suave hover:bg-fundo">
-                  <LogOut aria-hidden="true" size={16} /> Sair
-                </button>
-              </form>
+              <div className="mt-2">
+                <BotaoSair acao={acaoSair} comIcone className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm text-texto-suave hover:bg-fundo" />
+              </div>
             )}
           </div>
         )}

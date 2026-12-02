@@ -4,9 +4,9 @@ import { sair } from "@/app/acoes/sessao";
 import { ABAS_VENDEDOR_EXTERNO } from "@/lib/navegacao";
 
 export default async function LayoutVendedor({ children }: LayoutProps<"/vendedor">) {
-  await exigirApp("vendedor");
+  const ctx = await exigirApp("vendedor");
   return (
-    <ShellCelular acaoSair={sair} abas={ABAS_VENDEDOR_EXTERNO} rotulo="Navegação do vendedor">
+    <ShellCelular acaoSair={sair} usuarioId={ctx.usuarioId} abas={ABAS_VENDEDOR_EXTERNO} rotulo="Navegação do vendedor">
       {children}
     </ShellCelular>
   );

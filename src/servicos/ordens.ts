@@ -49,6 +49,7 @@ export async function criarOS(ctx: Contexto, entrada: z.input<typeof nova>) {
   if (d.imovelId && !(await db.imovel.findFirst({ where: { id: d.imovelId, clienteId: d.clienteId }, select: { id: true } }))) throw new ErroDominio("INVALIDO", "Imóvel não é deste cliente.");
   if (d.orcamentoId && !(await db.orcamento.findFirst({ where: { id: d.orcamentoId, clienteId: d.clienteId, status: "APROVADO" }, select: { id: true } }))) throw new ErroDominio("INVALIDO", "Orçamento aprovado não encontrado para este cliente.");
   await conferirTecnico(db, d.tecnicoId);
+  if (d.linhaId && !(await db.linhaServico.findFirst({ where: { id: d.linhaId }, select: { id: true } }))) throw new ErroDominio("INVALIDO", "Linha inválida.");
   const imovelId = d.imovelId ?? (await db.imovel.findFirst({ where: { clienteId: d.clienteId }, orderBy: { criadoEm: "asc" }, select: { id: true } }))?.id;
   return prisma.$transaction((tx) => criarOSInterna(tx, ctx.empresaId, { ...d, imovelId, criadoPorId: ctx.usuarioId }));
 }
@@ -135,8 +136,17 @@ async function minhaOS(ctx: Contexto, id: string, status?: ("AGENDADA" | "EM_EXE
 
 export async function iniciarOS(ctx: Contexto, id: string, agora = new Date()) {
   await minhaOS(ctx, id, ["AGENDADA"]);
-  await prisma.ordemServico.update({ where: { id }, data: { status: "EM_EXECUCAO", iniciadaEm: agora } });
+  const r = await prisma.ordemServico.updateMany({ where: { id, empresaId: ctx.empresaId, tecnicoId: ctx.usuarioId, status: "AGENDADA" }, data: { status: "EM_EXECUCAO", iniciadaEm: agora } });
+  if (r.count === 0) throw new ErroDominio("INVALIDO", "A OS mudou. Atualize a tela.");
 }
+
+/** Dentro da transação: trava a OS e confere que ainda está em execução com este técnico. */
+async function travarEmExecucao(tx: Prisma.TransactionClient, ctx: Contexto, id: string) {
+  const r = await tx.ordemServico.updateMany({ where: { id, empresaId: ctx.empresaId, tecnicoId: ctx.usuarioId, status: "EM_EXECUCAO" }, data: { atualizadaEm: new Date() } });
+  if (r.count === 0) throw new ErroDominio("INVALIDO", "A OS não está em execução com você.");
+}
+
+const MAX_FOTOS_OS = 30;
 
 const item = z
   .object({ itemCatalogoId: z.string().min(1).optional(), descricao: z.string().trim().max(200).optional(), quantidade: z.number({ error: "Informe a quantidade." }).positive("Quantidade maior que zero.").max(10000) })
@@ -148,6 +158,7 @@ export async function adicionarItemOS(ctx: Contexto, id: string, entrada: z.inpu
   const c = d.itemCatalogoId ? await dbDaEmpresa(ctx.empresaId).itemCatalogo.findFirst({ where: { id: d.itemCatalogoId } }) : null;
   if (d.itemCatalogoId && !c) throw new ErroDominio("INVALIDO", "Item do catálogo inválido.");
   return prisma.$transaction(async (tx) => {
+    await travarEmExecucao(tx, ctx, id);
     const criado = await tx.itemOS.create({
       data: {
         empresaId: ctx.empresaId, osId: id, itemCatalogoId: c?.id, descricao: d.descricao || c!.nome, quantidade: d.quantidade,
@@ -175,17 +186,22 @@ export async function removerItemOS(ctx: Contexto, osId: string, itemId: string)
 }
 
 export async function adicionarFotoOS(ctx: Contexto, id: string, entrada: { arquivoId: string; momento: "ANTES" | "DEPOIS" | "OUTRO"; legenda?: string }) {
-  await minhaOS(ctx, id, ["EM_EXECUCAO", "AGENDADA"]);
+  await minhaOS(ctx, id, ["EM_EXECUCAO"]);
   const d = validar(z.object({ arquivoId: z.string().min(1), momento: z.enum(["ANTES", "DEPOIS", "OUTRO"]), legenda: z.string().trim().max(200).optional() }), entrada);
   if (!(await arquivoDaEmpresa(ctx, d.arquivoId))) throw new ErroDominio("INVALIDO", "Foto não encontrada.");
-  return prisma.fotoOS.create({ data: { ...d, empresaId: ctx.empresaId, osId: id } });
+  return prisma.$transaction(async (tx) => {
+    await travarEmExecucao(tx, ctx, id);
+    if ((await tx.fotoOS.count({ where: { osId: id } })) >= MAX_FOTOS_OS) throw new ErroDominio("INVALIDO", `Limite de ${MAX_FOTOS_OS} fotos por OS.`);
+    return tx.fotoOS.create({ data: { ...d, empresaId: ctx.empresaId, osId: id } });
+  });
 }
 
 export async function assinarOS(ctx: Contexto, id: string, entrada: { arquivoId: string; nome: string }) {
   await minhaOS(ctx, id, ["EM_EXECUCAO"]);
   const d = validar(z.object({ arquivoId: z.string().min(1), nome: z.string().trim().min(2, "Informe o nome de quem assinou.").max(120) }), entrada);
   if (!(await arquivoDaEmpresa(ctx, d.arquivoId))) throw new ErroDominio("INVALIDO", "Assinatura não encontrada.");
-  await prisma.ordemServico.update({ where: { id }, data: { assinaturaId: d.arquivoId, assinadoPorNome: d.nome } });
+  const r = await prisma.ordemServico.updateMany({ where: { id, empresaId: ctx.empresaId, tecnicoId: ctx.usuarioId, status: "EM_EXECUCAO" }, data: { assinaturaId: d.arquivoId, assinadoPorNome: d.nome } });
+  if (r.count === 0) throw new ErroDominio("INVALIDO", "A OS não está em execução com você.");
 }
 
 /** Garantia: maior garantia entre os serviços do catálogo usados; sem nenhuma, a padrão da empresa. */
@@ -235,6 +251,7 @@ export async function abrirRetorno(ctx: Contexto, osId: string, entrada: z.input
   if (!orig) throw new ErroDominio("INVALIDO", "Retorno só de OS concluída.");
   await conferirTecnico(db, d.tecnicoId);
   const emGarantia = Boolean(orig.garantiaAte && orig.garantiaAte >= agora);
+  const linhaId = orig.linhaId && (await db.linhaServico.findFirst({ where: { id: orig.linhaId }, select: { id: true } })) ? orig.linhaId : undefined;
   return prisma.$transaction((tx) =>
     criarOSInterna(tx, ctx.empresaId, {
       tipo: "RETORNO_GARANTIA",
@@ -242,7 +259,7 @@ export async function abrirRetorno(ctx: Contexto, osId: string, entrada: z.input
       descricao: d.motivo,
       clienteId: orig.clienteId,
       imovelId: orig.imovelId ?? undefined,
-      linhaId: orig.linhaId ?? undefined,
+      linhaId,
       tecnicoId: d.tecnicoId ?? orig.tecnicoId ?? undefined,
       agendadaPara: d.agendadaPara,
       osOrigemId: orig.id,
@@ -277,4 +294,9 @@ export async function metricasOS(ctx: Contexto, de: Date, ate: Date) {
   );
   const n = concluidas.length;
   return { concluidas: n, retornos: comRetorno.size, retrabalho: n ? comRetorno.size / n : 0, primeiraVisita: n ? (n - comRetorno.size) / n : 0 };
+}
+
+/** Confere, antes de gravar foto/assinatura vinda do campo, que a OS é do técnico e está em execução. */
+export async function exigirOSEmExecucao(ctx: Contexto, id: string) {
+  await minhaOS(ctx, id, ["EM_EXECUCAO"]);
 }

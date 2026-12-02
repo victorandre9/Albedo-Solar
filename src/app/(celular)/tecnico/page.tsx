@@ -21,12 +21,12 @@ export default async function HojeTecnico() {
   const dePlantao = meuPlantao && meuPlantao.inicio.getTime() <= agora;
   return (
     <>
-      <EnviaPosicao acao={informarPosicao} />
       <CabecalhoCelular
         linha={<>{diaPorExtenso(new Date(agora))}{dePlantao && <> · <b className="text-primaria-texto">de plantão</b></>}</>}
         titulo="Hoje"
         extra={<Selo tom="secundaria">{ctx.nome}</Selo>}
       />
+      <EnviaPosicao acao={informarPosicao} ativo={Boolean(dePlantao || chamado)} />
       <main className="flex flex-col gap-2.5 px-3.5 py-3">
         {chamado ? <CartaoChamadoTecnico c={chamado} agora={agora} /> : (
           <section className="relevo rounded-[18px] border border-borda bg-superficie px-4 py-3.5">

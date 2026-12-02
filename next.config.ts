@@ -20,7 +20,11 @@ const nextConfig: NextConfig = {
     },
   },
   async headers() {
-    return [{ source: "/:path*", headers: CABECALHOS_SEGURANCA }];
+    return [
+      { source: "/:path*", headers: CABECALHOS_SEGURANCA },
+      // O service worker precisa ser revalidado a cada visita para atualizar.
+      { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }] },
+    ];
   },
 };
 

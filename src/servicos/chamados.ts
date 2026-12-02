@@ -114,13 +114,19 @@ export async function obterChamado(ctx: Contexto, id: string) {
 }
 
 /** Técnicos para despacho: de plantão agora primeiro, depois livres e mais perto. */
+/** Posição mais antiga que isto não é usada (e é apagada). */
+const VALIDADE_POSICAO_MS = 12 * 3_600_000;
+
 export async function plantonistas(ctx: Contexto, chamadoId: string | null, agora = new Date()) {
   const db = dbDaEmpresa(ctx.empresaId);
+  // Localização do técnico só para quem despacha.
+  const vePosicao = temPerfil(ctx.perfis, "DONO", ...DESPACHAM);
+  await prisma.posicaoTecnico.deleteMany({ where: { empresaId: ctx.empresaId, em: { lt: new Date(agora.getTime() - VALIDADE_POSICAO_MS) } } });
   const [tecnicos, escala, ocupados, posicoes, chamado] = await Promise.all([
     db.usuario.findMany({ where: { ativo: true, perfis: { has: "TECNICO" } }, select: { id: true, nome: true, regiao: true, telefone: true } }),
     db.escalaPlantao.findMany({ where: { inicio: { lte: agora }, fim: { gt: agora } } }),
     db.chamado.findMany({ where: { status: { in: [...ATIVOS] } }, select: { tecnicoId: true, numero: true } }),
-    db.posicaoTecnico.findMany(),
+    vePosicao ? db.posicaoTecnico.findMany() : Promise.resolve([]),
     chamadoId ? db.chamado.findFirst({ where: { id: chamadoId } }) : null,
   ]);
   const ponto = chamado?.latitude != null && chamado.longitude != null ? { lat: chamado.latitude, lng: chamado.longitude } : null;
@@ -146,9 +152,19 @@ export async function despachar(ctx: Contexto, id: string, tecnicoId: string, ag
   const c = await db.chamado.findFirst({ where: { id } });
   if (!c) throw naoEncontrado("Chamado");
   if (c.status !== "ABERTO" && c.status !== "DESPACHADO") throw new ErroDominio("INVALIDO", "Chamado já está em atendimento.");
+  if (c.osId) {
+    const os = await db.ordemServico.findFirst({ where: { id: c.osId }, select: { status: true } });
+    if (os && os.status !== "AGENDADA") throw new ErroDominio("INVALIDO", "A OS deste chamado já começou: não dá para trocar o técnico.");
+  }
   const t = await db.usuario.findFirst({ where: { id: tecnicoId, ativo: true, perfis: { has: "TECNICO" } }, select: { id: true } });
   if (!t) throw new ErroDominio("INVALIDO", "Escolha um técnico ativo.");
   await prisma.$transaction(async (tx) => {
+    // Guarda: só despacha se ninguém mudou o chamado desde a leitura (evita OS duplicada).
+    const r = await tx.chamado.updateMany({
+      where: { id, empresaId: ctx.empresaId, status: { in: ["ABERTO", "DESPACHADO"] }, osId: c.osId },
+      data: { tecnicoId, status: "DESPACHADO", despachadoEm: agora },
+    });
+    if (r.count === 0) throw new ErroDominio("INVALIDO", "O chamado mudou enquanto você despachava. Confira e tente de novo.");
     let osId = c.osId;
     if (!osId) {
       // Atendimento de plantão precisa de cliente para virar OS; sem cadastro, a OS fica para depois.
@@ -162,8 +178,14 @@ export async function despachar(ctx: Contexto, id: string, tecnicoId: string, ag
     } else {
       await tx.ordemServico.updateMany({ where: { id: osId, status: "AGENDADA" }, data: { tecnicoId } });
     }
-    await tx.chamado.update({ where: { id }, data: { tecnicoId, status: "DESPACHADO", despachadoEm: agora, osId } });
+    if (osId !== c.osId) await tx.chamado.update({ where: { id }, data: { osId } });
   });
+}
+
+/** Atualiza só se o chamado ainda é do técnico e está no estado esperado (evita sobrescrever cancelamento ou redespacho). */
+async function transicao(ctx: Contexto, id: string, de: ("DESPACHADO" | "A_CAMINHO" | "NO_LOCAL")[], data: Record<string, unknown>) {
+  const r = await prisma.chamado.updateMany({ where: { id, empresaId: ctx.empresaId, tecnicoId: ctx.usuarioId, status: { in: de } }, data });
+  if (r.count === 0) throw new ErroDominio("INVALIDO", "O chamado mudou. Atualize a tela.");
 }
 
 async function doTecnico(ctx: Contexto, id: string) {
@@ -179,14 +201,14 @@ export async function chamadoAtual(ctx: Contexto) {
 export async function aceitarChamado(ctx: Contexto, id: string, agora = new Date()) {
   const c = await doTecnico(ctx, id);
   if (c.status !== "DESPACHADO") throw new ErroDominio("INVALIDO", "Este chamado não está aguardando aceite.");
-  await prisma.chamado.update({ where: { id }, data: { status: "A_CAMINHO", aCaminhoEm: agora } });
+  await transicao(ctx, id, ["DESPACHADO"], { status: "A_CAMINHO", aCaminhoEm: agora });
 }
 
 /** Devolve o chamado à fila (técnico não pode ir). */
 export async function devolverChamado(ctx: Contexto, id: string) {
   const c = await doTecnico(ctx, id);
   if (c.status !== "DESPACHADO" && c.status !== "A_CAMINHO") throw new ErroDominio("INVALIDO", "Não dá para devolver agora.");
-  await prisma.chamado.update({ where: { id }, data: { status: "ABERTO", tecnicoId: null, despachadoEm: null, aCaminhoEm: null } });
+  await transicao(ctx, id, ["DESPACHADO", "A_CAMINHO"], { status: "ABERTO", tecnicoId: null, despachadoEm: null, aCaminhoEm: null });
 }
 
 const gps = z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180), precisao: z.number().min(0).max(100000).optional() });
@@ -195,22 +217,25 @@ export async function cheguei(ctx: Contexto, id: string, posicao: z.input<typeof
   const c = await doTecnico(ctx, id);
   if (c.status !== "A_CAMINHO" && c.status !== "DESPACHADO") throw new ErroDominio("INVALIDO", "Aceite o chamado antes.");
   const p = posicao ? validar(gps, posicao) : null;
-  await prisma.chamado.update({
-    where: { id },
-    data: { status: "NO_LOCAL", chegadaEm: agora, aCaminhoEm: c.aCaminhoEm ?? agora, chegadaLat: p?.lat, chegadaLng: p?.lng, latitude: c.latitude ?? p?.lat, longitude: c.longitude ?? p?.lng },
-  });
+  // A posição da chegada fica separada do endereço do chamado (não substitui as coordenadas do imóvel).
+  await transicao(ctx, id, ["A_CAMINHO", "DESPACHADO"], { status: "NO_LOCAL", chegadaEm: agora, aCaminhoEm: c.aCaminhoEm ?? agora, chegadaLat: p?.lat, chegadaLng: p?.lng });
 }
 
-export async function resolverChamado(ctx: Contexto, id: string, solucao: string, agora = new Date()) {
+export async function resolverChamado(ctx: Contexto, id: string, solucao: string, agora = new Date(), semAssinatura?: string) {
   const c = await doTecnico(ctx, id);
   if (c.status !== "NO_LOCAL") throw new ErroDominio("INVALIDO", "Registre a chegada antes de resolver.");
   const s = validar(z.string().trim().min(3, "Conte o que foi feito.").max(2000), solucao);
+  const os = c.osId ? await prisma.ordemServico.findFirst({ where: { id: c.osId, empresaId: ctx.empresaId }, select: { status: true, assinaturaId: true } }) : null;
+  const osAberta = os && (os.status === "AGENDADA" || os.status === "EM_EXECUCAO");
+  // Mesma regra da OS: assinatura do cliente ou o motivo de não ter.
+  if (osAberta && !os.assinaturaId && (semAssinatura ?? "").trim().length < 3) {
+    throw new ErroDominio("INVALIDO", "Colete a assinatura na OS ou explique por que não foi possível.", { semAssinatura: "Explique por que não há assinatura." });
+  }
+  const relatorio = osAberta && !os.assinaturaId ? `${s}\n(Sem assinatura: ${semAssinatura!.trim()})` : s;
   await prisma.$transaction(async (tx) => {
-    await tx.chamado.update({ where: { id }, data: { status: "RESOLVIDO", resolvidoEm: agora, solucao: s } });
-    if (c.osId) {
-      const os = await tx.ordemServico.findUnique({ where: { id: c.osId }, select: { status: true } });
-      if (os && (os.status === "AGENDADA" || os.status === "EM_EXECUCAO")) await concluirInterno(ctx.empresaId, c.osId, s, agora, tx);
-    }
+    const r = await tx.chamado.updateMany({ where: { id, empresaId: ctx.empresaId, tecnicoId: ctx.usuarioId, status: "NO_LOCAL" }, data: { status: "RESOLVIDO", resolvidoEm: agora, solucao: s } });
+    if (r.count === 0) throw new ErroDominio("INVALIDO", "O chamado mudou. Atualize a tela.");
+    if (c.osId && osAberta) await concluirInterno(ctx.empresaId, c.osId, relatorio, agora, tx);
   });
 }
 

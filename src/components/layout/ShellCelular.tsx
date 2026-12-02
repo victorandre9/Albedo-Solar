@@ -3,31 +3,32 @@ import type { ItemMenu } from "@/lib/navegacao";
 import { BarraInferior } from "./BarraInferior";
 import { IndicadorFila } from "@/components/telas/IndicadorFila";
 import { RegistraSW } from "@/components/telas/RegistraSW";
+import { BotaoSair } from "@/components/telas/BotaoSair";
 
 /** Moldura do app de celular (PWA). Em tela larga, fica centralizada na largura de um celular. */
 export function ShellCelular({
   abas,
   rotulo,
   acaoSair,
+  usuarioId,
   children,
 }: {
   abas: ItemMenu[];
   rotulo: string;
   acaoSair?: () => Promise<void>;
+  usuarioId: string;
   children: ReactNode;
 }) {
   return (
     <div className="mx-auto flex min-h-dvh max-w-md flex-col bg-fundo text-[15px] sm:border-x sm:border-borda">
       <RegistraSW />
-      <IndicadorFila />
+      <IndicadorFila usuarioId={usuarioId} />
       <div className="flex-1">
         {children}
         {acaoSair && (
-          <form action={acaoSair} className="px-4 pt-2 pb-6 text-center">
-            <button type="submit" className="min-h-11 px-4 text-sm text-texto-suave underline">
-              Sair
-            </button>
-          </form>
+          <div className="px-4 pt-2 pb-6 text-center">
+            <BotaoSair acao={acaoSair} className="min-h-11 px-4 text-sm text-texto-suave underline" />
+          </div>
         )}
       </div>
       <BarraInferior abas={abas} rotulo={rotulo} />

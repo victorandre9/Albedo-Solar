@@ -74,7 +74,7 @@ describe("chamados do plantão", () => {
     await aceitarChamado(c.marcos, ch.id, min(3));
     await cheguei(c.marcos, ch.id, { lat: -19.9386, lng: -43.9349 }, min(26));
     await expect(resolverChamado(c.marcos, ch.id, "")).rejects.toMatchObject({ codigo: "INVALIDO" });
-    await resolverChamado(c.marcos, ch.id, "Troca de disjuntor 40 A", min(50));
+    await resolverChamado(c.marcos, ch.id, "Troca de disjuntor 40 A", min(50), "Cliente idoso, sem condição de assinar");
     const fim = await prisma.chamado.findUniqueOrThrow({ where: { id: ch.id } });
     expect(fim).toMatchObject({ status: "RESOLVIDO", solucao: "Troca de disjuntor 40 A" });
     expect(await chamadoAtual(c.marcos)).toBeNull();

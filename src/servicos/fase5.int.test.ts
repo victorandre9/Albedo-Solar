@@ -92,9 +92,11 @@ describe("ordens de serviço", () => {
     expect(comOS.osId).toBeTruthy();
     await aceitarChamado(c.marcos, ch.id, t0);
     await cheguei(c.marcos, ch.id, null, h(0.4));
-    await resolverChamado(c.marcos, ch.id, "Disjuntor trocado", h(1));
+    await expect(resolverChamado(c.marcos, ch.id, "Disjuntor trocado", h(1))).rejects.toMatchObject({ codigo: "INVALIDO" });
+    await resolverChamado(c.marcos, ch.id, "Disjuntor trocado", h(1), "Cliente ausente");
     const osPlantao = await prisma.ordemServico.findUniqueOrThrow({ where: { id: comOS.osId! } });
-    expect(osPlantao).toMatchObject({ status: "CONCLUIDA", tipo: "ATENDIMENTO", relatorio: "Disjuntor trocado", tecnicoId: c.marcos.usuarioId });
+    expect(osPlantao).toMatchObject({ status: "CONCLUIDA", tipo: "ATENDIMENTO", tecnicoId: c.marcos.usuarioId });
+    expect(osPlantao.relatorio).toContain("Sem assinatura: Cliente ausente");
   });
 
   it("retorno em garantia aponta para a original e conta retrabalho", async () => {
@@ -123,5 +125,19 @@ describe("eventos de campo (sem sinal)", () => {
     expect(await processarEventoCampo(c.marcos, ev)).toBe("PROCESSADO");
     expect(await processarEventoCampo(c.marcos, ev)).toBe("JA_RECEBIDO");
     expect((await obterOS(c.marcos, os.id)).itens).toHaveLength(1);
+  });
+});
+
+describe("acesso a arquivos por perfil", () => {
+  beforeEach(limparBanco);
+
+  it("técnico não lê nem usa arquivo de outro técnico; escritório lê", async () => {
+    const c = await cenario();
+    const a = await salvarArquivo(c.marcos, { tipo: "image/jpeg", dados: JPEG });
+    expect(await lerArquivo(c.diego, a.id)).toBeNull();
+    expect(await lerArquivo(c.atend, a.id)).not.toBeNull();
+    const os = await criarOS(c.atend, { tipo: "MANUTENCAO", titulo: "Rev", clienteId: c.cli.id, tecnicoId: c.diego.usuarioId });
+    await iniciarOS(c.diego, os.id);
+    await expect(adicionarFotoOS(c.diego, os.id, { arquivoId: a.id, momento: "ANTES" })).rejects.toMatchObject({ codigo: "INVALIDO" });
   });
 });

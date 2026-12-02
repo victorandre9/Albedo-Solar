@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { MapPin } from "lucide-react";
 import { CabecalhoCelular } from "@/components/layout/ShellCelular";
-import { AreaTexto } from "@/components/ui/campos";
+import { AreaTexto, Campo } from "@/components/ui/campos";
 import { BotaoEnviar, Formulario } from "@/components/ui/formulario";
 import { CartaoChamadoTecnico } from "@/components/telas/CartaoChamadoTecnico";
 import { BotaoGps } from "@/components/telas/BotaoGps";
@@ -45,6 +45,7 @@ export default async function ChamadoAtual() {
                 <Formulario acao={acaoChamadoTecnico} className="flex flex-col gap-2" rotulo="Resolver chamado">
                   <input type="hidden" name="id" value={c.id} /><input type="hidden" name="acao" value="resolver" />
                   <AreaTexto rotulo="O que foi feito" nome="solucao" nomeErro="_" rows={3} />
+                  <Campo rotulo="Sem assinatura do cliente? Explique" nome="semAssinatura" ajuda="Deixe vazio se já colheu a assinatura na OS." />
                   <BotaoEnviar className="min-h-12 w-full text-base">Resolvido</BotaoEnviar>
                   {c.osId && <Link href={`/tecnico/os/${c.osId}`} className="flex min-h-12 items-center justify-center rounded-xl border border-borda-forte bg-superficie font-semibold">Fotos, materiais e assinatura</Link>}
                 </Formulario>
