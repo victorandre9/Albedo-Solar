@@ -60,6 +60,17 @@ async function main() {
   console.log(`Equipe de exemplo pronta (${EQUIPE.length + 1} usuários, e-mails @${DOMINIO}).`);
 
   await catalogoEClientesDeExemplo(empresa.id);
+
+  if ((await prisma.regraComissao.count({ where: { empresaId: empresa.id } })) === 0) {
+    // Regras de EXEMPLO: o cliente ainda vai definir as reais.
+    await prisma.regraComissao.createMany({
+      data: [
+        { empresaId: empresa.id, tipoVendedor: "EXTERNO", percentual: 5, percContrato: 30, percPagamento: 40, percConclusao: 30 },
+        { empresaId: empresa.id, tipoVendedor: "INTERNO", percentual: 2, percContrato: 100, percPagamento: 0, percConclusao: 0 },
+      ],
+    });
+    console.log("Regras de comissão de exemplo criadas.");
+  }
 }
 
 /** Catálogo e clientes de EXEMPLO (só se a empresa ainda não tiver nenhum). Preços fictícios. */

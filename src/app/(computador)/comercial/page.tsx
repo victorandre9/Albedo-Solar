@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "Comercial" };
 
 export default async function MinhaFila() {
   const ctx = await exigirModulo("comercial");
-  if (!temPerfil(ctx.perfis, "DONO", "GESTOR_COMERCIAL", "VENDEDOR_INTERNO")) redirect("/vendedor");
+  if (!temPerfil(ctx.perfis, "DONO", "GESTOR_COMERCIAL", "VENDEDOR_INTERNO")) redirect(temPerfil(ctx.perfis, "VENDEDOR_EXTERNO") ? "/vendedor" : "/comercial/metas");
   await redistribuirVencidos(ctx.empresaId);
   const agora = agoraMs();
   const [leads, linhas, apoios] = await Promise.all([

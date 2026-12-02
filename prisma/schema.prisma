@@ -117,6 +117,8 @@ model Usuario {
   leads         Lead[]          @relation("responsavelLead")
   orcamentos    Orcamento[]     @relation("orcamentosVendedor")
   negocios      Negocio[]       @relation("negociosVendedor")
+  comissoes     ComissaoParcela[]
+  metas         Meta[]
 
   @@index([empresaId])
 }
@@ -483,11 +485,15 @@ model Orcamento {
   aprovadoVia      String?
   recusadoEm       DateTime?
   canceladoEm      DateTime?
+  /// Marcos da comissão além do contrato (aprovação).
+  pagamentoEm      DateTime?
+  concluidoEm      DateTime?
   motivo           String?
   criadoEm         DateTime        @default(now())
   atualizadoEm     DateTime        @updatedAt
 
-  opcoes OpcaoOrcamento[]
+  opcoes    OpcaoOrcamento[]
+  comissoes ComissaoParcela[]
 
   @@unique([empresaId, numero])
   @@index([empresaId, status, enviadoEm])
@@ -549,4 +555,73 @@ model Negocio {
   orcamentos Orcamento[]
 
   @@index([empresaId, linhaId, status])
+}
+
+enum TipoVendedor {
+  INTERNO
+  EXTERNO
+}
+
+enum MarcoComissao {
+  CONTRATO
+  PAGAMENTO
+  CONCLUSAO
+}
+
+enum StatusParcela {
+  PREVISTA
+  LIBERADA
+  PAGA
+  CANCELADA
+  ESTORNO
+}
+
+/// Regra de comissão por tipo de vendedor e linha (linha nula = padrão para todas).
+model RegraComissao {
+  id            String       @id @default(cuid())
+  empresaId     String
+  tipoVendedor  TipoVendedor
+  linhaId       String?
+  /// Percentual sobre o valor aprovado (ex.: 5 = 5%).
+  percentual    Float
+  /// Divisão da comissão pelos marcos (soma 100).
+  percContrato  Int          @default(30)
+  percPagamento Int          @default(40)
+  percConclusao Int          @default(30)
+
+  @@index([empresaId, tipoVendedor])
+}
+
+model ComissaoParcela {
+  id            String        @id @default(cuid())
+  empresaId     String
+  orcamentoId   String
+  orcamento     Orcamento     @relation(fields: [orcamentoId], references: [id], onDelete: Cascade)
+  vendedorId    String
+  vendedor      Usuario       @relation(fields: [vendedorId], references: [id], onDelete: Restrict)
+  marco         MarcoComissao
+  /// Negativo quando é estorno de parcela já paga.
+  valorCentavos Int
+  status        StatusParcela @default(PREVISTA)
+  liberadaEm    DateTime?
+  pagaEm        DateTime?
+  /// Parcela paga que originou o estorno.
+  estornoDeId   String?
+  criadaEm      DateTime      @default(now())
+
+  @@index([empresaId, vendedorId, status])
+  @@index([orcamentoId])
+}
+
+model Meta {
+  id            String  @id @default(cuid())
+  empresaId     String
+  vendedorId    String
+  vendedor      Usuario @relation(fields: [vendedorId], references: [id], onDelete: Cascade)
+  /// Mês no formato AAAA-MM.
+  mes           String
+  valorCentavos Int
+
+  @@unique([vendedorId, mes])
+  @@index([empresaId, mes])
 }

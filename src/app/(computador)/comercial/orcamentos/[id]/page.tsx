@@ -12,6 +12,7 @@ import { formatarCentavos } from "@/lib/dinheiro";
 import { linkWhatsapp } from "@/lib/telefone";
 import { STATUS_ORC } from "@/lib/rotulos-dominio";
 import { acaoOrcamento } from "../acoes";
+import { marcoVenda } from "../../metas/acoes";
 
 export const metadata: Metadata = { title: "Orçamento" };
 
@@ -103,6 +104,19 @@ export default async function Orcamento({ params }: PageProps<"/comercial/orcame
               </Formulario>
             </Cartao>
           </div>
+        )}
+        {o.status === "APROVADO" && (
+          <Cartao titulo="Marcos da venda" idTitulo="marcos">
+            <p className="mb-3 text-sm text-texto-suave">Cada marco libera a parcela da comissão correspondente.</p>
+            <div className="flex flex-wrap gap-2">
+              {o.pagamentoEm ? <Selo tom="primaria">Pagamento recebido em {data.format(o.pagamentoEm)}</Selo> : (
+                <Formulario acao={marcoVenda}><input type="hidden" name="id" value={o.id} /><input type="hidden" name="marco" value="PAGAMENTO" /><BotaoEnviar variante="contorno">Pagamento recebido</BotaoEnviar></Formulario>
+              )}
+              {o.concluidoEm ? <Selo tom="primaria">Concluído em {data.format(o.concluidoEm)}</Selo> : (
+                <Formulario acao={marcoVenda}><input type="hidden" name="id" value={o.id} /><input type="hidden" name="marco" value="CONCLUSAO" /><BotaoEnviar variante="contorno">Serviço concluído</BotaoEnviar></Formulario>
+              )}
+            </div>
+          </Cartao>
         )}
         {o.status === "APROVADO" && (
           <Cartao titulo="Cancelar venda" idTitulo="cancelar">

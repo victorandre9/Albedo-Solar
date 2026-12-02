@@ -5,7 +5,7 @@ import type { Perfil } from "./perfis";
 const ACESSO: Record<string, Perfil[]> = {
   painel: ["FINANCEIRO", "GESTOR_COMERCIAL"],
   atendimento: ["ATENDENTE", "VENDEDOR_INTERNO", "GESTOR_COMERCIAL"],
-  comercial: ["GESTOR_COMERCIAL", "VENDEDOR_INTERNO", "VENDEDOR_EXTERNO"],
+  comercial: ["GESTOR_COMERCIAL", "VENDEDOR_INTERNO", "VENDEDOR_EXTERNO", "FINANCEIRO"],
   "ordens-de-servico": ["ATENDENTE", "ENGENHEIRO"],
   projetos: ["ENGENHEIRO", "GESTOR_COMERCIAL"],
   orgaos: ["ENGENHEIRO"],
