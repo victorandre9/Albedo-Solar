@@ -864,3 +864,167 @@ model EventoCampo {
 
   @@index([empresaId, usuarioId])
 }
+
+// ---------------------------------------------------------------- Fase 6a: frota e estoque
+
+enum SituacaoVeiculo {
+  ATIVO
+  MANUTENCAO
+  INATIVO
+}
+
+enum TipoManutencao {
+  REVISAO
+  CORRETIVA
+  AVARIA
+  MULTA
+  OUTRO
+}
+
+enum TipoLocal {
+  ALMOXARIFADO
+  VEICULO
+}
+
+enum TipoMovimento {
+  ENTRADA
+  SAIDA_OS
+  TRANSFERENCIA
+  AJUSTE
+}
+
+model Veiculo {
+  id                      String          @id @default(cuid())
+  empresaId               String
+  placa                   String
+  modelo                  String
+  ano                     Int?
+  kmAtual                 Int             @default(0)
+  situacao                SituacaoVeiculo @default(ATIVO)
+  /// Saída bloqueada por item crítico reprovado no checklist (libera com novo checklist aprovado ou pelo gestor).
+  bloqueado               Boolean         @default(false)
+  motivoBloqueio          String?
+  vencimentoLicenciamento DateTime?
+  vencimentoSeguro        DateTime?
+  proximaRevisaoKm        Int?
+  criadoEm                DateTime        @default(now())
+
+  @@unique([empresaId, placa])
+}
+
+/// Itens configuráveis de checklist (construtor). Tipo "VEICULO_SAIDA" na Fase 6.
+model ModeloChecklistItem {
+  id        String  @id @default(cuid())
+  empresaId String
+  tipo      String
+  texto     String
+  /// Reprovado bloqueia (ex.: freio, pneu, cinto).
+  critico   Boolean @default(false)
+  ordem     Int     @default(0)
+  ativo     Boolean @default(true)
+
+  @@index([empresaId, tipo])
+}
+
+model ChecklistVeiculo {
+  id         String   @id @default(cuid())
+  empresaId  String
+  veiculoId  String
+  tecnicoId  String
+  km         Int
+  /// [{ itemId, texto, critico, ok, obs }]
+  respostas  Json
+  aprovado   Boolean
+  fotosIds   String[]
+  em         DateTime @default(now())
+
+  @@index([empresaId, veiculoId, em])
+}
+
+/// Uso do veículo por técnico: começa no checklist aprovado, termina na devolução.
+model UsoVeiculo {
+  id        String    @id @default(cuid())
+  empresaId String
+  veiculoId String
+  tecnicoId String
+  kmInicio  Int
+  kmFim     Int?
+  inicio    DateTime
+  fim       DateTime?
+
+  @@index([empresaId, tecnicoId, fim])
+  @@index([empresaId, veiculoId, inicio])
+}
+
+model Abastecimento {
+  id            String   @id @default(cuid())
+  empresaId     String
+  veiculoId     String
+  tecnicoId     String
+  km            Int
+  litros        Float
+  valorCentavos Int
+  fotoId        String?
+  em            DateTime @default(now())
+
+  @@index([empresaId, veiculoId, em])
+}
+
+model ManutencaoVeiculo {
+  id            String         @id @default(cuid())
+  empresaId     String
+  veiculoId     String
+  tipo          TipoManutencao
+  descricao     String
+  valorCentavos Int
+  km            Int?
+  em            DateTime
+  registradoPor String
+
+  @@index([empresaId, veiculoId, em])
+}
+
+model LocalEstoque {
+  id        String    @id @default(cuid())
+  empresaId String
+  nome      String
+  tipo      TipoLocal
+  veiculoId String?   @unique
+
+  saldos SaldoEstoque[]
+
+  @@index([empresaId])
+}
+
+model SaldoEstoque {
+  id         String       @id @default(cuid())
+  empresaId  String
+  localId    String
+  local      LocalEstoque @relation(fields: [localId], references: [id], onDelete: Cascade)
+  itemId     String
+  quantidade Float        @default(0)
+  /// Mínimo do local (no veículo, é o kit mínimo para repor).
+  minimo     Float        @default(0)
+
+  @@unique([localId, itemId])
+  @@index([empresaId, itemId])
+}
+
+model MovimentoEstoque {
+  id                String        @id @default(cuid())
+  empresaId         String
+  itemId            String
+  tipo              TipoMovimento
+  origemId          String?
+  destinoId         String?
+  quantidade        Float
+  custoUnitCentavos Int?
+  /// Número da nota fiscal só como referência (o Albedo não é fiscal).
+  notaReferencia    String?
+  osId              String?
+  motivo            String?
+  usuarioId         String
+  em                DateTime      @default(now())
+
+  @@index([empresaId, itemId, em])
+}

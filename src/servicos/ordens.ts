@@ -7,6 +7,7 @@ import { temPerfil } from "@/lib/permissoes";
 import { exigirPerfil, type Contexto } from "./contexto";
 import { ErroDominio, naoEncontrado, validar } from "./erros";
 import { arquivoDaEmpresa } from "./arquivos";
+import { consumirNaOS } from "./estoque";
 
 const ESCRITORIO = ["ATENDENTE", "ENGENHEIRO", "GESTOR_COMERCIAL"] as const;
 const TIPOS = ["ATENDIMENTO", "INSTALACAO", "MANUTENCAO", "VISITA_TECNICA", "LAUDO", "RETORNO_GARANTIA"] as const;
@@ -146,17 +147,31 @@ export async function adicionarItemOS(ctx: Contexto, id: string, entrada: z.inpu
   const d = validar(item, entrada);
   const c = d.itemCatalogoId ? await dbDaEmpresa(ctx.empresaId).itemCatalogo.findFirst({ where: { id: d.itemCatalogoId } }) : null;
   if (d.itemCatalogoId && !c) throw new ErroDominio("INVALIDO", "Item do catálogo inválido.");
-  return prisma.itemOS.create({
-    data: {
-      empresaId: ctx.empresaId, osId: id, itemCatalogoId: c?.id, descricao: d.descricao || c!.nome, quantidade: d.quantidade,
-      precoUnitCentavos: c?.precoCentavos ?? 0, custoUnitCentavos: c?.custoCentavos ?? 0,
-    },
+  return prisma.$transaction(async (tx) => {
+    const criado = await tx.itemOS.create({
+      data: {
+        empresaId: ctx.empresaId, osId: id, itemCatalogoId: c?.id, descricao: d.descricao || c!.nome, quantidade: d.quantidade,
+        precoUnitCentavos: c?.precoCentavos ?? 0, custoUnitCentavos: c?.custoCentavos ?? 0,
+      },
+    });
+    // Material sai do estoque do veículo do técnico (ou do almoxarifado).
+    if (c?.tipo === "PRODUTO") {
+      await consumirNaOS(tx, { empresaId: ctx.empresaId, tecnicoId: ctx.usuarioId, usuarioId: ctx.usuarioId, itemId: c.id, quantidade: d.quantidade, osId: id });
+    }
+    return criado;
   });
 }
 
 export async function removerItemOS(ctx: Contexto, osId: string, itemId: string) {
   await minhaOS(ctx, osId, ["EM_EXECUCAO"]);
-  await prisma.itemOS.deleteMany({ where: { id: itemId, osId, empresaId: ctx.empresaId } });
+  await prisma.$transaction(async (tx) => {
+    const item = await tx.itemOS.findFirst({ where: { id: itemId, osId, empresaId: ctx.empresaId } });
+    if (!item) return;
+    await tx.itemOS.delete({ where: { id: item.id } });
+    const c = item.itemCatalogoId ? await tx.itemCatalogo.findUnique({ where: { id: item.itemCatalogoId }, select: { tipo: true } }) : null;
+    // Devolve ao mesmo lugar de onde saiu (consumo negativo).
+    if (c?.tipo === "PRODUTO") await consumirNaOS(tx, { empresaId: ctx.empresaId, tecnicoId: ctx.usuarioId, usuarioId: ctx.usuarioId, itemId: item.itemCatalogoId!, quantidade: -item.quantidade, osId });
+  });
 }
 
 export async function adicionarFotoOS(ctx: Contexto, id: string, entrada: { arquivoId: string; momento: "ANTES" | "DEPOIS" | "OUTRO"; legenda?: string }) {
