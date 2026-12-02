@@ -19,8 +19,8 @@ export default async function PaginaAba({ params }: PageProps<"/tecnico/[aba]">)
   const item = FUTURAS.find((a) => a.slug === aba);
   if (!item) notFound();
   return (
-    <div className="p-4">
+    <main className="p-4">
       <ModuloEmConstrucao modulo={item} />
-    </div>
+    </main>
   );
 }

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { AvisoExemplo, BotaoLink, CabecalhoPagina, Cartao, Indicador } from "@/components/ui/primitivos";
 import { PAINEL_EXEMPLO as P } from "@/lib/exemplo/painel";
-import { moeda, moedaCompacta, percentual } from "@/lib/formato";
+import { moedaCompacta, moedaInteira, percentual } from "@/lib/formato";
 
 export const metadata: Metadata = { title: "Painel" };
 
@@ -19,7 +19,7 @@ export default function PainelDoDono() {
         titulo="Onde está o dinheiro"
         acoes={
           <>
-            <span className="inline-flex min-h-11 items-center rounded-xl border border-borda-forte bg-superficie px-4">Este mês</span>
+            <span className="inline-flex min-h-11 items-center px-1 text-texto-suave">Período: este mês</span>
             <BotaoLink href="/financeiro">Exportar planilha</BotaoLink>
           </>
         }
@@ -29,11 +29,11 @@ export default function PainelDoDono() {
         <Indicador rotulo="Faturamento no mês" valor={moedaCompacta(r.faturamento)} detalhe={`Margem geral ${percentual(r.margemGeral)}`} />
         <Indicador rotulo="Plantão: chegada média" valor={`${r.plantaoChegadaMin} min`} detalhe={`${percentual(r.plantaoDentroDoPrazo)} dentro dos 30 min`} />
         <Indicador rotulo="Resolvido na 1ª visita" valor={percentual(r.primeiraVisita)} detalhe={`Retrabalho ${percentual(r.retrabalho)}`} />
-        <Indicador rotulo="Custo escondido" valor={moeda(r.custoEscondido).replace(",00", "")} detalhe="Hora extra, frota e perdas" tom="destaque" />
+        <Indicador rotulo="Custo escondido" valor={moedaInteira(r.custoEscondido)} detalhe="Hora extra, frota e perdas" tom="destaque" />
       </section>
 
       <Cartao titulo="Resultado por linha de serviço" idTitulo="linhas">
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-labelledby="linhas">
           <table className="w-full min-w-[620px] text-sm">
             <thead>
               <tr className="text-left text-texto-suave">

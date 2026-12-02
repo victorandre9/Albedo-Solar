@@ -57,6 +57,12 @@ export function paresDeTexto(tema: Tema) {
     { nome: "secundariaTexto/secundariaSuave", texto: c.secundariaTexto, fundo: c.secundariaSuave },
     { nome: "secundaria/superficie", texto: c.secundaria, fundo: c.superficie },
     { nome: "perigo/perigoSuave", texto: c.perigo, fundo: c.perigoSuave },
+    { nome: "primariaTexto/fundo", texto: c.primariaTexto, fundo: c.fundo },
+    { nome: "destaqueTexto/superficie", texto: c.destaqueTexto, fundo: c.superficie },
+    { nome: "secundariaTexto/superficie", texto: c.secundariaTexto, fundo: c.superficie },
+    { nome: "perigo/superficie", texto: c.perigo, fundo: c.superficie },
+    { nome: "textoSuave/destaqueSuave", texto: c.textoSuave, fundo: c.destaqueSuave },
+    { nome: "textoSuave/primariaSuave", texto: c.textoSuave, fundo: c.primariaSuave },
     { nome: "textoSobreAcao/acao", texto: c.textoSobreAcao, fundo: c.acao },
   ];
 }

@@ -15,7 +15,7 @@ export default function HojeDoTecnico() {
   return (
     <>
       <CabecalhoCelular
-        linha={<>{H.data} · {H.dePlantao && <b className="text-primaria-texto">de plantão</b>}</>}
+        linha={<>{H.data}{H.dePlantao && <> · <b className="text-primaria-texto">de plantão</b></>}</>}
         titulo="Hoje"
         extra={<Selo tom="primaria">Ponto {H.pontoEntrada}</Selo>}
       />
@@ -42,7 +42,7 @@ export default function HojeDoTecnico() {
               Aceitar e ir
             </Link>
             <a
-              href="tel:+550000000000"
+              href={`tel:${c.telefone}`}
               aria-label="Ligar para o cliente"
               className="flex min-h-12 w-12 items-center justify-center rounded-xl border border-borda-forte bg-superficie"
             >

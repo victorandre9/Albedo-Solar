@@ -17,7 +17,7 @@ export function MenuLateral({ marca }: { marca: Tema["marca"] }) {
   return (
     <aside className="border-b border-borda bg-superficie lg:sticky lg:top-0 lg:h-dvh lg:w-60 lg:shrink-0 lg:overflow-y-auto lg:border-r lg:border-b-0">
       <div className="flex items-center justify-between px-4 py-3 lg:px-5 lg:pt-6 lg:pb-4">
-        <Link href="/painel" className="rounded-lg">
+        <Link href="/painel" className="flex min-h-11 items-center rounded-lg">
           <Marca marca={marca} />
         </Link>
         <button
@@ -39,7 +39,7 @@ export function MenuLateral({ marca }: { marca: Tema["marca"] }) {
         {MENU_COMPUTADOR.map((grupo, i) => (
           <div key={grupo.grupo ?? i} className="mb-1">
             {grupo.grupo && (
-              <p className="px-3 pt-4 pb-1 text-[11px] font-semibold tracking-wider text-texto-suave uppercase">
+              <p className="px-3 pt-4 pb-1 text-xs font-semibold tracking-wider text-texto-suave uppercase">
                 {grupo.grupo}
               </p>
             )}
@@ -67,7 +67,7 @@ export function MenuLateral({ marca }: { marca: Tema["marca"] }) {
             </ul>
           </div>
         ))}
-        <p className="px-3 pt-6 text-[11px] text-texto-suave">Plataforma Albedo</p>
+        <p className="px-3 pt-6 text-xs text-texto-suave">Plataforma Albedo</p>
       </nav>
     </aside>
   );

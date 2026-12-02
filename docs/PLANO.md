@@ -106,7 +106,7 @@ Toda validade e prazo é **configurável por empresa**, com padrão revisado pel
 - Tema por empresa em tokens (`src/lib/tema/tema.ts`). GreenSol: verde `#3E8E2F`, verde texto `#2A6B1F`, amarelo `#F2B705` (só destaque, nunca texto sobre branco), azul `#1D5FB8`, fundo branco.
 - **Contraste AA**: branco sobre `#3E8E2F` dá 4,11:1 (reprova texto normal). O tema deriva `acao` (fundo de botão): usa a primária quando passa AA, senão a primária de texto. Na GreenSol os botões saem em `#2A6B1F`; o `#3E8E2F` fica em menu ativo, barras, ícones e bordas. Validado em teste; tema sem contraste é recusado.
 - Fontes: Archivo (títulos), Inter (texto). Botões ≥ 44 px. Celular pensado para sol e sinal fraco.
-- Logo: placeholder (sigla) até receber a oficial.
+- Logo: placeholder (sigla) até receber a oficial. O ícone do PWA (`src/app/icon.svg`, `public/icon.svg`) ainda tem as cores da GreenSol fixas e só SVG; na Fase 1 vira ícone gerado por empresa, com PNG 192 e 512 px.
 - Menu computador: Painel, Atendimento 24h, Comercial, Ordens de serviço, Projetos e obras, Concessionária e órgãos, Laudos e ART, Contratos, Clientes e imóveis, Estoque e produtos, Frota, Ferramentas, Pessoas (ponto, EPI, NR), Patrimônio, Financeiro gerencial, Configurações.
 - Celular técnico: Hoje, Chamado, Ponto, Veículo, Mais.
 - Celular vendedor externo: Hoje, Clientes, Novo negócio, Propostas, Minha comissão.

@@ -2,7 +2,6 @@
 export type StatusVisita = "feita" | "proxima" | "agendada";
 
 export const HOJE_EXTERNO_EXEMPLO = {
-  vendedor: "Carlos",
   data: "Quarta, 2 dez",
   regiao: "Centro-Sul",
   apoio: "Ana (interna)",

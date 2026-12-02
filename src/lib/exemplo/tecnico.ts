@@ -9,6 +9,8 @@ export const HOJE_TECNICO_EXEMPLO = {
     bairro: "Savassi",
     distanciaKm: 3.1,
     segundosRestantes: 24 * 60,
+    /** Exemplo: número fictício. */
+    telefone: "+5531900000000",
   },
   checklistVeiculo: { veiculo: "Fiorino", km: "48.210", fotos: 4, hora: "07:42" },
   agenda: [

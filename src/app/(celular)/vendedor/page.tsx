@@ -4,7 +4,7 @@ import { Check, MapPin, Navigation } from "lucide-react";
 import { CabecalhoCelular } from "@/components/layout/ShellCelular";
 import { AvisoExemplo, Selo } from "@/components/ui/primitivos";
 import { HOJE_EXTERNO_EXEMPLO as V } from "@/lib/exemplo/vendedor-externo";
-import { moeda, percentual } from "@/lib/formato";
+import { moedaInteira, percentual } from "@/lib/formato";
 
 export const metadata: Metadata = { title: "Vendedor · Hoje" };
 
@@ -69,7 +69,7 @@ export default function HojeDoVendedorExterno() {
         <Link href="/vendedor/comissao" className="flex items-center justify-between gap-3 rounded-[18px] border border-borda bg-superficie px-4 py-3.5">
           <div>
             <p className="text-sm font-semibold">Minha comissão no mês</p>
-            <p className="numeros font-titulo text-[22px] font-extrabold">{moeda(V.comissao.previstaMes).replace(",00", "")}</p>
+            <p className="numeros font-titulo text-[22px] font-extrabold">{moedaInteira(V.comissao.previstaMes)}</p>
             <p className="text-[13px] text-texto-suave">{V.comissao.parcelasAReceber} parcelas a receber · {percentual(V.comissao.meta)} da meta</p>
           </div>
           <Selo tom="neutro">Ver extrato</Selo>

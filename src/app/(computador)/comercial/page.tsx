@@ -3,7 +3,7 @@ import { MessageCircle, Phone, Search, Users, MapPinned, Megaphone } from "lucid
 import { AvisoExemplo, BotaoLink, CabecalhoPagina, Cartao, Indicador, Selo } from "@/components/ui/primitivos";
 import { Cronometro } from "@/components/ui/Cronometro";
 import { FILA_INTERNO_EXEMPLO as F, type Canal } from "@/lib/exemplo/vendedor-interno";
-import { moeda, moedaCompacta, percentual } from "@/lib/formato";
+import { moedaCompacta, moedaInteira, percentual } from "@/lib/formato";
 
 export const metadata: Metadata = { title: "Comercial · Minha fila" };
 
@@ -65,8 +65,8 @@ export default function FilaVendedorInterno() {
                     <Selo tom="secundaria">{l.linha}</Selo>
                     <Selo tom={l.carteira.startsWith("Sem dono") ? "destaque" : "neutro"}>Carteira: {l.carteira}</Selo>
                     <span className="flex-1" />
-                    <BotaoLink href="/comercial" variante="contorno" className="min-h-11 text-sm">Passar</BotaoLink>
-                    <BotaoLink href="/comercial" className="min-h-11 text-sm">Atender</BotaoLink>
+                    <BotaoLink href="/comercial" variante="contorno" className="min-h-11 text-sm" aria-label={`Passar ${l.nome} para o próximo vendedor`}>Passar</BotaoLink>
+                    <BotaoLink href="/comercial" className="min-h-11 text-sm" aria-label={`Atender ${l.nome}`}>Atender</BotaoLink>
                   </div>
                 </li>
               );
@@ -84,7 +84,7 @@ export default function FilaVendedorInterno() {
                     <p className="text-sm text-texto-suave">{f.linha} · dono: {f.dono}</p>
                   </div>
                   <div className="numeros text-right">
-                    <p className="font-semibold">{moeda(f.valor).replace(",00", "")}</p>
+                    <p className="font-semibold">{moedaInteira(f.valor)}</p>
                     <Selo tom={f.dias >= 5 ? "perigo" : "destaque"}>{f.dias} dias sem retorno</Selo>
                   </div>
                 </li>

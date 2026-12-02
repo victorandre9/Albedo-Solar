@@ -21,7 +21,7 @@ export function BarraInferior({ abas, rotulo }: { abas: ItemMenu[]; rotulo: stri
               <Link
                 href={aba.href}
                 aria-current={ativo ? "page" : undefined}
-                className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-center text-[11.5px] leading-tight ${
+                className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-center text-xs leading-tight ${
                   ativo ? "font-bold text-primaria-texto" : "text-texto-suave"
                 }`}
               >
