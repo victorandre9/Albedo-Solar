@@ -1,0 +1,33 @@
+import type { ReactNode } from "react";
+import type { ItemMenu } from "@/lib/navegacao";
+import { BarraInferior } from "./BarraInferior";
+
+/** Moldura do app de celular (PWA). Em tela larga, fica centralizada na largura de um celular. */
+export function ShellCelular({
+  abas,
+  rotulo,
+  children,
+}: {
+  abas: ItemMenu[];
+  rotulo: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="mx-auto flex min-h-dvh max-w-md flex-col bg-fundo text-[15px] sm:border-x sm:border-borda">
+      <div className="flex-1">{children}</div>
+      <BarraInferior abas={abas} rotulo={rotulo} />
+    </div>
+  );
+}
+
+export function CabecalhoCelular({ linha, titulo, extra }: { linha: ReactNode; titulo: string; extra?: ReactNode }) {
+  return (
+    <header className="border-b border-borda bg-superficie px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-3.5">
+      <div className="flex items-center justify-between gap-2 text-[13px] text-texto-suave">
+        <span>{linha}</span>
+        {extra}
+      </div>
+      <h1 className="mt-1.5 text-[32px] font-extrabold">{titulo}</h1>
+    </header>
+  );
+}

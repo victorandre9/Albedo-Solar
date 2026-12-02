@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+/*
+ * Tokens da empresa chegam como variáveis --cor-* no <body> (ver lib/tema).
+ * Aqui só ligamos essas variáveis ao Tailwind. Nenhuma cor fixa nos componentes.
+ */
+@theme inline {
+  --color-primaria: var(--cor-primaria);
+  --color-primaria-texto: var(--cor-primaria-texto);
+  --color-primaria-suave: var(--cor-primaria-suave);
+  --color-acao: var(--cor-acao);
+  --color-sobre-acao: var(--cor-texto-sobre-acao);
+  --color-destaque: var(--cor-destaque);
+  --color-destaque-texto: var(--cor-destaque-texto);
+  --color-destaque-suave: var(--cor-destaque-suave);
+  --color-secundaria: var(--cor-secundaria);
+  --color-secundaria-texto: var(--cor-secundaria-texto);
+  --color-secundaria-suave: var(--cor-secundaria-suave);
+  --color-perigo: var(--cor-perigo);
+  --color-perigo-suave: var(--cor-perigo-suave);
+  --color-fundo: var(--cor-fundo);
+  --color-superficie: var(--cor-superficie);
+  --color-texto: var(--cor-texto);
+  --color-texto-suave: var(--cor-texto-suave);
+  --color-borda: var(--cor-borda);
+  --color-borda-forte: var(--cor-borda-forte);
+
+  --font-sans: var(--fonte-texto), system-ui, sans-serif;
+  --font-titulo: var(--fonte-titulo), system-ui, sans-serif;
+}
+
+body {
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1, h2, h3 {
+  font-family: var(--font-titulo);
+  text-wrap: balance;
+}
+
+:focus-visible {
+  outline: 3px solid var(--cor-secundaria);
+  outline-offset: 2px;
+}
+
+.numeros {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
