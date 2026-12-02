@@ -52,3 +52,5 @@ export const ROTULO_STATUS_CHAMADO = {
   RESOLVIDO: "Resolvido",
   CANCELADO: "Cancelado",
 } as const;
+
+export const TOM_URGENCIA = { EMERGENCIA: "perigo", URGENTE: "destaque", AGENDAR: "neutro", CEMIG: "secundaria" } as const;

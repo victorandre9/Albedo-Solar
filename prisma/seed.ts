@@ -76,6 +76,16 @@ async function main() {
     console.log("Visitas de exemplo do Carlos criadas para hoje.");
   }
 
+  const marcos = await prisma.usuario.findUnique({ where: { email: `marcos@${DOMINIO}` } });
+  if (marcos && (await prisma.escalaPlantao.count({ where: { empresaId: empresa.id } })) === 0) {
+    const dono = await prisma.usuario.findUniqueOrThrow({ where: { email: `dono@${DOMINIO}` } });
+    const agora = Date.now();
+    await prisma.escalaPlantao.create({
+      data: { empresaId: empresa.id, tecnicoId: marcos.id, inicio: new Date(agora - 3_600_000), fim: new Date(agora + 12 * 3_600_000), observacao: "Plantão de exemplo", criadoPorId: dono.id },
+    });
+    console.log("Escala de plantão de exemplo criada.");
+  }
+
   if ((await prisma.regraComissao.count({ where: { empresaId: empresa.id } })) === 0) {
     // Regras de EXEMPLO: o cliente ainda vai definir as reais.
     await prisma.regraComissao.createMany({

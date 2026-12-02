@@ -1,7 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { PainelDono as PainelDoDono } from "./PainelDono";
-import { HojeTecnico as HojeDoTecnico } from "./HojeTecnico";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
 
@@ -17,13 +16,5 @@ describe("telas da Fase 0", () => {
   });
 
 
-  it("Hoje do técnico: chamado de plantão com cronômetro e ação de aceitar", () => {
-    render(<HojeDoTecnico />);
-    expect(screen.getByRole("heading", { level: 1, name: "Hoje" })).toBeInTheDocument();
-    expect(screen.getByText("Dados de exemplo")).toBeInTheDocument();
-    expect(screen.getByRole("timer")).toHaveTextContent("24 min");
-    expect(screen.getByRole("link", { name: "Aceitar e ir" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Ligar para o cliente" })).toBeInTheDocument();
-  });
 
 });

@@ -4,7 +4,7 @@ import type { Perfil } from "./perfis";
 /** Quem vê cada módulo do computador. Dono vê tudo. */
 const ACESSO: Record<string, Perfil[]> = {
   painel: ["FINANCEIRO", "GESTOR_COMERCIAL"],
-  atendimento: ["ATENDENTE", "VENDEDOR_INTERNO", "GESTOR_COMERCIAL"],
+  atendimento: ["ATENDENTE", "VENDEDOR_INTERNO", "GESTOR_COMERCIAL", "ENGENHEIRO"],
   comercial: ["GESTOR_COMERCIAL", "VENDEDOR_INTERNO", "VENDEDOR_EXTERNO", "FINANCEIRO"],
   "ordens-de-servico": ["ATENDENTE", "ENGENHEIRO"],
   projetos: ["ENGENHEIRO", "GESTOR_COMERCIAL"],
