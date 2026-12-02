@@ -33,10 +33,39 @@ export type Cores = CoresBase & {
   textoSobreAcao: string;
 };
 
+/**
+ * Gradientes que dão o efeito 3D da marca (variação de tons no mesmo desenho).
+ * Cada lista vai do tom mais claro ao mais escuro. Todas as paradas são
+ * validadas contra o texto que fica por cima.
+ */
+export type Gradientes = {
+  /** Fundo de botão com texto branco. */
+  acao: string[];
+  /** Decorativo (barras, indicador do menu, anel). Sem texto por cima. */
+  marca: string[];
+  /** Destaque cheio com texto escuro. */
+  destaque: string[];
+  /** Cartões suaves com texto normal. */
+  primariaSuave: string[];
+  destaqueSuave: string[];
+};
+
+export type Marca = {
+  nome: string;
+  partes: [string, string];
+  sigla: string;
+  /** Logo completa (símbolo + nome). */
+  logo: string;
+  icones: { tamanho: number; src: string }[];
+  favicon: string;
+  iconeApple: string;
+};
+
 export type TemaBase = {
   empresa: string;
-  marca: { nome: string; partes: [string, string]; sigla: string };
+  marca: Marca;
   cores: CoresBase;
+  gradientes: Gradientes;
 };
 
 export type Tema = Omit<TemaBase, "cores"> & { cores: Cores; base: TemaBase };
@@ -64,15 +93,25 @@ export function paresDeTexto(tema: Tema) {
     { nome: "textoSuave/destaqueSuave", texto: c.textoSuave, fundo: c.destaqueSuave },
     { nome: "textoSuave/primariaSuave", texto: c.textoSuave, fundo: c.primariaSuave },
     { nome: "textoSobreAcao/acao", texto: c.textoSobreAcao, fundo: c.acao },
+    ...paradas("textoSobreAcao/grad-acao", [c.textoSobreAcao], tema.gradientes.acao),
+    ...paradas("texto/grad-destaque", [c.texto], tema.gradientes.destaque),
+    ...paradas("grad-primariaSuave", [c.texto, c.textoSuave, c.primariaTexto], tema.gradientes.primariaSuave),
+    ...paradas("grad-destaqueSuave", [c.texto, c.textoSuave, c.destaqueTexto], tema.gradientes.destaqueSuave),
   ];
+}
+
+function paradas(nome: string, textos: string[], fundos: string[]) {
+  return textos.flatMap((texto) => fundos.map((fundo, i) => ({ nome: `${nome}[${i}] ${texto}`, texto, fundo })));
 }
 
 export function criarTema(base: TemaBase): Tema {
   Object.values(base.cores).forEach(validarCor);
+  Object.values(base.gradientes).flat().forEach(validarCor);
   const acao = passaAA(BRANCO, base.cores.primaria) ? base.cores.primaria : base.cores.primariaTexto;
   const tema: Tema = {
     empresa: base.empresa,
     marca: base.marca,
+    gradientes: base.gradientes,
     cores: { ...base.cores, acao, textoSobreAcao: BRANCO },
     base,
   };
@@ -90,24 +129,39 @@ function kebab(nome: string): string {
 }
 
 export function temaParaVariaveisCss(tema: Tema): Record<string, string> {
-  return Object.fromEntries(
-    Object.entries(tema.cores).map(([nome, valor]) => [`--cor-${kebab(nome)}`, valor]),
-  );
+  return Object.fromEntries([
+    ...Object.entries(tema.cores).map(([nome, valor]) => [`--cor-${kebab(nome)}`, valor]),
+    ...Object.entries(tema.gradientes).map(([nome, cores]) => [`--grad-${kebab(nome)}`, cores.join(", ")]),
+  ]);
 }
 
-/** Cliente piloto. Logo oficial ainda não recebida: a marca usa sigla como placeholder. */
+/**
+ * Cliente piloto. Cores medidas na logo oficial (dez/2026):
+ * verdes #9FE603 → #019506 → #045E03, amarelos #FFEF03 → #F9BD07 → #EAA202, azul #0050C0.
+ */
 export const TEMA_GREENSOL = criarTema({
   empresa: "GreenSol Soluções em Energia",
-  marca: { nome: "GreenSol", partes: ["Green", "Sol"], sigla: "GS" },
+  marca: {
+    nome: "GreenSol",
+    partes: ["Green", "Sol"],
+    sigla: "GS",
+    logo: "/marcas/greensol/logo.webp",
+    icones: [
+      { tamanho: 192, src: "/marcas/greensol/icone-192.png" },
+      { tamanho: 512, src: "/marcas/greensol/icone-512.png" },
+    ],
+    favicon: "/marcas/greensol/favicon-48.png",
+    iconeApple: "/marcas/greensol/apple-icon.png",
+  },
   cores: {
-    primaria: "#3E8E2F",
-    primariaTexto: "#2A6B1F",
-    primariaSuave: "#E6F1E1",
-    destaque: "#F2B705",
-    destaqueTexto: "#6B4F00",
-    destaqueSuave: "#FDF3D2",
-    secundaria: "#1D5FB8",
-    secundariaTexto: "#1D4F99",
+    primaria: "#019506",
+    primariaTexto: "#045E03",
+    primariaSuave: "#E8F5DD",
+    destaque: "#F9BD07",
+    destaqueTexto: "#7A4A00",
+    destaqueSuave: "#FEF5D3",
+    secundaria: "#0050C0",
+    secundariaTexto: "#0040B0",
     secundariaSuave: "#E3ECF8",
     perigo: "#B42318",
     perigoSuave: "#FDECEA",
@@ -117,5 +171,12 @@ export const TEMA_GREENSOL = criarTema({
     textoSuave: "#56635A",
     borda: "#DDE3DA",
     bordaForte: "#CFD8CB",
+  },
+  gradientes: {
+    acao: ["#16800A", "#045E03"],
+    marca: ["#9FE603", "#019506", "#045E03"],
+    destaque: ["#FFEF03", "#F9BD07", "#EAA202"],
+    primariaSuave: ["#F4FBEA", "#E1F2D0"],
+    destaqueSuave: ["#FFFBE3", "#FDEDB4"],
   },
 });

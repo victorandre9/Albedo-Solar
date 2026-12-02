@@ -4,8 +4,8 @@ import type { ReactNode } from "react";
 export type Tom = "primaria" | "destaque" | "secundaria" | "neutro" | "perigo";
 
 const TOM_SUAVE: Record<Tom, string> = {
-  primaria: "bg-primaria-suave text-primaria-texto",
-  destaque: "bg-destaque-suave text-destaque-texto",
+  primaria: "fundo-primaria-suave text-primaria-texto",
+  destaque: "fundo-destaque-suave text-destaque-texto",
   secundaria: "bg-secundaria-suave text-secundaria-texto",
   neutro: "bg-fundo text-texto-suave",
   perigo: "bg-perigo-suave text-perigo",
@@ -39,7 +39,7 @@ export function Cartao({
   return (
     <section
       aria-labelledby={titulo ? idTitulo : undefined}
-      className={`min-w-0 rounded-2xl border border-borda bg-superficie p-4 sm:p-5 ${className}`}
+      className={`relevo min-w-0 rounded-2xl border border-borda bg-superficie p-4 sm:p-5 ${className}`}
     >
       {titulo && (
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -67,7 +67,7 @@ export function Indicador({
 }) {
   const cores = tom ? TOM_SUAVE[tom] : "bg-superficie";
   return (
-    <div className={`min-w-0 rounded-2xl border border-borda p-4 ${cores}`}>
+    <div className={`relevo min-w-0 rounded-2xl border border-borda p-4 ${cores}`}>
       <p className={`text-sm ${tom ? "" : "text-texto-suave"}`}>{rotulo}</p>
       <p className="numeros mt-1 font-titulo text-[28px] leading-tight font-extrabold text-texto">{valor}</p>
       <p className={`mt-1.5 text-xs ${tom ? "" : "text-texto-suave"}`}>{detalhe}</p>
@@ -76,7 +76,7 @@ export function Indicador({
 }
 
 const BOTAO = {
-  acao: "bg-acao text-sobre-acao hover:opacity-90",
+  acao: "fundo-acao text-sobre-acao hover:brightness-110",
   contorno: "border border-borda-forte bg-superficie text-texto hover:bg-fundo",
 } as const;
 

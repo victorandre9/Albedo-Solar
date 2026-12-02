@@ -15,6 +15,7 @@ export const metadata: Metadata = {
   description: "Gestão de serviços elétricos. Complemento ao sistema fiscal que a empresa já usa.",
   applicationName: tema.marca.nome,
   appleWebApp: { capable: true, title: tema.marca.nome, statusBarStyle: "default" },
+  icons: { icon: tema.marca.favicon, apple: tema.marca.iconeApple },
 };
 
 export const viewport: Viewport = {

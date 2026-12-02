@@ -54,7 +54,7 @@ export function MenuLateral({ marca }: { marca: Tema["marca"] }) {
                       onClick={() => setAberto(false)}
                       className={`flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm ${
                         ativo
-                          ? "bg-primaria-suave font-semibold text-primaria-texto"
+                          ? "relevo fundo-primaria-suave font-semibold text-primaria-texto"
                           : "text-texto hover:bg-fundo"
                       }`}
                     >

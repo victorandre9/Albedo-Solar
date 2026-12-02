@@ -51,9 +51,9 @@ export default function PainelDoDono() {
                   <td className="px-1.5 py-2.5">{moedaCompacta(l.faturamento)}</td>
                   <td className="px-1.5 py-2.5">
                     <div className="flex items-center gap-2">
-                      <div className="h-2 flex-1 rounded bg-fundo" aria-hidden="true">
+                      <div className="h-2 flex-1 rounded bg-fundo shadow-[inset_0_1px_2px_rgb(23_33_26/0.12)]" aria-hidden="true">
                         <div
-                          className="h-2 rounded bg-primaria"
+                          className="fundo-marca h-2 rounded"
                           style={{ width: `${Math.min(100, (l.margem / MARGEM_CHEIA) * 100)}%` }}
                         />
                       </div>

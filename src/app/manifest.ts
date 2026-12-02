@@ -13,6 +13,11 @@ export default function manifest(): MetadataRoute.Manifest {
     lang: "pt-BR",
     background_color: tema.cores.fundo,
     theme_color: tema.cores.superficie,
-    icons: [{ src: "/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" }],
+    icons: tema.marca.icones.map((i) => ({
+      src: i.src,
+      sizes: `${i.tamanho}x${i.tamanho}`,
+      type: "image/png",
+      purpose: "any",
+    })),
   };
 }

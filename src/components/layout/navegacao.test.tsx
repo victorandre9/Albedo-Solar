@@ -8,7 +8,9 @@ import { ABAS_TECNICO } from "@/lib/navegacao";
 const rota = { atual: "/painel" };
 vi.mock("next/navigation", () => ({ usePathname: () => rota.atual }));
 
-const marca = { nome: "GreenSol", partes: ["Green", "Sol"] as [string, string], sigla: "GS" };
+import { TEMA_GREENSOL } from "@/lib/tema/tema";
+
+const marca = TEMA_GREENSOL.marca;
 
 describe("MenuLateral", () => {
   beforeEach(() => {

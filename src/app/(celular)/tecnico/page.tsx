@@ -8,7 +8,7 @@ import { HOJE_TECNICO_EXEMPLO as H } from "@/lib/exemplo/tecnico";
 
 export const metadata: Metadata = { title: "Técnico · Hoje" };
 
-const CARTAO = "rounded-[18px] border border-borda bg-superficie px-4 py-3.5";
+const CARTAO = "relevo rounded-[18px] border border-borda bg-superficie px-4 py-3.5";
 
 export default function HojeDoTecnico() {
   const c = H.chamado;
@@ -22,7 +22,7 @@ export default function HojeDoTecnico() {
       <main className="flex flex-col gap-2.5 px-3.5 py-3">
         <AvisoExemplo />
 
-        <section aria-labelledby="chamado" className="rounded-[18px] border-2 border-destaque bg-destaque-suave px-4 py-3.5">
+        <section aria-labelledby="chamado" className="relevo fundo-destaque-suave rounded-[18px] border-2 border-destaque px-4 py-3.5">
           <div className="flex items-baseline justify-between">
             <span className="text-xs font-bold tracking-wider text-destaque-texto uppercase">Chamado de plantão</span>
             <span className="text-right">
@@ -37,7 +37,7 @@ export default function HojeDoTecnico() {
           <div className="mt-3 flex gap-2">
             <Link
               href="/tecnico/chamado"
-              className="flex min-h-12 flex-1 items-center justify-center rounded-xl bg-acao text-base font-bold text-sobre-acao"
+              className="flex min-h-12 flex-1 items-center justify-center rounded-xl fundo-acao text-base font-bold text-sobre-acao"
             >
               Aceitar e ir
             </Link>
@@ -52,7 +52,7 @@ export default function HojeDoTecnico() {
         </section>
 
         <section className={`${CARTAO} flex items-center gap-3`}>
-          <span aria-hidden="true" className="flex size-9 items-center justify-center rounded-full bg-primaria-suave text-primaria-texto">
+          <span aria-hidden="true" className="fundo-marca flex size-9 items-center justify-center rounded-full text-sobre-acao">
             <Check size={20} strokeWidth={3} />
           </span>
           <div className="min-w-0">

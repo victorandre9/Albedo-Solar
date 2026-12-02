@@ -14,7 +14,7 @@ export default function Inicio() {
   const tema = temaDaEmpresaAtual();
   return (
     <main className="mx-auto flex min-h-dvh max-w-3xl flex-col gap-6 px-4 py-10">
-      <Marca marca={tema.marca} />
+      <Marca marca={tema.marca} tamanho={72} />
       <div>
         <h1 className="text-3xl font-extrabold sm:text-4xl">Protótipo · Fase 0</h1>
         <p className="mt-2 text-texto-suave">

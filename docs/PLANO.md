@@ -103,10 +103,13 @@ Toda validade e prazo é **configurável por empresa**, com padrão revisado pel
 
 - Fundo claro, menu lateral no computador, barra inferior no celular.
 - Painel do dono "Onde está o dinheiro" com "Decida hoje".
-- Tema por empresa em tokens (`src/lib/tema/tema.ts`). GreenSol: verde `#3E8E2F`, verde texto `#2A6B1F`, amarelo `#F2B705` (só destaque, nunca texto sobre branco), azul `#1D5FB8`, fundo branco.
-- **Contraste AA**: branco sobre `#3E8E2F` dá 4,11:1 (reprova texto normal). O tema deriva `acao` (fundo de botão): usa a primária quando passa AA, senão a primária de texto. Na GreenSol os botões saem em `#2A6B1F`; o `#3E8E2F` fica em menu ativo, barras, ícones e bordas. Validado em teste; tema sem contraste é recusado.
+- Tema por empresa em tokens (`src/lib/tema/tema.ts`). Cores da GreenSol **medidas na logo oficial** (dez/2026):
+  - verdes `#9FE603` (lima) → `#019506` → `#045E03` (texto); amarelos `#FFEF03` → `#F9BD07` → `#EAA202`; azul `#0050C0`.
+  - Amarelo só como fundo com texto escuro, nunca texto sobre branco.
+- **Efeito 3D da marca**: gradientes por empresa (`gradientes` no tema → `--grad-*`) com brilho em cima e sombra embaixo. Utilitários: `fundo-acao` (botões), `fundo-marca` (barras e indicadores), `fundo-destaque`, `fundo-primaria-suave`, `fundo-destaque-suave`, `relevo` (cartões), `texto-marca`/`texto-sol` (nome da marca).
+- **Contraste AA validado em cada parada dos gradientes**: tema que reprova é recusado. Branco sobre o verde médio `#019506` dá 3,96:1, então o botão usa o gradiente `#16800A` → `#045E03` (mínimo 5,09:1). O nome da marca em gradiente é logotipo e fica isento (WCAG 1.4.3).
 - Fontes: Archivo (títulos), Inter (texto). Botões ≥ 44 px. Celular pensado para sol e sinal fraco.
-- Logo: placeholder (sigla) até receber a oficial. O ícone do PWA (`src/app/icon.svg`, `public/icon.svg`) ainda tem as cores da GreenSol fixas e só SVG; na Fase 1 vira ícone gerado por empresa, com PNG 192 e 512 px.
+- Logo oficial em `public/marcas/greensol/` (logo, ícones PWA 192/512 px, Apple 180 px, favicon), apontados pelo tema. Na Fase 1 os arquivos de marca passam a vir do cadastro da empresa.
 - Menu computador: Painel, Atendimento 24h, Comercial, Ordens de serviço, Projetos e obras, Concessionária e órgãos, Laudos e ART, Contratos, Clientes e imóveis, Estoque e produtos, Frota, Ferramentas, Pessoas (ponto, EPI, NR), Patrimônio, Financeiro gerencial, Configurações.
 - Celular técnico: Hoje, Chamado, Ponto, Veículo, Mais.
 - Celular vendedor externo: Hoje, Clientes, Novo negócio, Propostas, Minha comissão.
@@ -147,4 +150,4 @@ Cada fase: uma por vez, com aprovação, testes e revisão.
 - Laudos e serviços que mais vendem (priorizar checklists).
 - Cliente final acompanha técnico a caminho e recebe laudo por link?
 - Modo de carteira e regras de comissão.
-- Logo oficial em vetor.
+- Logo oficial em vetor (a recebida é imagem; serve para tela, mas vetor é melhor para PDF de laudos e propostas).

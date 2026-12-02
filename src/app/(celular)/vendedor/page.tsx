@@ -19,12 +19,12 @@ export default function HojeDoVendedorExterno() {
       <main className="flex flex-col gap-2.5 px-3.5 py-3">
         <AvisoExemplo />
 
-        <section aria-labelledby="rota" className="flex items-center justify-between gap-3 rounded-[18px] bg-primaria-suave px-4 py-3.5">
+        <section aria-labelledby="rota" className="flex items-center justify-between gap-3 relevo fundo-primaria-suave rounded-[18px] px-4 py-3.5">
           <div>
             <h2 id="rota" className="text-lg font-bold text-primaria-texto">Rota do dia</h2>
             <p className="numeros text-sm text-primaria-texto">{V.rota.visitas} visitas · {V.rota.km} km</p>
           </div>
-          <Link href="/vendedor/clientes" className="flex min-h-12 items-center gap-2 rounded-xl bg-acao px-4 font-bold text-sobre-acao">
+          <Link href="/vendedor/clientes" className="flex min-h-12 items-center gap-2 rounded-xl fundo-acao px-4 font-bold text-sobre-acao">
             <Navigation aria-hidden="true" size={18} /> Abrir rota
           </Link>
         </section>
@@ -36,7 +36,7 @@ export default function HojeDoVendedorExterno() {
             return (
               <li
                 key={v.id}
-                className={`rounded-[18px] border bg-superficie px-4 py-3.5 ${proxima ? "border-2 border-primaria" : "border-borda"}`}
+                className={`relevo rounded-[18px] border bg-superficie px-4 py-3.5 ${proxima ? "border-2 border-primaria" : "border-borda"}`}
               >
                 <div className="flex items-baseline justify-between gap-2">
                   <span className="numeros font-titulo text-xl font-extrabold">{v.hora}</span>
@@ -56,7 +56,7 @@ export default function HojeDoVendedorExterno() {
                 {proxima && (
                   <Link
                     href="/vendedor/clientes"
-                    className="mt-3 flex min-h-12 items-center justify-center rounded-xl bg-acao font-bold text-sobre-acao"
+                    className="mt-3 flex min-h-12 items-center justify-center rounded-xl fundo-acao font-bold text-sobre-acao"
                   >
                     Fazer check-in
                   </Link>
@@ -66,7 +66,7 @@ export default function HojeDoVendedorExterno() {
           })}
         </ol>
 
-        <Link href="/vendedor/comissao" className="flex items-center justify-between gap-3 rounded-[18px] border border-borda bg-superficie px-4 py-3.5">
+        <Link href="/vendedor/comissao" className="relevo flex items-center justify-between gap-3 rounded-[18px] border border-borda bg-superficie px-4 py-3.5">
           <div>
             <p className="text-sm font-semibold">Minha comissão no mês</p>
             <p className="numeros font-titulo text-[22px] font-extrabold">{moedaInteira(V.comissao.previstaMes)}</p>

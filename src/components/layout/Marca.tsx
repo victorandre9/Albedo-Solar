@@ -1,18 +1,14 @@
+import Image from "next/image";
 import type { Tema } from "@/lib/tema/tema";
 
-/** Logo provisória: sigla + nome. Troca pela logo oficial quando o cliente enviar. */
-export function Marca({ marca }: { marca: Tema["marca"] }) {
+/** Logo da empresa + nome em gradiente (efeito 3D da marca). */
+export function Marca({ marca, tamanho = 44 }: { marca: Tema["marca"]; tamanho?: number }) {
   return (
     <span className="flex items-center gap-2.5">
-      <span
-        aria-hidden="true"
-        className="flex size-9 items-center justify-center rounded-full border-[3px] border-primaria font-titulo text-[13px] font-extrabold text-primaria-texto"
-      >
-        {marca.sigla}
-      </span>
-      <span className="font-titulo text-lg font-extrabold">
-        <span className="text-primaria-texto">{marca.partes[0]}</span>
-        <span className="text-destaque-texto">{marca.partes[1]}</span>
+      <Image src={marca.logo} alt="" width={tamanho} height={tamanho} priority className="shrink-0" />
+      <span className="font-titulo text-xl font-extrabold tracking-tight">
+        <span className="texto-marca">{marca.partes[0]}</span>
+        <span className="texto-sol">{marca.partes[1]}</span>
       </span>
     </span>
   );
