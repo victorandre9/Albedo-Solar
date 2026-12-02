@@ -114,6 +114,7 @@ export default async function Orcamento({ params }: PageProps<"/comercial/orcame
         {o.status === "APROVADO" && (
           <Cartao titulo="Marcos da venda" idTitulo="marcos">
             <p className="mb-3 text-sm text-texto-suave">Cada marco libera a parcela da comissão correspondente.</p>
+            <p className="mb-3"><BotaoLink href={`/ordens-de-servico/nova?orcamentoId=${o.id}`} variante="contorno">Gerar ordem de serviço</BotaoLink></p>
             <div className="flex flex-wrap gap-2">
               {o.pagamentoEm ? <Selo tom="primaria">Pagamento recebido em {data.format(o.pagamentoEm)}</Selo> : (
                 <Formulario acao={marcoVenda}><input type="hidden" name="id" value={o.id} /><input type="hidden" name="marco" value="PAGAMENTO" /><BotaoEnviar variante="contorno">Pagamento recebido</BotaoEnviar></Formulario>

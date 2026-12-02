@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { MapPin } from "lucide-react";
 import { CabecalhoCelular } from "@/components/layout/ShellCelular";
 import { AreaTexto } from "@/components/ui/campos";
@@ -45,7 +46,7 @@ export default async function ChamadoAtual() {
                   <input type="hidden" name="id" value={c.id} /><input type="hidden" name="acao" value="resolver" />
                   <AreaTexto rotulo="O que foi feito" nome="solucao" nomeErro="_" rows={3} />
                   <BotaoEnviar className="min-h-12 w-full text-base">Resolvido</BotaoEnviar>
-                  <p className="text-xs text-texto-suave">Fotos, materiais e assinatura do cliente entram com a ordem de serviço (Fase 5).</p>
+                  {c.osId && <Link href={`/tecnico/os/${c.osId}`} className="flex min-h-12 items-center justify-center rounded-xl border border-borda-forte bg-superficie font-semibold">Fotos, materiais e assinatura</Link>}
                 </Formulario>
               )}
             </div>

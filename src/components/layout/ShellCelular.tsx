@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import type { ItemMenu } from "@/lib/navegacao";
 import { BarraInferior } from "./BarraInferior";
+import { IndicadorFila } from "@/components/telas/IndicadorFila";
+import { RegistraSW } from "@/components/telas/RegistraSW";
 
 /** Moldura do app de celular (PWA). Em tela larga, fica centralizada na largura de um celular. */
 export function ShellCelular({
@@ -16,6 +18,8 @@ export function ShellCelular({
 }) {
   return (
     <div className="mx-auto flex min-h-dvh max-w-md flex-col bg-fundo text-[15px] sm:border-x sm:border-borda">
+      <RegistraSW />
+      <IndicadorFila />
       <div className="flex-1">
         {children}
         {acaoSair && (

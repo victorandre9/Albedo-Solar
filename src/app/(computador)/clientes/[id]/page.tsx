@@ -16,6 +16,7 @@ import { formatarDocumento } from "@/lib/documento";
 import { formatarTelefone, linkWhatsapp } from "@/lib/telefone";
 import { novoImovel, salvarCliente } from "../acoes";
 import { salvarCarteira } from "@/app/(computador)/comercial/acoes";
+import { HistoricoCliente } from "@/components/telas/HistoricoCliente";
 import { listarEquipe } from "@/servicos/usuarios";
 import { obterEmpresa } from "@/servicos/configuracao";
 import { temPerfil } from "@/lib/permissoes";
@@ -90,7 +91,7 @@ export default async function FichaCliente({ params }: PageProps<"/clientes/[id]
             )}
           </Cartao>
           <Cartao titulo="Histórico" idTitulo="historico">
-            <p className="text-sm text-texto-suave">Orçamentos, ordens de serviço, laudos e garantias deste cliente aparecem aqui a partir das próximas fases.</p>
+            <HistoricoCliente ctx={ctx} clienteId={c.id} />
           </Cartao>
         </div>
         <div className="flex min-w-0 flex-col gap-4 xl:col-span-2">

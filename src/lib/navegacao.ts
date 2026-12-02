@@ -54,7 +54,7 @@ export const MENU_COMPUTADOR: { grupo?: string; itens: ItemMenu[] }[] = [
 ];
 
 /** Última fase entregue. Módulos de fases seguintes mostram "previsto". */
-export const FASE_ATUAL: Fase = 4;
+export const FASE_ATUAL: Fase = 5;
 
 const TODOS = MENU_COMPUTADOR.flatMap((g) => g.itens);
 
@@ -69,7 +69,7 @@ export const ABAS_TECNICO: ItemMenu[] = [
   item("chamado", "Chamado", "chamado", 4, "Chamado atual: aceitar, a caminho, cheguei, resolver, assinar.", "/tecnico/chamado"),
   item("ponto", "Ponto", "ponto", 6, "Entrada, saída e intervalo (controle gerencial).", "/tecnico/ponto"),
   item("veiculo", "Veículo", "veiculo", 6, "Checklist de saída, km, abastecimento e estoque do veículo.", "/tecnico/veiculo"),
-  item("mais", "Mais", "mais", 5, "Orçamento rápido, kit, laudo, treinamentos e EPI.", "/tecnico/mais"),
+  item("mais", "Mais", "mais", 6, "Kit e estoque do veículo, laudo, treinamentos e EPI.", "/tecnico/mais"),
 ];
 
 export const ABAS_VENDEDOR_EXTERNO: ItemMenu[] = [

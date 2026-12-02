@@ -1,6 +1,6 @@
 import type { NextAuthConfig } from "next-auth";
 
-const PUBLICAS = ["/entrar", "/api/auth", "/manifest.webmanifest", "/marcas", "/_next", "/proposta"];
+const PUBLICAS = ["/entrar", "/api/auth", "/manifest.webmanifest", "/marcas", "/_next", "/proposta", "/sw.js"];
 
 export function rotaPublica(caminho: string) {
   return PUBLICAS.some((p) => caminho === p || caminho.startsWith(`${p}/`));

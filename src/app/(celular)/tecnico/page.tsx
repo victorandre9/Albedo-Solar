@@ -5,7 +5,9 @@ import { CartaoChamadoTecnico } from "@/components/telas/CartaoChamadoTecnico";
 import { EnviaPosicao } from "@/components/telas/EnviaPosicao";
 import { exigirApp } from "@/lib/acesso-celular";
 import { chamadoAtual, listarEscala } from "@/servicos/chamados";
-import { diaPorExtenso, fmtHora } from "@/lib/datas";
+import { minhaAgenda } from "@/servicos/ordens";
+import Link from "next/link";
+import { diaPorExtenso, fmtHora, hojeIso } from "@/lib/datas";
 import { agoraMs } from "@/lib/tempo";
 import { informarPosicao } from "./acoes";
 
@@ -14,7 +16,7 @@ export const metadata: Metadata = { title: "Técnico · Hoje" };
 export default async function HojeTecnico() {
   const ctx = await exigirApp("tecnico");
   const agora = agoraMs();
-  const [chamado, escala] = await Promise.all([chamadoAtual(ctx), listarEscala(ctx, new Date(agora), new Date(agora + 86_400_000))]);
+  const [chamado, escala, agenda] = await Promise.all([chamadoAtual(ctx), listarEscala(ctx, new Date(agora), new Date(agora + 86_400_000)), minhaAgenda(ctx, hojeIso(new Date(agora)))]);
   const meuPlantao = escala.find((e) => e.tecnicoId === ctx.usuarioId);
   const dePlantao = meuPlantao && meuPlantao.inicio.getTime() <= agora;
   return (
@@ -32,8 +34,24 @@ export default async function HojeTecnico() {
             <p className="text-sm text-texto-suave">{meuPlantao ? `Plantão ${dePlantao ? "até" : "começa às"} ${fmtHora.format(dePlantao ? meuPlantao.fim : meuPlantao.inicio)}.` : "Você não está na escala de plantão nas próximas 24 h."}</p>
           </section>
         )}
+        <h2 className="mt-1 px-1 text-sm font-semibold text-texto-suave">Agenda do dia</h2>
+        {agenda.filter((o) => o.chamadoId !== chamado?.id && o.id !== chamado?.osId).length === 0 && <p className="px-1 text-sm text-texto-suave">Nenhuma OS agendada para hoje.</p>}
+        <ol className="flex flex-col gap-2.5">
+          {agenda.filter((o) => o.id !== chamado?.osId).map((o) => (
+            <li key={o.id}>
+              <Link href={`/tecnico/os/${o.id}`} className={`relevo block rounded-[18px] border bg-superficie px-4 py-3.5 ${o.status === "EM_EXECUCAO" ? "border-2 border-primaria" : "border-borda"}`}>
+                <span className="flex items-baseline justify-between gap-2">
+                  <span className="numeros font-titulo text-xl font-extrabold">{o.agendadaPara ? fmtHora.format(o.agendadaPara) : "—"}</span>
+                  <Selo tom={o.status === "CONCLUIDA" ? "primaria" : o.status === "EM_EXECUCAO" ? "destaque" : "secundaria"}>{o.status === "CONCLUIDA" ? "Concluída" : o.status === "EM_EXECUCAO" ? "Em execução" : `OS #${o.numero}`}</Selo>
+                </span>
+                <span className="mt-0.5 block text-base font-semibold">{o.titulo}</span>
+                <span className="block text-sm text-texto-suave">{o.cliente}{o.imovel ? ` · ${o.imovel.bairro}` : ""}</span>
+              </Link>
+            </li>
+          ))}
+        </ol>
         <section className="rounded-[18px] border border-dashed border-borda-forte bg-superficie px-4 py-3.5 text-sm text-texto-suave">
-          Agenda de ordens de serviço chega na Fase 5; ponto, checklist do veículo e estoque do veículo, na Fase 6.
+          Ponto, checklist do veículo e estoque do veículo chegam na Fase 6.
         </section>
       </main>
     </>
