@@ -19,6 +19,7 @@ const nova = z.object({
 export async function agendarVisita(ctx: Contexto, entrada: z.input<typeof nova>) {
   exigirPerfil(ctx, ...VISITAM);
   const d = validar(nova, entrada);
+  if (d.agendadaPara.getTime() < Date.now() - 12 * 3_600_000) throw new ErroDominio("INVALIDO", "A visita não pode ser agendada no passado.", { agendadaPara: "Escolha uma data futura." });
   const db = dbDaEmpresa(ctx.empresaId);
   const cliente = await db.cliente.findFirst({ where: { AND: [{ id: d.clienteId }, await filtroCarteira(ctx)] }, include: { imoveis: { select: { id: true }, take: 1 } } });
   if (!cliente) throw naoEncontrado("Cliente");

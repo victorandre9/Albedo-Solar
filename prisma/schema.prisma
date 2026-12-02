@@ -476,7 +476,10 @@ model Orcamento {
   negocioId        String?
   negocio          Negocio?        @relation(fields: [negocioId], references: [id], onDelete: SetNull)
   titulo           String
+  /// Texto que o cliente vê na proposta.
   observacoes      String?
+  /// Histórico interno de retornos (nunca vai para o link público).
+  notasInternas    String?
   status           StatusOrcamento @default(RASCUNHO)
   validadeDias     Int             @default(15)
   /// Token do link público de aprovação (aleatório, não adivinhável).
@@ -609,8 +612,8 @@ model ComissaoParcela {
   status        StatusParcela @default(PREVISTA)
   liberadaEm    DateTime?
   pagaEm        DateTime?
-  /// Parcela paga que originou o estorno.
-  estornoDeId   String?
+  /// Parcela paga que originou o estorno (no máximo um estorno por parcela).
+  estornoDeId   String?       @unique
   criadaEm      DateTime      @default(now())
 
   @@index([empresaId, vendedorId, status])

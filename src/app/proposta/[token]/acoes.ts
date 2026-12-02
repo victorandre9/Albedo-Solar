@@ -5,13 +5,15 @@ import { headers } from "next/headers";
 import type { EstadoAcao } from "@/lib/acao";
 import { ErroDominio } from "@/servicos/erros";
 import { aprovarPorLink, recusarPorLink } from "@/servicos/orcamentos";
-import { registrarTentativa } from "@/lib/auth/limite";
+import { ipDe, limitar } from "@/lib/auth/limite";
 
 /** Ações públicas (sem login): protegidas pelo token aleatório e por limite de tentativas por IP. */
 export async function respostaProposta(_: EstadoAcao, f: FormData): Promise<EstadoAcao> {
   const token = String(f.get("token") ?? "");
-  const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() || "desconhecido";
-  if (!(await registrarTentativa(`proposta:${token.slice(0, 8)}`, ip))) return { erro: "Muitas tentativas. Tente de novo em alguns minutos." };
+  const ip = ipDe(await headers());
+  const porIp = await limitar(`proposta-ip:${ip}`, 20);
+  const porToken = await limitar(`proposta-token:${token.slice(0, 16)}`, 15);
+  if (!porIp || !porToken) return { erro: "Muitas tentativas. Tente de novo em alguns minutos." };
   try {
     if (f.get("acao") === "recusar") await recusarPorLink(token, String(f.get("motivo") ?? ""));
     else await aprovarPorLink(token, { opcaoId: String(f.get("opcaoId") ?? ""), nome: String(f.get("nome") ?? "") });

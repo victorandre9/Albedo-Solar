@@ -24,6 +24,18 @@ export async function registrarTentativa(email: string, ip: string): Promise<boo
   return conta <= LIMITES_LOGIN.porEmailIp && porIp <= LIMITES_LOGIN.porIp;
 }
 
+/** Limite genérico por chave (ex.: ações públicas), separado do login. */
+export async function limitar(chave: string, maximo: number, janelaMin = 15): Promise<boolean> {
+  const desde = new Date(Date.now() - janelaMin * 60_000);
+  await prisma.tentativaLogin.create({ data: { chave } });
+  return (await prisma.tentativaLogin.count({ where: { chave, criadaEm: { gte: desde } } })) <= maximo;
+}
+
+/** IP do cliente informado pela plataforma (na Vercel, x-real-ip é definido por ela). */
+export function ipDe(h: Headers): string {
+  return h.get("x-real-ip") ?? h.get("x-forwarded-for")?.split(",").at(-1)?.trim() ?? "desconhecido";
+}
+
 /** Login certo zera a contagem daquela conta naquele IP. */
 export async function limparTentativas(email: string, ip: string) {
   await prisma.tentativaLogin.deleteMany({ where: { chave: `conta:${email}|${ip}` } });

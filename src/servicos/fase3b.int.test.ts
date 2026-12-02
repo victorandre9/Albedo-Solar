@@ -115,7 +115,7 @@ describe("orçamentos", () => {
     await recusarPorLink(a.tokenPublico, "Achei caro", t0);
     expect((await prisma.orcamento.findUniqueOrThrow({ where: { id: a.id } })).status).toBe("RECUSADO");
     const op = (await obterOrcamento(c.carlos, b.id)).opcoes[0];
-    await aprovarInterno(c.carlos, b.id, { opcaoId: op.id, via: "ASSINATURA", nome: "Cliente Um" }, t0);
+    await aprovarInterno(c.dono, b.id, { opcaoId: op.id, via: "ASSINATURA", nome: "Cliente Um" }, t0);
     await cancelarOrcamento(c.dono, b.id, "Cliente desistiu");
     expect((await prisma.orcamento.findUniqueOrThrow({ where: { id: b.id } })).status).toBe("CANCELADO");
     expect(await listarOrcamentos(c.rafa, {})).toHaveLength(0);

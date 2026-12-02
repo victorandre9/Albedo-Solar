@@ -10,6 +10,9 @@ import { filtroCarteira } from "./carteira";
 import { ErroDominio, naoEncontrado, validar } from "./erros";
 import { aoAprovarOrcamento, aoCancelarOrcamento } from "./comissoes";
 
+/** Teto por opção para caber no inteiro do banco (comissão e funil). */
+const LIMITE_TOTAL = 2_000_000_000;
+
 const VENDEM = ["GESTOR_COMERCIAL", "VENDEDOR_INTERNO", "VENDEDOR_EXTERNO", "ATENDENTE", "ENGENHEIRO", "TECNICO"] as const;
 const VEEM_TODOS = ["DONO", "GESTOR_COMERCIAL", "FINANCEIRO", "ATENDENTE"] as const;
 
@@ -33,7 +36,8 @@ const novo = z.object({
   opcoes: z
     .array(z.object({ nivel: z.enum(["BASICA", "RECOMENDADA", "COMPLETA"]), nome: z.string().trim().min(1).max(60), descricao: z.string().trim().max(1000).optional(), itens: z.array(item).max(40) }))
     .max(3)
-    .refine((o) => o.some((x) => x.itens.length > 0), "Inclua pelo menos um item em uma opção.")
+    .min(1, "Inclua pelo menos uma opção com itens.")
+    .refine((o) => o.every((x) => x.itens.length > 0), "Toda opção oferecida precisa ter itens.")
     .refine((o) => new Set(o.map((x) => x.nivel)).size === o.length, "Cada opção aparece uma vez."),
 });
 
@@ -60,6 +64,12 @@ export async function criarOrcamento(ctx: Contexto, entrada: z.input<typeof novo
   const catalogo = new Map((await db.itemCatalogo.findMany({ where: { id: { in: ids }, ativo: true } })).map((i) => [i.id, i]));
   if (catalogo.size !== ids.length) throw new ErroDominio("INVALIDO", "Item do catálogo inválido ou inativo.");
 
+  for (const op of d.opcoes) {
+    const total = op.itens.reduce((t, i) => t + i.quantidade * (i.itemCatalogoId ? catalogo.get(i.itemCatalogoId)!.precoCentavos : i.precoUnitCentavos!), 0);
+    if (total > LIMITE_TOTAL) throw new ErroDominio("INVALIDO", "Valor total de uma opção acima do limite (R$ 20 milhões).");
+  }
+  const validadeDias = d.validadeDias ?? (await db.prazo.findFirst({ where: { chave: "orcamento.validade" } }))?.valor ?? 15;
+
   return prisma.$transaction(async (tx) => {
     const { proximoNumeroOrcamento: numero } = await tx.empresa.update({
       where: { id: ctx.empresaId },
@@ -70,6 +80,7 @@ export async function criarOrcamento(ctx: Contexto, entrada: z.input<typeof novo
     return tx.orcamento.create({
       data: {
         ...resto,
+        validadeDias,
         empresaId: ctx.empresaId,
         numero: numero - 1,
         vendedorId: ctx.usuarioId,
@@ -88,7 +99,8 @@ export async function criarOrcamento(ctx: Contexto, entrada: z.input<typeof novo
                   itemCatalogoId: c?.id,
                   descricao: i.descricao || c!.nome,
                   quantidade: i.quantidade,
-                  precoUnitCentavos: i.precoUnitCentavos ?? c!.precoCentavos,
+                  // Item do catálogo usa sempre o preço do catálogo (desconto exige regra própria).
+                  precoUnitCentavos: c ? c.precoCentavos : i.precoUnitCentavos!,
                   custoUnitCentavos: c?.custoCentavos ?? 0,
                   ordem,
                 };
@@ -152,10 +164,11 @@ export async function enviarOrcamento(ctx: Contexto, id: string, agora = new Dat
   const o = await seu(ctx, id);
   if (o.status !== "RASCUNHO" && o.status !== "ENVIADO") throw new ErroDominio("INVALIDO", "Orçamento já encerrado.");
   const followup = (await dbDaEmpresa(ctx.empresaId).prazo.findFirst({ where: { chave: "orcamento.followup" } })) ?? { valor: 3, unidade: "DIAS" as const };
-  await prisma.orcamento.update({
-    where: { id },
+  const r = await prisma.orcamento.updateMany({
+    where: { id, status: { in: ["RASCUNHO", "ENVIADO"] } },
     data: { status: "ENVIADO", enviadoEm: agora, proximoContatoEm: somarPrazo(agora, followup) },
   });
+  if (r.count === 0) throw new ErroDominio("INVALIDO", "Orçamento já encerrado.");
 }
 
 export async function orcamentosPendentes(ctx: Contexto, agora = new Date()) {
@@ -182,7 +195,7 @@ export async function registrarRetorno(ctx: Contexto, id: string, entrada: z.inp
     where: { id },
     data: {
       proximoContatoEm: d.proximoContatoEm,
-      observacoes: d.nota ? [o.observacoes, `[${quando} · ${ctx.nome}] ${d.nota}`].filter(Boolean).join("\n") : undefined,
+      notasInternas: d.nota ? [o.notasInternas, `[${quando} · ${ctx.nome}] ${d.nota}`].filter(Boolean).join("\n") : undefined,
     },
   });
 }
@@ -226,6 +239,8 @@ export async function aprovarInterno(
   entrada: { opcaoId: string; nome: string; via: "ASSINATURA" | "TELEFONE" | "WHATSAPP" },
   agora = new Date(),
 ) {
+  // Aprovação sem o cliente clicar no link gera comissão: só gestão confirma.
+  exigirPerfil(ctx, "GESTOR_COMERCIAL", "FINANCEIRO");
   const orc = await seu(ctx, id);
   const d = validar(aprovacao.extend({ via: z.enum(["ASSINATURA", "TELEFONE", "WHATSAPP"]) }), entrada);
   await aplicarAprovacao(orc, d, agora);
@@ -243,8 +258,9 @@ export async function recusarPorLink(token: string, motivo: string, agora = new 
 export async function recusarInterno(ctx: Contexto, id: string, motivo: string, agora = new Date()) {
   const o = await seu(ctx, id);
   const m = validar(z.string().trim().min(2, "Informe o motivo.").max(500), motivo);
-  if (o.status !== "ENVIADO" && o.status !== "RASCUNHO") throw new ErroDominio("INVALIDO", "Orçamento já encerrado.");
-  await prisma.orcamento.update({ where: { id }, data: { status: "RECUSADO", recusadoEm: agora, motivo: m } });
+  void o;
+  const r = await prisma.orcamento.updateMany({ where: { id, status: { in: ["ENVIADO", "RASCUNHO"] } }, data: { status: "RECUSADO", recusadoEm: agora, motivo: m } });
+  if (r.count === 0) throw new ErroDominio("INVALIDO", "Orçamento já encerrado.");
 }
 
 /** Cancela (inclusive depois de aprovado: comissões não pagas são canceladas e as pagas estornadas). */
@@ -252,10 +268,15 @@ export async function cancelarOrcamento(ctx: Contexto, id: string, motivo: strin
   const o = await seu(ctx, id);
   if (o.status === "APROVADO") exigirPerfil(ctx, "GESTOR_COMERCIAL", "FINANCEIRO");
   const m = validar(z.string().trim().min(2, "Informe o motivo.").max(500), motivo);
-  if (o.status === "CANCELADO" || o.status === "RECUSADO") throw new ErroDominio("INVALIDO", "Orçamento já encerrado.");
   await prisma.$transaction(async (tx) => {
-    await tx.orcamento.update({ where: { id }, data: { status: "CANCELADO", canceladoEm: agora, motivo: m } });
-    if (o.status === "APROVADO") await aoCancelarOrcamento(tx, id, agora);
+    // O status decide pelo que o banco tem agora (evita corrida com aprovação ou outro cancelamento).
+    const aprovado = await tx.orcamento.updateMany({ where: { id, status: "APROVADO" }, data: { status: "CANCELADO", canceladoEm: agora, motivo: m } });
+    if (aprovado.count === 1) {
+      await aoCancelarOrcamento(tx, id, agora);
+      return;
+    }
+    const aberto = await tx.orcamento.updateMany({ where: { id, status: { in: ["RASCUNHO", "ENVIADO"] } }, data: { status: "CANCELADO", canceladoEm: agora, motivo: m } });
+    if (aberto.count === 0) throw new ErroDominio("INVALIDO", "Orçamento já encerrado.");
   });
 }
 

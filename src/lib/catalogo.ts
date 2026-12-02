@@ -32,6 +32,7 @@ export const PRAZOS_PADRAO: { chave: string; rotulo: string; valor: number; unid
   { chave: "epi.aviso", rotulo: "Avisar EPI vencendo com antecedência de", valor: 30, unidade: "DIAS", nota: "Validade real vem do CA de cada EPI." },
   { chave: "cemig.microgeracao.envio", rotulo: "Envio da solicitação após protocolo (microgeração)", valor: 24, unidade: "HORAS", nota: "Cartilha CEMIG. A validar." },
   { chave: "orcamento.followup", rotulo: "Lembrar retorno de orçamento após", valor: 3, unidade: "DIAS", nota: "Regra comercial." },
+  { chave: "orcamento.validade", rotulo: "Validade padrão do orçamento", valor: 15, unidade: "DIAS", nota: "Regra comercial." },
   { chave: "garantia.servico", rotulo: "Garantia padrão de serviço", valor: 90, unidade: "DIAS", nota: "Regra comercial; ajuste por serviço no catálogo." },
   { chave: "retrabalho.janela", rotulo: "Janela para contar retrabalho", valor: 30, unidade: "DIAS", nota: "Indicador do dono." },
 ];

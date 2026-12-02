@@ -11,6 +11,7 @@ import { ErroDominio } from "@/servicos/erros";
 import { formatarCentavos } from "@/lib/dinheiro";
 import { linkWhatsapp } from "@/lib/telefone";
 import { STATUS_ORC } from "@/lib/rotulos-dominio";
+import { temPerfil } from "@/lib/permissoes";
 import { acaoOrcamento } from "../acoes";
 import { marcoVenda } from "../../metas/acoes";
 
@@ -26,7 +27,9 @@ export default async function Orcamento({ params }: PageProps<"/comercial/orcame
     throw e;
   });
   const h = await headers();
-  const base = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
+  // URL base fixa (APP_URL) quando configurada; senão, a do próprio acesso.
+  const base = process.env.APP_URL?.replace(/\/$/, "") ?? `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
+  const veMargem = temPerfil(ctx.perfis, "DONO", "GESTOR_COMERCIAL", "FINANCEIRO");
   const link = `${base}/proposta/${o.tokenPublico}`;
   const zap = linkWhatsapp(o.cliente.whatsapp);
   const msg = encodeURIComponent(`Olá! Segue a proposta #${o.numero} (${o.titulo}). Você pode ver as opções e aprovar por aqui: ${link}`);
@@ -48,7 +51,7 @@ export default async function Orcamento({ params }: PageProps<"/comercial/orcame
               ))}
             </ul>
             <p className="numeros mt-3 border-t border-borda pt-2 text-right font-titulo text-xl font-extrabold">{formatarCentavos(op.totais.totalCentavos)}</p>
-            <p className="text-right text-xs text-texto-suave">Uso interno: custo {formatarCentavos(op.totais.custoCentavos)} · margem {Math.round(op.totais.margem * 100)}%</p>
+            {veMargem && <p className="text-right text-xs text-texto-suave">Uso interno: custo {formatarCentavos(op.totais.custoCentavos)} · margem {Math.round(op.totais.margem * 100)}%</p>}
           </Cartao>
         ))}
       </div>
@@ -75,6 +78,9 @@ export default async function Orcamento({ params }: PageProps<"/comercial/orcame
         </Cartao>
         {aberto && (
           <div className="flex flex-col gap-4">
+            {o.notasInternas && (
+              <Cartao titulo="Histórico de retornos (interno)" idTitulo="notas"><p className="text-sm whitespace-pre-line">{o.notasInternas}</p></Cartao>
+            )}
             {o.status === "ENVIADO" && (
               <>
                 <Cartao titulo="Registrar retorno" idTitulo="retorno">
@@ -85,7 +91,7 @@ export default async function Orcamento({ params }: PageProps<"/comercial/orcame
                     <div><BotaoEnviar variante="contorno">Salvar retorno</BotaoEnviar></div>
                   </Formulario>
                 </Cartao>
-                <Cartao titulo="Cliente aprovou por outro meio" idTitulo="aprovar">
+                {veMargem && <Cartao titulo="Cliente aprovou por outro meio" idTitulo="aprovar">
                   <Formulario acao={acaoOrcamento} className="grid gap-3 sm:grid-cols-2" rotulo="Registrar aprovação">
                     <input type="hidden" name="id" value={o.id} /><input type="hidden" name="acao" value="aprovar" />
                     <Selecao rotulo="Opção" nome="opcaoId" opcoes={o.opcoes.map((x) => ({ valor: x.id, rotulo: `${x.nome} · ${formatarCentavos(x.totais.totalCentavos)}` }))} />
@@ -93,7 +99,7 @@ export default async function Orcamento({ params }: PageProps<"/comercial/orcame
                     <Campo rotulo="Nome de quem aprovou" nome="nome" defaultValue={o.cliente.nome} />
                     <div className="flex items-end"><BotaoEnviar>Registrar aprovação</BotaoEnviar></div>
                   </Formulario>
-                </Cartao>
+                </Cartao>}
               </>
             )}
             <Cartao titulo="Encerrar" idTitulo="encerrar">

@@ -31,7 +31,10 @@ export async function aoAprovarOrcamento(tx: Prisma.TransactionClient, orcamento
     const tipo = u.perfis.includes("VENDEDOR_EXTERNO") ? "EXTERNO" : "INTERNO";
     const regra =
       regras.find((r) => r.tipoVendedor === tipo && o.linhaId && r.linhaId === o.linhaId) ?? regras.find((r) => r.tipoVendedor === tipo && !r.linhaId);
-    if (!regra) continue;
+    if (!regra) {
+      console.warn(`[comissao] Sem regra para ${tipo} no orçamento ${orcamentoId}: nenhuma comissão gerada.`);
+      continue;
+    }
     const total = Math.round((base * regra.percentual * p.parte) / 10_000);
     const valores = dividirComissao(total, { CONTRATO: regra.percContrato, PAGAMENTO: regra.percPagamento, CONCLUSAO: regra.percConclusao });
     await tx.comissaoParcela.createMany({
@@ -83,12 +86,18 @@ export async function registrarMarco(ctx: Contexto, orcamentoId: string, marco: 
  */
 export async function pagarComissoes(ctx: Contexto, vendedorId: string, agora = new Date()): Promise<number> {
   exigirPerfil(ctx, "FINANCEIRO");
-  const db = dbDaEmpresa(ctx.empresaId);
-  const abertas = await db.comissaoParcela.findMany({ where: { vendedorId, status: { in: ["LIBERADA", "ESTORNO"] } } });
-  const saldo = abertas.reduce((t, p) => t + p.valorCentavos, 0);
-  if (saldo <= 0) return 0;
-  await db.comissaoParcela.updateMany({ where: { id: { in: abertas.map((p) => p.id) } }, data: { status: "PAGA", pagaEm: agora } });
-  return saldo;
+  return prisma.$transaction(async (tx) => {
+    const abertas = await tx.comissaoParcela.findMany({ where: { empresaId: ctx.empresaId, vendedorId, status: { in: ["LIBERADA", "ESTORNO"] } } });
+    const saldo = abertas.reduce((t, p) => t + p.valorCentavos, 0);
+    if (saldo <= 0) return 0;
+    // Só paga se nada mudou desde a leitura (outro pagamento ou cancelamento em paralelo).
+    const r = await tx.comissaoParcela.updateMany({
+      where: { id: { in: abertas.map((p) => p.id) }, status: { in: ["LIBERADA", "ESTORNO"] } },
+      data: { status: "PAGA", pagaEm: agora },
+    });
+    if (r.count !== abertas.length) throw new ErroDominio("INVALIDO", "As comissões mudaram durante o pagamento. Confira e tente de novo.");
+    return saldo;
+  });
 }
 
 export async function extrato(ctx: Contexto, vendedorId = ctx.usuarioId) {

@@ -3,7 +3,7 @@ import Credentials from "next-auth/providers/credentials";
 import { z } from "zod";
 import { authConfig } from "./auth.config";
 import { autenticar } from "@/servicos/autenticacao";
-import { limparTentativas, registrarTentativa } from "@/lib/auth/limite";
+import { ipDe, limparTentativas, registrarTentativa } from "@/lib/auth/limite";
 
 const credenciais = z.object({
   email: z.string().trim().toLowerCase().email(),
@@ -18,7 +18,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       async authorize(entrada, requisicao) {
         const r = credenciais.safeParse(entrada);
         if (!r.success) return null;
-        const ip = requisicao?.headers?.get("x-forwarded-for")?.split(",")[0]?.trim() || "desconhecido";
+        const ip = requisicao?.headers ? ipDe(requisicao.headers as Headers) : "desconhecido";
         if (!(await registrarTentativa(r.data.email, ip))) return null;
         const u = await autenticar(r.data.email, r.data.senha);
         if (!u) return null;

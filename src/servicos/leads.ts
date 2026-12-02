@@ -4,6 +4,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { normalizar } from "@/lib/texto";
 import { exigirPerfil, type Contexto } from "./contexto";
 import { ErroDominio, naoEncontrado, validar } from "./erros";
+import { filtroCarteira } from "./carteira";
 import { temPerfil } from "@/lib/permissoes";
 
 const CRIAM = ["GESTOR_COMERCIAL", "VENDEDOR_INTERNO", "VENDEDOR_EXTERNO", "ATENDENTE"] as const;
@@ -117,7 +118,11 @@ export async function redistribuirVencidos(empresaId: string, agora = new Date()
         await tx.lead.update({ where: { id: l.id }, data: { prazoResposta: prazo } });
         return;
       }
-      await tx.lead.update({ where: { id: l.id }, data: { responsavelId: novo, atribuidoEm: agora, prazoResposta: prazo } });
+      const r = await tx.lead.updateMany({
+        where: { id: l.id, responsavelId: l.responsavelId, status: "NOVO", respondidoEm: null },
+        data: { responsavelId: novo, atribuidoEm: agora, prazoResposta: prazo },
+      });
+      if (r.count === 0) return;
       await tx.leadEvento.create({
         data: { empresaId, leadId: l.id, tipo: "REPASSADO", usuarioId: novo, detalhe: "Sem resposta no prazo", criadoEm: agora },
       });
@@ -182,10 +187,18 @@ export async function converterLead(ctx: Contexto, id: string, entrada: z.input<
   if (l.status === "CONVERTIDO" || l.status === "PERDIDO") throw new ErroDominio("INVALIDO", "Este lead já foi encerrado.");
   const d = validar(conversao, entrada);
   const db = dbDaEmpresa(ctx.empresaId);
+  // Escolher outro dono (quem recebe a comissão) é decisão da gestão.
+  if (d.donoId !== undefined && d.donoId !== l.responsavelId) exigirPerfil(ctx, "GESTOR_COMERCIAL");
   const donoId = d.donoId === undefined ? l.responsavelId : d.donoId;
   if (donoId) {
-    const ok = await db.usuario.findFirst({ where: { id: donoId, ativo: true }, select: { id: true } });
-    if (!ok) throw new ErroDominio("INVALIDO", "Dono da carteira inválido.");
+    const ok = await db.usuario.findFirst({
+      where: { id: donoId, ativo: true, perfis: { hasSome: ["VENDEDOR_INTERNO", "VENDEDOR_EXTERNO", "GESTOR_COMERCIAL", "DONO"] } },
+      select: { id: true },
+    });
+    if (!ok) throw new ErroDominio("INVALIDO", "O dono da carteira precisa ser um vendedor ativo.");
+  }
+  if (d.clienteId && !(await db.cliente.findFirst({ where: { AND: [{ id: d.clienteId }, await filtroCarteira(ctx)] }, select: { id: true } }))) {
+    throw naoEncontrado("Cliente");
   }
   return prisma.$transaction(async (tx) => {
     let cliente;
@@ -197,7 +210,11 @@ export async function converterLead(ctx: Contexto, id: string, entrada: z.input<
         data: { empresaId: ctx.empresaId, nome: l.nome, telefone: l.telefone, whatsapp: l.whatsapp, origem: l.origem, donoId, observacoes: l.mensagem },
       });
     }
-    await tx.lead.update({ where: { id }, data: { status: "CONVERTIDO", clienteId: cliente.id, respondidoEm: l.respondidoEm ?? new Date() } });
+    const r = await tx.lead.updateMany({
+      where: { id, status: { in: ["NOVO", "EM_ATENDIMENTO"] } },
+      data: { status: "CONVERTIDO", clienteId: cliente.id, respondidoEm: l.respondidoEm ?? new Date() },
+    });
+    if (r.count === 0) throw new ErroDominio("INVALIDO", "Este lead já foi encerrado.");
     await tx.leadEvento.create({ data: { empresaId: ctx.empresaId, leadId: id, tipo: "CONVERTIDO", usuarioId: ctx.usuarioId } });
     return cliente;
   });

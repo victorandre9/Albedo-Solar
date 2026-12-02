@@ -135,7 +135,8 @@ describe("leads: distribuição e prazo de resposta", () => {
     const c = await cenario();
     const l = await criarLead(c.dono, { nome: "Maria Lead", origem: "WHATSAPP", whatsapp: "31999990000", bairro: "Savassi" }, t0);
     await passarLead(c.dono, l.id, c.ana.usuarioId);
-    const cliente = await converterLead(c.ana, l.id, { donoId: c.carlos.usuarioId });
+    await expect(converterLead(c.ana, l.id, { donoId: c.carlos.usuarioId })).rejects.toMatchObject({ codigo: "PROIBIDO" });
+    const cliente = await converterLead(c.dono, l.id, { donoId: c.carlos.usuarioId });
     expect(cliente).toMatchObject({ nome: "Maria Lead", whatsapp: "31999990000", donoId: c.carlos.usuarioId, origem: "WHATSAPP" });
     expect((await prisma.lead.findUniqueOrThrow({ where: { id: l.id } })).status).toBe("CONVERTIDO");
     const l2 = await criarLead(c.dono, { nome: "Sumiu Lead", origem: "GOOGLE" }, t0);
