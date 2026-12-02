@@ -71,6 +71,8 @@ model Empresa {
   modoDistribuicao ModoDistribuicao @default(RODIZIO)
   /// Posição do rodízio (próximo vendedor).
   cursorRodizio    Int              @default(0)
+  /// Próximo número de orçamento da empresa.
+  proximoNumeroOrcamento Int        @default(1)
   criadaEm     DateTime     @default(now())
   atualizadaEm DateTime     @updatedAt
 
@@ -82,6 +84,8 @@ model Empresa {
   imoveis  Imovel[]
   itens    ItemCatalogo[]
   leads    Lead[]
+  orcamentos Orcamento[]
+  negocios   Negocio[]
 }
 
 model Usuario {
@@ -111,6 +115,8 @@ model Usuario {
   apoiaExternos ApoioVendedor[] @relation("interno")
   apoiadoPor    ApoioVendedor[] @relation("externo")
   leads         Lead[]          @relation("responsavelLead")
+  orcamentos    Orcamento[]     @relation("orcamentosVendedor")
+  negocios      Negocio[]       @relation("negociosVendedor")
 
   @@index([empresaId])
 }
@@ -125,8 +131,10 @@ model LinhaServico {
   ativa     Boolean   @default(true)
   ordem     Int       @default(0)
 
-  etapas EtapaLinha[]
-  itens  ItemCatalogo[]
+  etapas     EtapaLinha[]
+  itens      ItemCatalogo[]
+  orcamentos Orcamento[]
+  negocios   Negocio[]
 
   @@unique([empresaId, tipo])
   @@index([empresaId])
@@ -141,6 +149,8 @@ model EtapaLinha {
   linha     LinhaServico @relation(fields: [linhaId], references: [id], onDelete: Cascade)
   nome      String
   ordem     Int
+
+  negocios Negocio[]
 
   @@index([empresaId])
   @@index([linhaId, ordem])
@@ -238,9 +248,11 @@ model Cliente {
   criadoEm     DateTime       @default(now())
   atualizadoEm DateTime       @updatedAt
 
-  imoveis Imovel[]
-  apoios  ClienteApoio[]
-  leads   Lead[]
+  imoveis    Imovel[]
+  apoios     ClienteApoio[]
+  leads      Lead[]
+  orcamentos Orcamento[]
+  negocios   Negocio[]
 
   @@unique([empresaId, documento])
   @@index([empresaId, nome])
@@ -277,6 +289,8 @@ model Imovel {
   criadoEm         DateTime     @default(now())
   atualizadoEm     DateTime     @updatedAt
 
+  orcamentos Orcamento[]
+
   @@index([empresaId, bairro])
   @@index([clienteId])
 }
@@ -304,6 +318,7 @@ model ItemCatalogo {
 
   materiais ComposicaoItem[] @relation("servico")
   usadoEm   ComposicaoItem[] @relation("material")
+  emOrcamentos ItemOrcamento[]
 
   @@unique([empresaId, codigo])
   @@index([empresaId, tipo, ativo])
@@ -416,4 +431,122 @@ model LeadEvento {
   criadoEm  DateTime       @default(now())
 
   @@index([leadId, criadoEm])
+}
+
+enum StatusOrcamento {
+  RASCUNHO
+  ENVIADO
+  APROVADO
+  RECUSADO
+  CANCELADO
+}
+
+enum NivelOpcao {
+  BASICA
+  RECOMENDADA
+  COMPLETA
+}
+
+enum StatusNegocio {
+  ABERTO
+  GANHO
+  PERDIDO
+}
+
+model Orcamento {
+  id               String          @id @default(cuid())
+  empresaId        String
+  empresa          Empresa         @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  numero           Int
+  clienteId        String
+  cliente          Cliente         @relation(fields: [clienteId], references: [id], onDelete: Restrict)
+  imovelId         String?
+  imovel           Imovel?         @relation(fields: [imovelId], references: [id], onDelete: SetNull)
+  linhaId          String?
+  linha            LinhaServico?   @relation(fields: [linhaId], references: [id], onDelete: SetNull)
+  /// Quem fez o orçamento.
+  vendedorId       String
+  vendedor         Usuario         @relation("orcamentosVendedor", fields: [vendedorId], references: [id], onDelete: Restrict)
+  negocioId        String?
+  negocio          Negocio?        @relation(fields: [negocioId], references: [id], onDelete: SetNull)
+  titulo           String
+  observacoes      String?
+  status           StatusOrcamento @default(RASCUNHO)
+  validadeDias     Int             @default(15)
+  /// Token do link público de aprovação (aleatório, não adivinhável).
+  tokenPublico     String          @unique
+  enviadoEm        DateTime?
+  proximoContatoEm DateTime?
+  aprovadoEm       DateTime?
+  opcaoAprovadaId  String?
+  aprovadoPorNome  String?
+  aprovadoVia      String?
+  recusadoEm       DateTime?
+  canceladoEm      DateTime?
+  motivo           String?
+  criadoEm         DateTime        @default(now())
+  atualizadoEm     DateTime        @updatedAt
+
+  opcoes OpcaoOrcamento[]
+
+  @@unique([empresaId, numero])
+  @@index([empresaId, status, enviadoEm])
+  @@index([empresaId, vendedorId])
+}
+
+model OpcaoOrcamento {
+  id          String          @id @default(cuid())
+  empresaId   String
+  orcamentoId String
+  orcamento   Orcamento       @relation(fields: [orcamentoId], references: [id], onDelete: Cascade)
+  nivel       NivelOpcao
+  nome        String
+  descricao   String?
+
+  itens ItemOrcamento[]
+
+  @@unique([orcamentoId, nivel])
+}
+
+model ItemOrcamento {
+  id                String         @id @default(cuid())
+  empresaId         String
+  opcaoId           String
+  opcao             OpcaoOrcamento @relation(fields: [opcaoId], references: [id], onDelete: Cascade)
+  itemCatalogoId    String?
+  itemCatalogo      ItemCatalogo?  @relation(fields: [itemCatalogoId], references: [id], onDelete: SetNull)
+  descricao         String
+  quantidade        Float
+  /// Preço e custo copiados do catálogo no momento do orçamento.
+  precoUnitCentavos Int
+  custoUnitCentavos Int            @default(0)
+  ordem             Int            @default(0)
+
+  @@index([opcaoId])
+}
+
+/// Funil de projetos (solar, projeto elétrico, padrão CEMIG, carregador em condomínio).
+model Negocio {
+  id                 String        @id @default(cuid())
+  empresaId          String
+  empresa            Empresa       @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  clienteId          String
+  cliente            Cliente       @relation(fields: [clienteId], references: [id], onDelete: Restrict)
+  linhaId            String
+  linha              LinhaServico  @relation(fields: [linhaId], references: [id], onDelete: Restrict)
+  etapaId            String?
+  etapa              EtapaLinha?   @relation(fields: [etapaId], references: [id], onDelete: SetNull)
+  vendedorId         String
+  vendedor           Usuario       @relation("negociosVendedor", fields: [vendedorId], references: [id], onDelete: Restrict)
+  titulo             String
+  valorCentavos      Int           @default(0)
+  status             StatusNegocio @default(ABERTO)
+  motivoPerda        String?
+  previsaoFechamento DateTime?
+  criadoEm           DateTime      @default(now())
+  atualizadoEm       DateTime      @updatedAt
+
+  orcamentos Orcamento[]
+
+  @@index([empresaId, linhaId, status])
 }
