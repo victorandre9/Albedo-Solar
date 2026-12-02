@@ -6,6 +6,7 @@ import { enderecoTexto } from "@/lib/rota";
 import { temPerfil } from "@/lib/permissoes";
 import { exigirPerfil, type Contexto } from "./contexto";
 import { ErroDominio, naoEncontrado, validar } from "./erros";
+import { concluirInterno, criarOSInterna } from "./ordens";
 
 const ABREM = ["ATENDENTE", "GESTOR_COMERCIAL", "VENDEDOR_INTERNO", "ENGENHEIRO"] as const;
 const DESPACHAM = ["ATENDENTE", "ENGENHEIRO", "GESTOR_COMERCIAL"] as const;
@@ -147,7 +148,22 @@ export async function despachar(ctx: Contexto, id: string, tecnicoId: string, ag
   if (c.status !== "ABERTO" && c.status !== "DESPACHADO") throw new ErroDominio("INVALIDO", "Chamado já está em atendimento.");
   const t = await db.usuario.findFirst({ where: { id: tecnicoId, ativo: true, perfis: { has: "TECNICO" } }, select: { id: true } });
   if (!t) throw new ErroDominio("INVALIDO", "Escolha um técnico ativo.");
-  await db.chamado.update({ where: { id }, data: { tecnicoId, status: "DESPACHADO", despachadoEm: agora } });
+  await prisma.$transaction(async (tx) => {
+    let osId = c.osId;
+    if (!osId) {
+      // Atendimento de plantão precisa de cliente para virar OS; sem cadastro, a OS fica para depois.
+      if (c.clienteId) {
+        const os = await criarOSInterna(tx, ctx.empresaId, {
+          tipo: "ATENDIMENTO", titulo: `Plantão #${c.numero}: ${c.sintoma}`.slice(0, 120), descricao: c.sintoma,
+          clienteId: c.clienteId, imovelId: c.imovelId ?? undefined, tecnicoId, agendadaPara: agora, chamadoId: c.id, criadoPorId: ctx.usuarioId,
+        });
+        osId = os.id;
+      }
+    } else {
+      await tx.ordemServico.updateMany({ where: { id: osId, status: "AGENDADA" }, data: { tecnicoId } });
+    }
+    await tx.chamado.update({ where: { id }, data: { tecnicoId, status: "DESPACHADO", despachadoEm: agora, osId } });
+  });
 }
 
 async function doTecnico(ctx: Contexto, id: string) {
@@ -189,7 +205,13 @@ export async function resolverChamado(ctx: Contexto, id: string, solucao: string
   const c = await doTecnico(ctx, id);
   if (c.status !== "NO_LOCAL") throw new ErroDominio("INVALIDO", "Registre a chegada antes de resolver.");
   const s = validar(z.string().trim().min(3, "Conte o que foi feito.").max(2000), solucao);
-  await prisma.chamado.update({ where: { id }, data: { status: "RESOLVIDO", resolvidoEm: agora, solucao: s } });
+  await prisma.$transaction(async (tx) => {
+    await tx.chamado.update({ where: { id }, data: { status: "RESOLVIDO", resolvidoEm: agora, solucao: s } });
+    if (c.osId) {
+      const os = await tx.ordemServico.findUnique({ where: { id: c.osId }, select: { status: true } });
+      if (os && (os.status === "AGENDADA" || os.status === "EM_EXECUCAO")) await concluirInterno(ctx.empresaId, c.osId, s, agora, tx);
+    }
+  });
 }
 
 export async function cancelarChamado(ctx: Contexto, id: string, motivo: string, agora = new Date()) {

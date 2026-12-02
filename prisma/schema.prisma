@@ -74,6 +74,7 @@ model Empresa {
   /// Próximo número de orçamento da empresa.
   proximoNumeroOrcamento Int        @default(1)
   proximoNumeroChamado   Int        @default(1)
+  proximoNumeroOS        Int        @default(1)
   criadaEm     DateTime     @default(now())
   atualizadaEm DateTime     @updatedAt
 
@@ -699,6 +700,8 @@ model Chamado {
   /// Respostas da triagem (perguntas de risco).
   triagem            Json?
   status             StatusChamado @default(ABERTO)
+  /// OS gerada no despacho (fotos, materiais e assinatura do atendimento).
+  osId               String?       @unique
   atendenteId        String
   tecnicoId          String?
   abertoEm           DateTime      @default(now())
@@ -744,4 +747,120 @@ model PosicaoTecnico {
   em        DateTime
 
   @@index([empresaId])
+}
+
+// ---------------------------------------------------------------- Fase 5
+
+enum StatusOS {
+  AGENDADA
+  EM_EXECUCAO
+  CONCLUIDA
+  CANCELADA
+}
+
+enum TipoOS {
+  ATENDIMENTO
+  INSTALACAO
+  MANUTENCAO
+  VISITA_TECNICA
+  LAUDO
+  RETORNO_GARANTIA
+}
+
+enum MomentoFoto {
+  ANTES
+  DEPOIS
+  OUTRO
+}
+
+/// Arquivo pequeno (foto comprimida no aparelho, assinatura). Ver ADR 0003.
+model Arquivo {
+  id          String   @id @default(cuid())
+  empresaId   String
+  tipo        String
+  tamanho     Int
+  dados       Bytes
+  criadoPorId String
+  criadoEm    DateTime @default(now())
+
+  @@index([empresaId])
+}
+
+model OrdemServico {
+  id              String    @id @default(cuid())
+  empresaId       String
+  numero          Int
+  tipo            TipoOS
+  titulo          String
+  descricao       String?
+  clienteId       String
+  imovelId        String?
+  linhaId         String?
+  tecnicoId       String?
+  agendadaPara    DateTime?
+  duracaoMin      Int       @default(60)
+  status          StatusOS  @default(AGENDADA)
+  chamadoId       String?
+  orcamentoId     String?
+  /// OS original quando esta é retorno/garantia (mede retrabalho).
+  osOrigemId      String?
+  iniciadaEm      DateTime?
+  concluidaEm     DateTime?
+  relatorio       String?
+  garantiaAte     DateTime?
+  assinaturaId    String?
+  assinadoPorNome String?
+  canceladaEm     DateTime?
+  motivoCancelamento String?
+  criadoPorId     String
+  criadaEm        DateTime  @default(now())
+  atualizadaEm    DateTime  @updatedAt
+
+  itens ItemOS[]
+  fotos FotoOS[]
+
+  @@unique([empresaId, numero])
+  @@index([empresaId, tecnicoId, agendadaPara])
+  @@index([empresaId, status])
+  @@index([empresaId, clienteId])
+}
+
+/// Serviços feitos e materiais usados (material sai do estoque do veículo na Fase 6).
+model ItemOS {
+  id                String       @id @default(cuid())
+  empresaId         String
+  osId              String
+  os                OrdemServico @relation(fields: [osId], references: [id], onDelete: Cascade)
+  itemCatalogoId    String?
+  descricao         String
+  quantidade        Float
+  precoUnitCentavos Int          @default(0)
+  custoUnitCentavos Int          @default(0)
+  criadoEm          DateTime     @default(now())
+
+  @@index([osId])
+}
+
+model FotoOS {
+  id        String       @id @default(cuid())
+  empresaId String
+  osId      String
+  os        OrdemServico @relation(fields: [osId], references: [id], onDelete: Cascade)
+  arquivoId String
+  momento   MomentoFoto
+  legenda   String?
+  criadaEm  DateTime     @default(now())
+
+  @@index([osId])
+}
+
+/// Ações feitas no campo (podem chegar atrasadas, sem sinal). O id vem do aparelho: evita duplicar no reenvio.
+model EventoCampo {
+  id         String   @id
+  empresaId  String
+  usuarioId  String
+  tipo       String
+  recebidoEm DateTime @default(now())
+
+  @@index([empresaId, usuarioId])
 }
