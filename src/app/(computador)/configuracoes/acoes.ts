@@ -1,6 +1,6 @@
 "use server";
 
-import { executar, lista, numero, texto, type EstadoAcao } from "@/lib/acao";
+import { executar, lista, numero, simNao, texto, textoCru, type EstadoAcao } from "@/lib/acao";
 import { alternarLinha, atualizarConfigEmpresa, atualizarPrazo, salvarEtapas } from "@/servicos/configuracao";
 import { atualizarUsuario, criarUsuario, redefinirSenha } from "@/servicos/usuarios";
 import type { Perfil } from "@/lib/perfis";
@@ -15,12 +15,13 @@ export async function salvarEmpresa(_: EstadoAcao, f: FormData) {
         minutosRespostaLead: numero(f, "minutosRespostaLead") ?? NaN,
         minutosPromessaPlantao: numero(f, "minutosPromessaPlantao") ?? NaN,
       }),
-    { revalidar: [BASE] },
+    { revalidar: [BASE], dados: f },
   );
 }
 
 export async function trocarLinha(_: EstadoAcao, f: FormData) {
-  return executar((ctx) => alternarLinha(ctx, texto(f, "id") ?? "", texto(f, "ativa") === "sim"), {
+  const ativa = simNao(f, "ativa");
+  return executar((ctx) => alternarLinha(ctx, texto(f, "id") ?? "", ativa as boolean), {
     revalidar: [BASE],
     ok: "Linha atualizada.",
   });
@@ -28,7 +29,7 @@ export async function trocarLinha(_: EstadoAcao, f: FormData) {
 
 export async function salvarEtapasLinha(_: EstadoAcao, f: FormData) {
   const nomes = (texto(f, "etapas") ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
-  return executar((ctx) => salvarEtapas(ctx, texto(f, "id") ?? "", nomes), { revalidar: [BASE], ok: "Etapas salvas." });
+  return executar((ctx) => salvarEtapas(ctx, texto(f, "id") ?? "", nomes), { revalidar: [BASE], ok: "Etapas salvas.", dados: f });
 }
 
 export async function salvarPrazo(_: EstadoAcao, f: FormData) {
@@ -46,7 +47,7 @@ export async function novoUsuario(_: EstadoAcao, f: FormData) {
         telefone: texto(f, "telefone"),
         regiao: texto(f, "regiao"),
       }),
-    { revalidar: [`${BASE}/usuarios`], ok: "Usuário criado." },
+    { revalidar: [`${BASE}/usuarios`], ok: "Usuário criado.", dados: f },
   );
 }
 
@@ -56,11 +57,11 @@ export async function editarUsuario(_: EstadoAcao, f: FormData) {
       atualizarUsuario(ctx, texto(f, "id") ?? "", {
         nome: texto(f, "nome"),
         perfis: lista(f, "perfis") as Perfil[],
-        ativo: texto(f, "ativo") === "sim",
-        telefone: texto(f, "telefone"),
-        regiao: texto(f, "regiao"),
+        ativo: simNao(f, "ativo"),
+        telefone: textoCru(f, "telefone"),
+        regiao: textoCru(f, "regiao"),
       }),
-    { revalidar: [`${BASE}/usuarios`] },
+    { revalidar: [`${BASE}/usuarios`], dados: f },
   );
 }
 

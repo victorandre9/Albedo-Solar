@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useActionState, useContext, type ReactNode } from "react";
+import { createContext, useActionState, useContext, useEffect, useRef, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import type { EstadoAcao } from "@/lib/acao";
 
@@ -11,6 +11,12 @@ const ContextoFormulario = createContext<EstadoAcao>({});
 /** Erro de validação do campo, vindo do último envio do formulário. */
 export function useErroCampo(nome: string): string | undefined {
   return useContext(ContextoFormulario).campos?.[nome];
+}
+
+/** Valor enviado no último envio com erro (para não apagar o que foi digitado). */
+export function useValorCampo(nome: string): string | string[] | undefined {
+  const e = useContext(ContextoFormulario);
+  return e.erro ? e.valores?.[nome] : undefined;
 }
 
 /** Formulário ligado a uma Server Action, com mensagem de erro/sucesso acessível. */
@@ -26,10 +32,15 @@ export function Formulario({
   rotulo?: string;
 }) {
   const [estado, enviar] = useActionState(acao, {});
+  const ref = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    // Leva o foco ao primeiro campo com erro.
+    if (estado.campos) ref.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
+  }, [estado]);
   return (
-    <form action={enviar} className={className} aria-label={rotulo} noValidate>
+    <form ref={ref} action={enviar} className={className} aria-label={rotulo} noValidate>
       <ContextoFormulario value={estado}>{children}</ContextoFormulario>
-      <Mensagem estado={estado} />
+      <Mensagem key={estado.quando} estado={estado} />
     </form>
   );
 }

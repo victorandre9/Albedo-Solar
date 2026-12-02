@@ -4,7 +4,7 @@ import { limparBanco } from "@/test/banco";
 import { provisionarEmpresa } from "./empresa";
 import { autenticar } from "./autenticacao";
 import { criarUsuario, listarUsuarios, atualizarUsuario } from "./usuarios";
-import { alternarLinha, atualizarPrazo, atualizarConfigEmpresa, listarLinhas, listarPrazos } from "./configuracao";
+import { alternarLinha, atualizarPrazo, atualizarConfigEmpresa, listarLinhas, listarPrazos, salvarEtapas } from "./configuracao";
 import type { Contexto } from "./contexto";
 
 const SENHA = "senha-de-teste-123";
@@ -134,5 +134,37 @@ describe("configuração", () => {
     const ger: Contexto = { ...ctx, perfis: ["GESTOR_COMERCIAL"] };
     const [linha] = await listarLinhas(ger);
     await expect(alternarLinha(ger, linha.id, false)).rejects.toMatchObject({ codigo: "PROIBIDO" });
+  });
+});
+
+describe("ajustes da revisão", () => {
+  beforeEach(limparBanco);
+
+  it("telefone e região podem ser apagados; ausentes não mudam", async () => {
+    const { ctx } = await novaEmpresa();
+    const u = await criarUsuario(ctx, { nome: "Ana", email: "ana@g.exemplo", senha: SENHA, perfis: ["TECNICO"], telefone: "31 9999", regiao: "Sul" });
+    await atualizarUsuario(ctx, u.id, { telefone: "" });
+    const [depois] = (await listarUsuarios(ctx)).filter((x) => x.id === u.id);
+    expect(depois.telefone).toBeNull();
+    expect(depois.regiao).toBe("Sul");
+  });
+
+  it("salvarEtapas mantém ids por posição, cria e apaga sobras; recusa linha de outra empresa", async () => {
+    const a = await novaEmpresa("aa");
+    const b = await novaEmpresa("bb");
+    const [linha] = await listarLinhas(a.ctx);
+    const antes = linha.etapas.map((e) => e.id);
+    await salvarEtapas(a.ctx, linha.id, ["Primeira", "Segunda"]);
+    const depois = (await listarLinhas(a.ctx)).find((l) => l.id === linha.id)!.etapas;
+    expect(depois.map((e) => e.nome)).toEqual(["Primeira", "Segunda"]);
+    expect(depois.map((e) => e.id)).toEqual(antes.slice(0, 2));
+    await expect(salvarEtapas(b.ctx, linha.id, ["X"])).rejects.toMatchObject({ codigo: "NAO_ENCONTRADO" });
+    await expect(salvarEtapas(a.ctx, linha.id, [])).rejects.toMatchObject({ codigo: "INVALIDO" });
+  });
+
+  it("mensagens de validação em português", async () => {
+    const { ctx } = await novaEmpresa();
+    await expect(atualizarConfigEmpresa(ctx, { modoCarteira: "COMPARTILHADA", minutosRespostaLead: NaN, minutosPromessaPlantao: 30 })).rejects.toThrow(/Informe um número/);
+    await expect(atualizarConfigEmpresa(ctx, { modoCarteira: "COMPARTILHADA", minutosRespostaLead: 1.5, minutosPromessaPlantao: 30 })).rejects.toThrow(/inteiros/);
   });
 });

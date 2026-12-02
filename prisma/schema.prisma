@@ -149,3 +149,12 @@ enum UnidadePrazo {
   MESES
   ANOS
 }
+
+/// Tentativas de login para limitar força bruta (por e-mail+IP e por IP). Global, sem empresa.
+model TentativaLogin {
+  id       String   @id @default(cuid())
+  chave    String
+  criadaEm DateTime @default(now())
+
+  @@index([chave, criadaEm])
+}

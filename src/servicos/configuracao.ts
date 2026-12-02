@@ -17,6 +17,7 @@ export async function listarLinhas(ctx: Contexto, opcoes: { soAtivas?: boolean }
 
 export async function alternarLinha(ctx: Contexto, linhaId: string, ativa: boolean) {
   exigirDono(ctx);
+  validar(z.boolean({ error: "Informe se a linha fica ativa." }), ativa);
   const r = await dbDaEmpresa(ctx.empresaId).linhaServico.updateMany({ where: { id: linhaId }, data: { ativa } });
   if (r.count === 0) throw naoEncontrado("Linha de serviço");
 }
@@ -29,10 +30,17 @@ export async function salvarEtapas(ctx: Contexto, linhaId: string, nomes: string
   const lista = validar(etapas, nomes);
   const db = dbDaEmpresa(ctx.empresaId);
   if (!(await db.linhaServico.findFirst({ where: { id: linhaId }, select: { id: true } }))) throw naoEncontrado("Linha de serviço");
-  await prisma.$transaction([
-    prisma.etapaLinha.deleteMany({ where: { linhaId, empresaId: ctx.empresaId } }),
-    prisma.etapaLinha.createMany({ data: lista.map((nome, ordem) => ({ nome, ordem, linhaId, empresaId: ctx.empresaId })) }),
-  ]);
+  // Atualiza por posição (mantém os ids, que outras tabelas vão referenciar), cria as novas e apaga as que sobraram.
+  await prisma.$transaction(async (tx) => {
+    const atuais = await tx.etapaLinha.findMany({ where: { linhaId, empresaId: ctx.empresaId }, orderBy: { ordem: "asc" } });
+    for (const [ordem, nome] of lista.entries()) {
+      const existente = atuais[ordem];
+      if (existente) await tx.etapaLinha.update({ where: { id: existente.id }, data: { nome, ordem } });
+      else await tx.etapaLinha.create({ data: { nome, ordem, linhaId, empresaId: ctx.empresaId } });
+    }
+    const sobra = atuais.slice(lista.length).map((e) => e.id);
+    if (sobra.length) await tx.etapaLinha.deleteMany({ where: { id: { in: sobra }, empresaId: ctx.empresaId } });
+  });
 }
 
 export async function listarPrazos(ctx: Contexto) {
@@ -46,15 +54,18 @@ export async function prazo(empresaId: string, chave: string) {
 
 export async function atualizarPrazo(ctx: Contexto, id: string, valor: number) {
   exigirDono(ctx);
-  const v = validar(z.number().int("Use número inteiro.").min(0, "Valor não pode ser negativo.").max(10000), valor);
+  const v = validar(z.number({ error: "Informe um número." }).int("Use número inteiro.").min(0, "Valor não pode ser negativo.").max(10000), valor);
   const r = await dbDaEmpresa(ctx.empresaId).prazo.updateMany({ where: { id }, data: { valor: v } });
   if (r.count === 0) throw naoEncontrado("Prazo");
 }
 
+const minutos = (min: number, max: number) =>
+  z.number({ error: "Informe um número." }).int("Use minutos inteiros.").min(min, `Mínimo ${min} minutos.`).max(max, `Máximo ${max} minutos.`);
+
 const configEmpresa = z.object({
-  modoCarteira: z.enum(["SEPARADAS", "EXTERNO_DONO_INTERNO_APOIA", "COMPARTILHADA"]),
-  minutosRespostaLead: z.number().int().min(1, "Mínimo 1 minuto.").max(1440),
-  minutosPromessaPlantao: z.number().int().min(5, "Mínimo 5 minutos.").max(600),
+  modoCarteira: z.enum(["SEPARADAS", "EXTERNO_DONO_INTERNO_APOIA", "COMPARTILHADA"], { error: "Escolha o modo de carteira." }),
+  minutosRespostaLead: minutos(1, 1440),
+  minutosPromessaPlantao: minutos(5, 600),
 });
 
 export async function atualizarConfigEmpresa(ctx: Contexto, entrada: z.input<typeof configEmpresa>) {

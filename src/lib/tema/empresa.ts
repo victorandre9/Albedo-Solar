@@ -3,7 +3,8 @@ import { headers } from "next/headers";
 import { unstable_rethrow } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
-import { criarTema, TEMA_GREENSOL, type Tema, type TemaBase } from "./tema";
+import { criarTema, TEMA_GREENSOL, type Tema } from "./tema";
+import { lerTemaBase } from "./validacao";
 
 /** Tema usado sem empresa identificada (login sem domínio próprio). */
 export const TEMA_PADRAO = TEMA_GREENSOL;
@@ -11,7 +12,7 @@ export const TEMA_PADRAO = TEMA_GREENSOL;
 function temaDe(json: unknown): Tema {
   if (!json) return TEMA_PADRAO;
   try {
-    return criarTema(json as TemaBase);
+    return criarTema(lerTemaBase(json));
   } catch (e) {
     console.error("Tema da empresa inválido; usando o padrão.", e);
     return TEMA_PADRAO;
@@ -25,7 +26,7 @@ function temaDe(json: unknown): Tema {
 export async function temaDaEmpresaAtual(): Promise<Tema> {
   if (!process.env.DATABASE_URL) return TEMA_PADRAO;
   try {
-    const host = (await headers()).get("host")?.split(":")[0];
+    const host = (await headers()).get("host")?.split(":")[0]?.trim().toLowerCase();
     if (host) {
       const porDominio = await prisma.empresa.findUnique({ where: { dominio: host }, select: { tema: true } });
       if (porDominio) return temaDe(porDominio.tema);

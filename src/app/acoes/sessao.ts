@@ -14,7 +14,11 @@ export async function entrar(_: EstadoAcao, dados: FormData): Promise<EstadoAcao
     return {};
   } catch (e) {
     if (e instanceof AuthError) {
-      return { erro: "E-mail ou senha incorretos. Depois de 5 tentativas, espere 15 minutos.", quando: Date.now() };
+      return {
+        erro: "E-mail ou senha incorretos. Depois de 5 tentativas, espere 15 minutos.",
+        quando: Date.now(),
+        valores: { email: String(dados.get("email") ?? "") },
+      };
     }
     throw e;
   }

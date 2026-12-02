@@ -16,12 +16,16 @@ const novo = z.object({
   regiao: z.string().trim().max(60).optional(),
 });
 
+/** Vazio apaga o valor (vira null); ausente não muda. */
+const opcionalApagavel = (max: number) =>
+  z.string().trim().max(max).transform((v) => v || null).optional();
+
 const alteracao = z.object({
-  nome: z.string().trim().min(2).optional(),
+  nome: z.string().trim().min(2, "Informe o nome.").optional(),
   perfis: perfis.optional(),
   ativo: z.boolean().optional(),
-  telefone: z.string().trim().max(30).optional(),
-  regiao: z.string().trim().max(60).optional(),
+  telefone: opcionalApagavel(30),
+  regiao: opcionalApagavel(60),
 });
 
 const PUBLICO = { id: true, nome: true, email: true, perfis: true, ativo: true, telefone: true, regiao: true, ultimoAcesso: true } as const;
@@ -49,7 +53,7 @@ export async function criarUsuario(ctx: Contexto, entrada: z.input<typeof novo>)
       select: PUBLICO,
     });
   } catch (e) {
-    if (ehViolacaoUnica(e)) throw conflito("Já existe usuário com esse e-mail.");
+    if (ehViolacaoUnica(e)) throw conflito("Não foi possível usar este e-mail. Confira o endereço ou use outro.");
     throw e;
   }
 }

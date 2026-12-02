@@ -1,0 +1,18 @@
+import { describe, expect, it } from "vitest";
+import { TEMA_GREENSOL } from "./tema";
+import { lerTemaBase } from "./validacao";
+
+describe("lerTemaBase (tema vindo do banco)", () => {
+  it("aceita o tema da GreenSol", () => {
+    expect(lerTemaBase(TEMA_GREENSOL.base).marca.nome).toBe("GreenSol");
+  });
+  it("recusa chave de cor desconhecida (evita injeção pelo nome da variável CSS)", () => {
+    const t = structuredClone(TEMA_GREENSOL.base) as unknown as { cores: Record<string, string> };
+    t.cores["x;}body{display:none"] = "#000000";
+    expect(() => lerTemaBase(t)).toThrow();
+  });
+  it("recusa caminho de logo fora de /marcas/", () => {
+    expect(() => lerTemaBase({ ...TEMA_GREENSOL.base, marca: { ...TEMA_GREENSOL.base.marca, logo: "https://mal.exemplo/x.png" } })).toThrow();
+    expect(() => lerTemaBase({ ...TEMA_GREENSOL.base, marca: { ...TEMA_GREENSOL.base.marca, logo: "/marcas/../x" } })).toThrow();
+  });
+});

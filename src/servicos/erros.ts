@@ -16,7 +16,10 @@ export const proibido = (msg = "Você não tem permissão para isso.") => new Er
 export const naoEncontrado = (o = "Registro") => new ErroDominio("NAO_ENCONTRADO", `${o} não encontrado.`);
 export const conflito = (msg: string) => new ErroDominio("CONFLITO", msg);
 
-import type { ZodType } from "zod";
+import { z, type ZodType } from "zod";
+
+// Mensagens padrão do zod em português.
+z.config(z.locales.pt());
 
 /** Valida com zod e converte falha em ErroDominio INVALIDO com mensagens por campo. */
 export function validar<T>(esquema: ZodType<T>, dados: unknown): T {

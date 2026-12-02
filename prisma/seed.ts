@@ -29,6 +29,11 @@ const EQUIPE: { nome: string; email: string; perfis: Perfil[]; regiao?: string }
 ];
 
 async function main() {
+  const producao = process.env.VERCEL_ENV === "production" || process.env.NODE_ENV === "production";
+  if (producao && process.env.SEED_PERMITIR_PRODUCAO !== "sim") {
+    console.log("[seed] Ambiente de produção: seed de exemplo não roda (defina SEED_PERMITIR_PRODUCAO=sim só para o piloto).");
+    return;
+  }
   const senha = process.env.SEED_SENHA_PADRAO;
   if (!senha || senha.length < 10) throw new Error("Defina SEED_SENHA_PADRAO (mínimo 10 caracteres).");
 

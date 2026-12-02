@@ -1,6 +1,10 @@
 import type { NextAuthConfig } from "next-auth";
 
-const PUBLICAS = ["/entrar", "/api/auth", "/manifest.webmanifest", "/marcas/", "/_next/"];
+const PUBLICAS = ["/entrar", "/api/auth", "/manifest.webmanifest", "/marcas", "/_next"];
+
+export function rotaPublica(caminho: string) {
+  return PUBLICAS.some((p) => caminho === p || caminho.startsWith(`${p}/`));
+}
 
 /** Parte da configuração sem banco, usada pelo proxy. */
 export const authConfig = {
@@ -11,7 +15,7 @@ export const authConfig = {
   callbacks: {
     authorized({ auth, request }) {
       const caminho = request.nextUrl.pathname;
-      if (PUBLICAS.some((p) => caminho.startsWith(p))) return true;
+      if (rotaPublica(caminho)) return true;
       return Boolean(auth?.user);
     },
     jwt({ token, user }) {
