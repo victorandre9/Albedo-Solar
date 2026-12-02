@@ -1,0 +1,258 @@
+import { z } from "zod";
+import { dbDaEmpresa, prisma } from "@/lib/db";
+import { classificarTriagem, distanciaKm, minutosChegada } from "@/lib/plantao";
+import { digitosTelefone } from "@/lib/telefone";
+import { enderecoTexto } from "@/lib/rota";
+import { temPerfil } from "@/lib/permissoes";
+import { exigirPerfil, type Contexto } from "./contexto";
+import { ErroDominio, naoEncontrado, validar } from "./erros";
+
+const ABREM = ["ATENDENTE", "GESTOR_COMERCIAL", "VENDEDOR_INTERNO", "ENGENHEIRO"] as const;
+const DESPACHAM = ["ATENDENTE", "ENGENHEIRO", "GESTOR_COMERCIAL"] as const;
+const ATIVOS = ["DESPACHADO", "A_CAMINHO", "NO_LOCAL"] as const;
+
+/** Clientes cujo telefone ou WhatsApp bate com o número que está ligando. */
+export async function reconhecerTelefone(ctx: Contexto, telefone: string) {
+  exigirPerfil(ctx, ...ABREM);
+  const d = digitosTelefone(telefone);
+  if (d.length < 8) return [];
+  const fim = d.slice(-8);
+  return dbDaEmpresa(ctx.empresaId).cliente.findMany({
+    where: { OR: [{ telefone: { endsWith: fim } }, { whatsapp: { endsWith: fim } }] },
+    include: { imoveis: true },
+    take: 5,
+  });
+}
+
+const triagem = z.object({
+  faisca: z.boolean().optional(), cheiroQueimado: z.boolean().optional(), choque: z.boolean().optional(), fioExposto: z.boolean().optional(),
+  semLuzRua: z.boolean().optional(), semLuzImovel: z.boolean().optional(), disjuntorDesarmando: z.boolean().optional(),
+});
+
+const novo = z.object({
+  clienteId: z.string().min(1).optional(),
+  imovelId: z.string().min(1).optional(),
+  nomeContato: z.string().trim().min(1, "Informe quem está ligando.").max(120),
+  telefone: z.string().transform(digitosTelefone).refine((v) => v.length >= 10 && v.length <= 11, "Telefone com DDD."),
+  endereco: z.string().trim().max(200).optional(),
+  bairro: z.string().trim().max(60).optional(),
+  sintoma: z.string().trim().min(1, "Descreva o problema.").max(1000),
+  triagem,
+  urgencia: z.enum(["EMERGENCIA", "URGENTE", "AGENDAR", "CEMIG"]).optional(),
+});
+
+export async function abrirChamado(ctx: Contexto, entrada: z.input<typeof novo>, agora = new Date()) {
+  exigirPerfil(ctx, ...ABREM);
+  const d = validar(novo, entrada);
+  const db = dbDaEmpresa(ctx.empresaId);
+  let endereco = d.endereco;
+  let bairro = d.bairro;
+  let latitude: number | null = null;
+  let longitude: number | null = null;
+  if (d.clienteId && !(await db.cliente.findFirst({ where: { id: d.clienteId }, select: { id: true } }))) throw naoEncontrado("Cliente");
+  const imovel = d.imovelId
+    ? await db.imovel.findFirst({ where: { id: d.imovelId, clienteId: d.clienteId } })
+    : d.clienteId
+      ? await db.imovel.findFirst({ where: { clienteId: d.clienteId }, orderBy: { criadoEm: "asc" } })
+      : null;
+  if (d.imovelId && !imovel) throw new ErroDominio("INVALIDO", "Imóvel não é deste cliente.");
+  if (imovel && !endereco) {
+    endereco = enderecoTexto(imovel);
+    bairro = imovel.bairro;
+    latitude = imovel.latitude;
+    longitude = imovel.longitude;
+  }
+  if (!endereco) throw new ErroDominio("INVALIDO", "Informe o endereço do atendimento.", { endereco: "Informe o endereço." });
+  const { minutosPromessaPlantao } = await prisma.empresa.findUniqueOrThrow({ where: { id: ctx.empresaId }, select: { minutosPromessaPlantao: true } });
+  return prisma.$transaction(async (tx) => {
+    const { proximoNumeroChamado } = await tx.empresa.update({ where: { id: ctx.empresaId }, data: { proximoNumeroChamado: { increment: 1 } }, select: { proximoNumeroChamado: true } });
+    return tx.chamado.create({
+      data: {
+        empresaId: ctx.empresaId,
+        numero: proximoNumeroChamado - 1,
+        clienteId: d.clienteId,
+        imovelId: imovel?.id,
+        nomeContato: d.nomeContato,
+        telefone: d.telefone,
+        endereco,
+        bairro,
+        latitude,
+        longitude,
+        sintoma: d.sintoma,
+        triagem: d.triagem,
+        urgencia: d.urgencia ?? classificarTriagem(d.triagem),
+        atendenteId: ctx.usuarioId,
+        abertoEm: agora,
+        prazoChegada: new Date(agora.getTime() + minutosPromessaPlantao * 60_000),
+      },
+    });
+  });
+}
+
+/** Chamados em aberto, do prazo mais apertado ao mais folgado. */
+export async function filaChamados(ctx: Contexto, agora = new Date()) {
+  const lista = await dbDaEmpresa(ctx.empresaId).chamado.findMany({
+    where: { status: { in: ["ABERTO", ...ATIVOS] } },
+    orderBy: { prazoChegada: "asc" },
+  });
+  const tecnicos = await nomes(ctx, lista.map((c) => c.tecnicoId).filter((x): x is string => Boolean(x)));
+  return lista.map((c) => ({ ...c, tecnico: c.tecnicoId ? tecnicos[c.tecnicoId] : null, segundosRestantes: Math.round((c.prazoChegada.getTime() - agora.getTime()) / 1000) }));
+}
+
+async function nomes(ctx: Contexto, ids: string[]) {
+  if (ids.length === 0) return {} as Record<string, string>;
+  const us = await dbDaEmpresa(ctx.empresaId).usuario.findMany({ where: { id: { in: ids } }, select: { id: true, nome: true } });
+  return Object.fromEntries(us.map((u) => [u.id, u.nome]));
+}
+
+export async function obterChamado(ctx: Contexto, id: string) {
+  const c = await dbDaEmpresa(ctx.empresaId).chamado.findFirst({ where: { id, ...(temPerfil(ctx.perfis, "DONO", ...DESPACHAM, "VENDEDOR_INTERNO") ? {} : { tecnicoId: ctx.usuarioId }) } });
+  if (!c) throw naoEncontrado("Chamado");
+  const n = await nomes(ctx, [c.atendenteId, c.tecnicoId].filter((x): x is string => Boolean(x)));
+  return { ...c, atendente: n[c.atendenteId], tecnico: c.tecnicoId ? n[c.tecnicoId] : null };
+}
+
+/** Técnicos para despacho: de plantão agora primeiro, depois livres e mais perto. */
+export async function plantonistas(ctx: Contexto, chamadoId: string | null, agora = new Date()) {
+  const db = dbDaEmpresa(ctx.empresaId);
+  const [tecnicos, escala, ocupados, posicoes, chamado] = await Promise.all([
+    db.usuario.findMany({ where: { ativo: true, perfis: { has: "TECNICO" } }, select: { id: true, nome: true, regiao: true, telefone: true } }),
+    db.escalaPlantao.findMany({ where: { inicio: { lte: agora }, fim: { gt: agora } } }),
+    db.chamado.findMany({ where: { status: { in: [...ATIVOS] } }, select: { tecnicoId: true, numero: true } }),
+    db.posicaoTecnico.findMany(),
+    chamadoId ? db.chamado.findFirst({ where: { id: chamadoId } }) : null,
+  ]);
+  const ponto = chamado?.latitude != null && chamado.longitude != null ? { lat: chamado.latitude, lng: chamado.longitude } : null;
+  return tecnicos
+    .map((t) => {
+      const pos = posicoes.find((p) => p.tecnicoId === t.id);
+      const emChamado = ocupados.find((o) => o.tecnicoId === t.id);
+      return {
+        ...t,
+        deEscala: escala.some((e) => e.tecnicoId === t.id),
+        ocupado: Boolean(emChamado),
+        chamadoAtual: emChamado?.numero ?? null,
+        posicaoEm: pos?.em ?? null,
+        distanciaKm: pos && ponto ? Math.round(distanciaKm(ponto, pos) * 10) / 10 : null,
+      };
+    })
+    .sort((a, b) => Number(b.deEscala) - Number(a.deEscala) || Number(a.ocupado) - Number(b.ocupado) || (a.distanciaKm ?? 999) - (b.distanciaKm ?? 999));
+}
+
+export async function despachar(ctx: Contexto, id: string, tecnicoId: string, agora = new Date()) {
+  exigirPerfil(ctx, ...DESPACHAM);
+  const db = dbDaEmpresa(ctx.empresaId);
+  const c = await db.chamado.findFirst({ where: { id } });
+  if (!c) throw naoEncontrado("Chamado");
+  if (c.status !== "ABERTO" && c.status !== "DESPACHADO") throw new ErroDominio("INVALIDO", "Chamado já está em atendimento.");
+  const t = await db.usuario.findFirst({ where: { id: tecnicoId, ativo: true, perfis: { has: "TECNICO" } }, select: { id: true } });
+  if (!t) throw new ErroDominio("INVALIDO", "Escolha um técnico ativo.");
+  await db.chamado.update({ where: { id }, data: { tecnicoId, status: "DESPACHADO", despachadoEm: agora } });
+}
+
+async function doTecnico(ctx: Contexto, id: string) {
+  const c = await dbDaEmpresa(ctx.empresaId).chamado.findFirst({ where: { id, tecnicoId: ctx.usuarioId } });
+  if (!c) throw naoEncontrado("Chamado");
+  return c;
+}
+
+export async function chamadoAtual(ctx: Contexto) {
+  return dbDaEmpresa(ctx.empresaId).chamado.findFirst({ where: { tecnicoId: ctx.usuarioId, status: { in: [...ATIVOS] } }, orderBy: { prazoChegada: "asc" } });
+}
+
+export async function aceitarChamado(ctx: Contexto, id: string, agora = new Date()) {
+  const c = await doTecnico(ctx, id);
+  if (c.status !== "DESPACHADO") throw new ErroDominio("INVALIDO", "Este chamado não está aguardando aceite.");
+  await prisma.chamado.update({ where: { id }, data: { status: "A_CAMINHO", aCaminhoEm: agora } });
+}
+
+/** Devolve o chamado à fila (técnico não pode ir). */
+export async function devolverChamado(ctx: Contexto, id: string) {
+  const c = await doTecnico(ctx, id);
+  if (c.status !== "DESPACHADO" && c.status !== "A_CAMINHO") throw new ErroDominio("INVALIDO", "Não dá para devolver agora.");
+  await prisma.chamado.update({ where: { id }, data: { status: "ABERTO", tecnicoId: null, despachadoEm: null, aCaminhoEm: null } });
+}
+
+const gps = z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180), precisao: z.number().min(0).max(100000).optional() });
+
+export async function cheguei(ctx: Contexto, id: string, posicao: z.input<typeof gps> | null, agora = new Date()) {
+  const c = await doTecnico(ctx, id);
+  if (c.status !== "A_CAMINHO" && c.status !== "DESPACHADO") throw new ErroDominio("INVALIDO", "Aceite o chamado antes.");
+  const p = posicao ? validar(gps, posicao) : null;
+  await prisma.chamado.update({
+    where: { id },
+    data: { status: "NO_LOCAL", chegadaEm: agora, aCaminhoEm: c.aCaminhoEm ?? agora, chegadaLat: p?.lat, chegadaLng: p?.lng, latitude: c.latitude ?? p?.lat, longitude: c.longitude ?? p?.lng },
+  });
+}
+
+export async function resolverChamado(ctx: Contexto, id: string, solucao: string, agora = new Date()) {
+  const c = await doTecnico(ctx, id);
+  if (c.status !== "NO_LOCAL") throw new ErroDominio("INVALIDO", "Registre a chegada antes de resolver.");
+  const s = validar(z.string().trim().min(3, "Conte o que foi feito.").max(2000), solucao);
+  await prisma.chamado.update({ where: { id }, data: { status: "RESOLVIDO", resolvidoEm: agora, solucao: s } });
+}
+
+export async function cancelarChamado(ctx: Contexto, id: string, motivo: string, agora = new Date()) {
+  exigirPerfil(ctx, ...DESPACHAM);
+  const m = validar(z.string().trim().min(3, "Informe o motivo.").max(500), motivo);
+  const r = await dbDaEmpresa(ctx.empresaId).chamado.updateMany({ where: { id, status: { in: ["ABERTO", ...ATIVOS] } }, data: { status: "CANCELADO", canceladoEm: agora, motivoCancelamento: m } });
+  if (r.count === 0) throw new ErroDominio("INVALIDO", "Chamado não está aberto.");
+}
+
+/** Técnico com o app aberto informa a posição (usada no despacho). */
+export async function registrarPosicao(ctx: Contexto, posicao: z.input<typeof gps>, agora = new Date()) {
+  exigirPerfil(ctx, "TECNICO");
+  const p = validar(gps, posicao);
+  await prisma.posicaoTecnico.upsert({
+    where: { tecnicoId: ctx.usuarioId },
+    create: { tecnicoId: ctx.usuarioId, empresaId: ctx.empresaId, lat: p.lat, lng: p.lng, precisao: p.precisao, em: agora },
+    update: { lat: p.lat, lng: p.lng, precisao: p.precisao, em: agora },
+  });
+}
+
+const GEREM_ESCALA = ["ENGENHEIRO"] as const;
+
+const plantao = z
+  .object({ tecnicoId: z.string().min(1), inicio: z.date(), fim: z.date(), observacao: z.string().trim().max(200).optional() })
+  .refine((p) => p.fim > p.inicio, "O fim do plantão precisa ser depois do início.")
+  .refine((p) => p.fim.getTime() - p.inicio.getTime() <= 7 * 86_400_000, "Plantão de no máximo 7 dias.");
+
+export async function definirPlantao(ctx: Contexto, entrada: z.input<typeof plantao>) {
+  exigirPerfil(ctx, ...GEREM_ESCALA);
+  const d = validar(plantao, entrada);
+  const db = dbDaEmpresa(ctx.empresaId);
+  if (!(await db.usuario.findFirst({ where: { id: d.tecnicoId, ativo: true, perfis: { has: "TECNICO" } }, select: { id: true } }))) throw new ErroDominio("INVALIDO", "Escolha um técnico ativo.");
+  return db.escalaPlantao.create({ data: { ...d, empresaId: ctx.empresaId, criadoPorId: ctx.usuarioId } });
+}
+
+export async function trocarPlantao(ctx: Contexto, escalaId: string, novoTecnicoId: string, motivo: string) {
+  exigirPerfil(ctx, ...GEREM_ESCALA);
+  const m = validar(z.string().trim().min(3, "Informe o motivo da troca.").max(200), motivo);
+  const db = dbDaEmpresa(ctx.empresaId);
+  const e = await db.escalaPlantao.findFirst({ where: { id: escalaId } });
+  if (!e) throw naoEncontrado("Plantão");
+  if (!(await db.usuario.findFirst({ where: { id: novoTecnicoId, ativo: true, perfis: { has: "TECNICO" } }, select: { id: true } }))) throw new ErroDominio("INVALIDO", "Escolha um técnico ativo.");
+  if (novoTecnicoId === e.tecnicoId) throw new ErroDominio("INVALIDO", "Escolha outro técnico.");
+  await db.escalaPlantao.update({ where: { id: escalaId }, data: { tecnicoId: novoTecnicoId, substituiuId: e.tecnicoId, motivoTroca: m } });
+}
+
+export async function listarEscala(ctx: Contexto, de: Date, ate: Date) {
+  const lista = await dbDaEmpresa(ctx.empresaId).escalaPlantao.findMany({ where: { fim: { gt: de }, inicio: { lt: ate } }, orderBy: { inicio: "asc" } });
+  const n = await nomes(ctx, [...new Set(lista.flatMap((e) => [e.tecnicoId, e.substituiuId].filter((x): x is string => Boolean(x))))]);
+  return lista.map((e) => ({ ...e, tecnico: n[e.tecnicoId], substituiu: e.substituiuId ? n[e.substituiuId] : null }));
+}
+
+/** Indicadores do plantão no período (pela data de chegada). */
+export async function metricasPlantao(ctx: Contexto, de: Date, ate: Date) {
+  const chegados = await dbDaEmpresa(ctx.empresaId).chamado.findMany({ where: { chegadaEm: { gte: de, lt: ate } } });
+  const tempos = chegados.map((c) => minutosChegada(c.abertoEm, c.chegadaEm!));
+  const dentro = chegados.filter((c) => c.chegadaEm! <= c.prazoChegada).length;
+  const porBairro: Record<string, number> = {};
+  for (const c of chegados) porBairro[c.bairro ?? "Sem bairro"] = (porBairro[c.bairro ?? "Sem bairro"] ?? 0) + 1;
+  return {
+    atendidos: chegados.length,
+    chegadaMediaMin: tempos.length ? Math.round(tempos.reduce((a, b) => a + b, 0) / tempos.length) : null,
+    dentroDoPrazo: chegados.length ? dentro / chegados.length : null,
+    porBairro,
+  };
+}

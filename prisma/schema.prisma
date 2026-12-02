@@ -73,6 +73,7 @@ model Empresa {
   cursorRodizio    Int              @default(0)
   /// Próximo número de orçamento da empresa.
   proximoNumeroOrcamento Int        @default(1)
+  proximoNumeroChamado   Int        @default(1)
   criadaEm     DateTime     @default(now())
   atualizadaEm DateTime     @updatedAt
 
@@ -657,4 +658,87 @@ model Visita {
   criadaEm        DateTime     @default(now())
 
   @@index([empresaId, vendedorId, agendadaPara])
+}
+
+// ---------------------------------------------------------------- Fase 4
+
+enum StatusChamado {
+  ABERTO
+  DESPACHADO
+  A_CAMINHO
+  NO_LOCAL
+  RESOLVIDO
+  CANCELADO
+}
+
+enum Urgencia {
+  EMERGENCIA
+  URGENTE
+  AGENDAR
+  CEMIG
+}
+
+/// Chamado do plantão 24h. A promessa de chegada vem da empresa (padrão 30 min).
+model Chamado {
+  id                 String        @id @default(cuid())
+  empresaId          String
+  numero             Int
+  clienteId          String?
+  imovelId           String?
+  nomeContato        String
+  telefone           String
+  endereco           String
+  bairro             String?
+  latitude           Float?
+  longitude          Float?
+  sintoma            String
+  urgencia           Urgencia
+  /// Respostas da triagem (perguntas de risco).
+  triagem            Json?
+  status             StatusChamado @default(ABERTO)
+  atendenteId        String
+  tecnicoId          String?
+  abertoEm           DateTime      @default(now())
+  prazoChegada       DateTime
+  despachadoEm       DateTime?
+  aCaminhoEm         DateTime?
+  chegadaEm          DateTime?
+  chegadaLat         Float?
+  chegadaLng         Float?
+  resolvidoEm        DateTime?
+  solucao            String?
+  canceladoEm        DateTime?
+  motivoCancelamento String?
+
+  @@unique([empresaId, numero])
+  @@index([empresaId, status, prazoChegada])
+  @@index([empresaId, tecnicoId, status])
+}
+
+/// Escala de plantão. Troca guarda quem foi substituído e o motivo.
+model EscalaPlantao {
+  id           String   @id @default(cuid())
+  empresaId    String
+  tecnicoId    String
+  inicio       DateTime
+  fim          DateTime
+  observacao   String?
+  substituiuId String?
+  motivoTroca  String?
+  criadoPorId  String
+  criadoEm     DateTime @default(now())
+
+  @@index([empresaId, inicio, fim])
+}
+
+/// Última posição conhecida do técnico (app aberto no celular).
+model PosicaoTecnico {
+  tecnicoId String   @id
+  empresaId String
+  lat       Float
+  lng       Float
+  precisao  Float?
+  em        DateTime
+
+  @@index([empresaId])
 }
