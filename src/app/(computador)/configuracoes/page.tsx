@@ -1,0 +1,80 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { CabecalhoPagina, Cartao, Selo } from "@/components/ui/primitivos";
+import { Campo, Selecao } from "@/components/ui/campos";
+import { BotaoEnviar, Formulario } from "@/components/ui/formulario";
+import { AbasConfiguracao } from "@/components/telas/AbasConfiguracao";
+import { exigirModulo } from "@/lib/sessao";
+import { listarLinhas, obterEmpresa } from "@/servicos/configuracao";
+import { salvarEmpresa, trocarLinha } from "./acoes";
+
+export const metadata: Metadata = { title: "Configurações" };
+
+const MODOS = [
+  { valor: "EXTERNO_DONO_INTERNO_APOIA", rotulo: "Externo é dono, interno apoia vários externos" },
+  { valor: "SEPARADAS", rotulo: "Carteiras separadas (sem apoio)" },
+  { valor: "COMPARTILHADA", rotulo: "Carteira compartilhada com divisão de comissão" },
+];
+
+const FLUXO: Record<string, string> = {
+  CHAMADO: "Chamado",
+  SERVICO_CURTO: "Serviço curto",
+  PROJETO: "Projeto",
+  CONTRATO_RECORRENTE: "Contrato recorrente",
+  VENDA_PRODUTO: "Venda de produto",
+  DOCUMENTO_TECNICO: "Documento técnico",
+};
+
+export default async function Configuracoes() {
+  const ctx = await exigirModulo("configuracoes");
+  const [empresa, linhas] = await Promise.all([obterEmpresa(ctx), listarLinhas(ctx)]);
+  return (
+    <>
+      <CabecalhoPagina sobretitulo={empresa.nome} titulo="Configurações" />
+      <AbasConfiguracao atual="/configuracoes" />
+
+      <Cartao titulo="Empresa" idTitulo="empresa">
+        <Formulario acao={salvarEmpresa} className="grid gap-4 sm:grid-cols-3" rotulo="Configuração da empresa">
+          <>
+              <div className="sm:col-span-3">
+                <Selecao rotulo="Modo de carteira dos vendedores" nome="modoCarteira" opcoes={MODOS} defaultValue={empresa.modoCarteira} />
+              </div>
+              <Campo rotulo="Minutos para responder um lead" nome="minutosRespostaLead" type="number" min={1} defaultValue={empresa.minutosRespostaLead} ajuda="Sem resposta, o lead passa para o próximo vendedor." />
+              <Campo rotulo="Promessa de chegada do plantão (min)" nome="minutosPromessaPlantao" type="number" min={5} defaultValue={empresa.minutosPromessaPlantao} />
+              <div className="flex items-end">
+                <BotaoEnviar>Salvar</BotaoEnviar>
+              </div>
+            </>
+        </Formulario>
+      </Cartao>
+
+      <Cartao titulo="Linhas de serviço" idTitulo="linhas">
+        <p className="mb-3 text-sm text-texto-suave">Ative só as linhas que a empresa faz. As desativadas somem de orçamentos, funis e relatórios.</p>
+        <ul className="divide-y divide-borda">
+          {linhas.map((l) => (
+            <li key={l.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+              <div className="min-w-0">
+                <p className="font-semibold">
+                  {l.nome} {!l.ativa && <Selo>Desativada</Selo>}
+                </p>
+                <p className="text-sm text-texto-suave">
+                  {l.fluxos.map((f) => FLUXO[f]).join(" · ")} · {l.etapas.length} etapas
+                </p>
+              </div>
+              <div className="flex gap-2">
+                <Link href={`/configuracoes/linhas/${l.id}`} className="inline-flex min-h-11 items-center rounded-xl border border-borda-forte px-4 text-sm font-semibold">
+                  Etapas
+                </Link>
+                <Formulario acao={trocarLinha}>
+                  <input type="hidden" name="id" value={l.id} />
+                  <input type="hidden" name="ativa" value={l.ativa ? "nao" : "sim"} />
+                  <BotaoEnviar variante={l.ativa ? "contorno" : "acao"}>{l.ativa ? "Desativar" : "Ativar"}</BotaoEnviar>
+                </Formulario>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </Cartao>
+    </>
+  );
+}

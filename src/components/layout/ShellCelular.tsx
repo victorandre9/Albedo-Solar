@@ -6,15 +6,26 @@ import { BarraInferior } from "./BarraInferior";
 export function ShellCelular({
   abas,
   rotulo,
+  acaoSair,
   children,
 }: {
   abas: ItemMenu[];
   rotulo: string;
+  acaoSair?: () => Promise<void>;
   children: ReactNode;
 }) {
   return (
     <div className="mx-auto flex min-h-dvh max-w-md flex-col bg-fundo text-[15px] sm:border-x sm:border-borda">
-      <div className="flex-1">{children}</div>
+      <div className="flex-1">
+        {children}
+        {acaoSair && (
+          <form action={acaoSair} className="px-4 pt-2 pb-6 text-center">
+            <button type="submit" className="min-h-11 px-4 text-sm text-texto-suave underline">
+              Sair
+            </button>
+          </form>
+        )}
+      </div>
       <BarraInferior abas={abas} rotulo={rotulo} />
     </div>
   );

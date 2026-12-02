@@ -130,7 +130,7 @@ Next.js (App Router, Cache Components) + TypeScript + Tailwind v4 + Prisma + Pos
 | Fase | Escopo | Situação |
 |---|---|---|
 | 0 | Fundação: projeto, tema, layouts, 4 telas de exemplo | **Feita** |
-| 1 | Modelo de dados, auth multiempresa, perfis, linhas de serviço | Aguardando aprovação |
+| 1 | Modelo de dados, auth multiempresa, perfis, linhas de serviço | **Feita** |
 | 2 | Clientes e imóveis + catálogo de serviços e produtos | — |
 | 3 | Comercial completo + app do vendedor externo | — |
 | 4 | Atendimento 24h: chamado, fila com cronômetro, despacho, escala | — |

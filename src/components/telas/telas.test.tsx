@@ -1,9 +1,9 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import PainelDoDono from "@/app/(computador)/painel/page";
-import FilaVendedorInterno from "@/app/(computador)/comercial/page";
-import HojeDoTecnico from "@/app/(celular)/tecnico/page";
-import HojeDoVendedorExterno from "@/app/(celular)/vendedor/page";
+import { PainelDono as PainelDoDono } from "./PainelDono";
+import { FilaVendedorInterno } from "./FilaVendedorInterno";
+import { HojeTecnico as HojeDoTecnico } from "./HojeTecnico";
+import { HojeVendedorExterno as HojeDoVendedorExterno } from "./HojeVendedorExterno";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
 

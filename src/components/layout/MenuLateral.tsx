@@ -3,14 +3,26 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Menu, X } from "lucide-react";
-import { MENU_COMPUTADOR } from "@/lib/navegacao";
+import { LogOut, Menu, X } from "lucide-react";
+import type { ItemMenu } from "@/lib/navegacao";
 import type { Tema } from "@/lib/tema/tema";
 import { Icone } from "@/components/ui/Icone";
 import { Marca } from "./Marca";
 import { estaAtivo } from "./ativo";
 
-export function MenuLateral({ marca }: { marca: Tema["marca"] }) {
+export type GrupoMenu = { grupo?: string; itens: ItemMenu[] };
+
+export function MenuLateral({
+  marca,
+  grupos,
+  usuario,
+  acaoSair,
+}: {
+  marca: Tema["marca"];
+  grupos: GrupoMenu[];
+  usuario?: { nome: string; papel: string };
+  acaoSair?: () => Promise<void>;
+}) {
   const rota = usePathname();
   const [aberto, setAberto] = useState(false);
 
@@ -36,7 +48,7 @@ export function MenuLateral({ marca }: { marca: Tema["marca"] }) {
         aria-label="Menu principal"
         className={`${aberto ? "block" : "hidden"} px-3 pb-4 lg:block`}
       >
-        {MENU_COMPUTADOR.map((grupo, i) => (
+        {grupos.map((grupo, i) => (
           <div key={grupo.grupo ?? i} className="mb-1">
             {grupo.grupo && (
               <p className="px-3 pt-4 pb-1 text-xs font-semibold tracking-wider text-texto-suave uppercase">
@@ -67,6 +79,19 @@ export function MenuLateral({ marca }: { marca: Tema["marca"] }) {
             </ul>
           </div>
         ))}
+        {usuario && (
+          <div className="mt-4 border-t border-borda px-3 pt-4">
+            <p className="text-sm font-semibold">{usuario.nome}</p>
+            <p className="text-xs text-texto-suave">{usuario.papel}</p>
+            {acaoSair && (
+              <form action={acaoSair} className="mt-2">
+                <button type="submit" className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm text-texto-suave hover:bg-fundo">
+                  <LogOut aria-hidden="true" size={16} /> Sair
+                </button>
+              </form>
+            )}
+          </div>
+        )}
         <p className="px-3 pt-6 text-xs text-texto-suave">Plataforma Albedo</p>
       </nav>
     </aside>

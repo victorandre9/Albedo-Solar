@@ -2,15 +2,35 @@ import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import { fileURLToPath } from "node:url";
 
+const alias = { "@": fileURLToPath(new URL("./src", import.meta.url)) };
+
 export default defineConfig({
   plugins: [react()],
-  resolve: {
-    alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
-  },
+  resolve: { alias },
   test: {
-    environment: "jsdom",
-    setupFiles: ["./src/test/setup.ts"],
-    include: ["src/**/*.test.{ts,tsx}"],
-    css: false,
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: "unidade",
+          environment: "jsdom",
+          setupFiles: ["./src/test/setup.ts"],
+          include: ["src/**/*.test.{ts,tsx}"],
+          exclude: ["src/**/*.int.test.ts"],
+          css: false,
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: "integracao",
+          environment: "node",
+          include: ["src/**/*.int.test.ts"],
+          globalSetup: ["./src/test/banco-global.ts"],
+          setupFiles: ["./src/test/banco-setup.ts"],
+          fileParallelism: false,
+        },
+      },
+    ],
   },
 });

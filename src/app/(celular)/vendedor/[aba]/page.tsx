@@ -1,13 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ModuloEmConstrucao } from "@/components/telas/ModuloEmConstrucao";
-import { ABAS_VENDEDOR_EXTERNO } from "@/lib/navegacao";
+import { ABAS_VENDEDOR_EXTERNO, FASE_ATUAL } from "@/lib/navegacao";
 
-const FUTURAS = ABAS_VENDEDOR_EXTERNO.filter((a) => a.fase > 0);
-
-export function generateStaticParams() {
-  return FUTURAS.map((a) => ({ aba: a.slug }));
-}
+const FUTURAS = ABAS_VENDEDOR_EXTERNO.filter((a) => a.fase > FASE_ATUAL);
 
 export async function generateMetadata({ params }: PageProps<"/vendedor/[aba]">): Promise<Metadata> {
   const { aba } = await params;

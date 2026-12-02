@@ -1,8 +1,12 @@
 import { MenuLateral } from "@/components/layout/MenuLateral";
 import { temaDaEmpresaAtual } from "@/lib/tema/empresa";
+import { obterContexto } from "@/lib/sessao";
+import { modulosVisiveis } from "@/lib/permissoes";
+import { papel } from "@/lib/rotulos";
+import { sair } from "@/app/acoes/sessao";
 
-export default function LayoutComputador({ children }: LayoutProps<"/">) {
-  const tema = temaDaEmpresaAtual();
+export default async function LayoutComputador({ children }: LayoutProps<"/">) {
+  const [ctx, tema] = await Promise.all([obterContexto(), temaDaEmpresaAtual()]);
   return (
     <div className="min-h-dvh lg:flex">
       <a
@@ -11,7 +15,12 @@ export default function LayoutComputador({ children }: LayoutProps<"/">) {
       >
         Pular para o conteúdo
       </a>
-      <MenuLateral marca={tema.marca} />
+      <MenuLateral
+        marca={tema.marca}
+        grupos={modulosVisiveis(ctx.perfis)}
+        usuario={{ nome: ctx.nome, papel: papel(ctx.perfis) }}
+        acaoSair={sair}
+      />
       <main id="conteudo" className="min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
         <div className="mx-auto flex max-w-6xl flex-col gap-5">{children}</div>
       </main>

@@ -42,3 +42,6 @@ next-env.d.ts
 
 # exemplo de variáveis (sem segredos)
 !.env.example
+
+# Prisma Client gerado
+/src/generated/

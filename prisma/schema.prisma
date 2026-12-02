@@ -1,0 +1,151 @@
+// Albedo: modelo de dados.
+// Regra de isolamento: toda tabela de negócio tem empresaId e toda consulta
+// passa pelo cliente com escopo de empresa (src/lib/db/escopo.ts).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------------- Fase 1
+
+enum Perfil {
+  DONO
+  GESTOR_COMERCIAL
+  VENDEDOR_INTERNO
+  VENDEDOR_EXTERNO
+  ATENDENTE
+  TECNICO
+  ENGENHEIRO
+  FINANCEIRO
+}
+
+/// Como clientes e negócios se dividem entre vendedores (configurável por empresa).
+enum ModoCarteira {
+  /// Cada vendedor tem a própria carteira, sem apoio.
+  SEPARADAS
+  /// Externo é dono; interno apoia vários externos. Padrão do protótipo.
+  EXTERNO_DONO_INTERNO_APOIA
+  /// Carteira compartilhada com divisão de comissão em percentual.
+  COMPARTILHADA
+}
+
+enum TipoLinha {
+  PLANTAO_24H
+  RESIDENCIAL
+  COMERCIAL
+  ENERGIA_SOLAR
+  CARREGADOR_VEICULAR
+  PROJETO_ELETRICO
+  LAUDO_TECNICO
+  PADRAO_CEMIG
+}
+
+enum Fluxo {
+  CHAMADO
+  SERVICO_CURTO
+  PROJETO
+  CONTRATO_RECORRENTE
+  VENDA_PRODUTO
+  DOCUMENTO_TECNICO
+}
+
+model Empresa {
+  id           String       @id @default(cuid())
+  nome         String
+  slug         String       @unique
+  dominio      String?      @unique
+  ativa        Boolean      @default(true)
+  /// Tema white-label (TemaBase validado por criarTema). Nulo usa o tema padrão.
+  tema         Json?
+  modoCarteira ModoCarteira @default(EXTERNO_DONO_INTERNO_APOIA)
+  /// Minutos para o vendedor responder um lead antes de passar ao próximo.
+  minutosRespostaLead Int   @default(10)
+  /// Promessa de chegada do plantão, em minutos.
+  minutosPromessaPlantao Int @default(30)
+  criadaEm     DateTime     @default(now())
+  atualizadaEm DateTime     @updatedAt
+
+  usuarios Usuario[]
+  linhas   LinhaServico[]
+  etapas   EtapaLinha[]
+  prazos   Prazo[]
+}
+
+model Usuario {
+  id           String   @id @default(cuid())
+  empresaId    String
+  empresa      Empresa  @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  nome         String
+  /// Único no sistema todo: o login identifica a empresa pelo e-mail.
+  email        String   @unique
+  senhaHash    String
+  perfis       Perfil[]
+  ativo        Boolean  @default(true)
+  telefone     String?
+  regiao       String?
+  ultimoAcesso DateTime?
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+
+  @@index([empresaId])
+}
+
+model LinhaServico {
+  id        String    @id @default(cuid())
+  empresaId String
+  empresa   Empresa   @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  tipo      TipoLinha
+  nome      String
+  fluxos    Fluxo[]
+  ativa     Boolean   @default(true)
+  ordem     Int       @default(0)
+
+  etapas EtapaLinha[]
+
+  @@unique([empresaId, tipo])
+  @@index([empresaId])
+}
+
+/// Etapas editáveis de cada linha (ex.: funil solar, processo CEMIG).
+model EtapaLinha {
+  id        String       @id @default(cuid())
+  empresaId String
+  empresa   Empresa      @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  linhaId   String
+  linha     LinhaServico @relation(fields: [linhaId], references: [id], onDelete: Cascade)
+  nome      String
+  ordem     Int
+
+  @@index([empresaId])
+  @@index([linhaId, ordem])
+}
+
+/// Prazos e validades técnicas. Sempre configuráveis: as regras do mapa ainda precisam de validação.
+model Prazo {
+  id        String @id @default(cuid())
+  empresaId String
+  empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  /// Chave estável usada pelo código, ex.: "laudo.spda.validade".
+  chave     String
+  rotulo    String
+  valor     Int
+  unidade   UnidadePrazo
+  /// Por que este valor; referência normativa ou "a validar".
+  nota      String?
+
+  @@unique([empresaId, chave])
+  @@index([empresaId])
+}
+
+enum UnidadePrazo {
+  MINUTOS
+  HORAS
+  DIAS
+  MESES
+  ANOS
+}

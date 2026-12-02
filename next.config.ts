@@ -10,8 +10,7 @@ const CABECALHOS_SEGURANCA = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Cache Components desligado: app autenticado e dinâmico (ver docs/adr/0001).
   turbopack: {
     rules: {
       "*.css": {

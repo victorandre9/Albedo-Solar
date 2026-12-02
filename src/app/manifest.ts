@@ -1,8 +1,8 @@
 import type { MetadataRoute } from "next";
 import { temaDaEmpresaAtual } from "@/lib/tema/empresa";
 
-export default function manifest(): MetadataRoute.Manifest {
-  const tema = temaDaEmpresaAtual();
+export default async function manifest(): Promise<MetadataRoute.Manifest> {
+  const tema = await temaDaEmpresaAtual();
   return {
     name: `${tema.marca.nome} · Albedo`,
     short_name: tema.marca.nome,
