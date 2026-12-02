@@ -28,7 +28,7 @@ function lerImovel(f: FormData, p = "") {
   const c = (n: string) => `${p}${n}`;
   return {
     apelido: textoCru(f, c("apelido")),
-    tipo: (texto(f, c("tipo")) ?? "RESIDENCIA") as "RESIDENCIA",
+    tipo: texto(f, c("tipo")) as "RESIDENCIA" | undefined,
     logradouro: textoCru(f, c("logradouro")) ?? "",
     numero: textoCru(f, c("numero")),
     complemento: textoCru(f, c("complemento")),
@@ -50,7 +50,8 @@ function lerImovel(f: FormData, p = "") {
 
 export async function novoCliente(_: EstadoAcao, f: FormData): Promise<EstadoAcao> {
   let id = "";
-  const comImovel = Boolean(texto(f, "imovel.logradouro") || texto(f, "imovel.bairro"));
+  // Qualquer campo de endereço preenchido (além de cidade/UF, que vêm prontos) cria o imóvel e valida rua e bairro.
+  const comImovel = ["logradouro", "numero", "complemento", "bairro", "cep", "apelido"].some((n) => texto(f, `imovel.${n}`));
   const r = await executar(
     async (ctx) => {
       const c = await criarCliente(ctx, { ...lerCliente(f), imovel: comImovel ? lerImovel(f, "imovel.") : undefined });
@@ -77,5 +78,6 @@ export async function novoImovel(_: EstadoAcao, f: FormData) {
 
 export async function salvarImovel(_: EstadoAcao, f: FormData) {
   const id = texto(f, "id") ?? "";
-  return executar((ctx) => atualizarImovel(ctx, id, lerImovel(f)), { revalidar: [`/clientes/${texto(f, "clienteId")}`], dados: f });
+  const clienteId = texto(f, "clienteId") ?? "";
+  return executar((ctx) => atualizarImovel(ctx, id, lerImovel(f)), { revalidar: [`/clientes/${clienteId}`, `/clientes/${clienteId}/imoveis/${id}`], dados: f });
 }

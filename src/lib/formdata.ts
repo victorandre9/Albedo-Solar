@@ -23,8 +23,9 @@ export function texto(f: FormData, nome: string): string | undefined {
 export function numero(f: FormData, nome: string): number | undefined {
   const v = texto(f, nome);
   if (v === undefined) return undefined;
-  const n = Number(v.trim().replace(",", "."));
-  return Number.isFinite(n) ? n : NaN;
+  const t = v.trim();
+  if (!/^-?\d+([.,]\d+)?$/.test(t)) return NaN;
+  return Number(t.replace(",", "."));
 }
 
 /** Texto cru: "" quando enviado vazio (para apagar), undefined quando o campo não veio. */

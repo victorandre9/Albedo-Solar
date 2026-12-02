@@ -31,3 +31,11 @@ describe("formdata", () => {
     expect(lista(fd([["p", "a"], ["p", ""]]), "p")).toEqual(["a"]);
   });
 });
+
+it("numero recusa notação hexadecimal e científica", () => {
+  const f = new FormData();
+  f.append("a", "0x10");
+  f.append("b", "1e3");
+  expect(numero(f, "a")).toBeNaN();
+  expect(numero(f, "b")).toBeNaN();
+});

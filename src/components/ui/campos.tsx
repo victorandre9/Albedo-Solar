@@ -43,14 +43,14 @@ export function Campo({ rotulo, nome, erro, ajuda, nomeErro, idCampo, ...resto }
   );
 }
 
-export function AreaTexto({ rotulo, nome, erro, ajuda, ...resto }: Comum & TextareaHTMLAttributes<HTMLTextAreaElement>) {
+export function AreaTexto({ rotulo, nome, erro, ajuda, idCampo, ...resto }: Comum & TextareaHTMLAttributes<HTMLTextAreaElement>) {
   const erroCtx = useErroCampo(nome);
   erro ??= erroCtx;
   const enviado = useValorCampo(nome);
   const valorInicial = typeof enviado === "string" ? { defaultValue: enviado } : {};
   return (
-    <Moldura rotulo={rotulo} nome={nome} erro={erro} ajuda={ajuda}>
-      <textarea {...aria(nome, erro, ajuda)} className={`${BASE} py-2`} rows={3} {...resto} {...valorInicial} />
+    <Moldura rotulo={rotulo} nome={nome} erro={erro} ajuda={ajuda} idCampo={idCampo}>
+      <textarea {...aria(nome, erro, ajuda, idCampo)} className={`${BASE} py-2`} rows={3} {...resto} {...valorInicial} />
     </Moldura>
   );
 }

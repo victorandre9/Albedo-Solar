@@ -17,3 +17,9 @@ describe("dinheiro", () => {
     expect(centavosParaReais(8990)).toBe("89,90");
   });
 });
+
+it("rejeita mais de 2 casas e não erra arredondamento", () => {
+  expect(lerReais("1,005")).toBeNaN();
+  expect(lerReais("0,29")).toBe(29);
+  expect(lerReais("1.234.567,89")).toBe(123456789);
+});

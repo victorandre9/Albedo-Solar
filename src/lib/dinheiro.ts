@@ -9,8 +9,9 @@ export function lerReais(texto: string): number {
   if (!/^\d[\d.,]*$/.test(v)) return NaN;
   if (v.includes(",")) v = v.replace(/\./g, "").replace(",", ".");
   else if (!/^\d+\.\d{1,2}$/.test(v)) v = v.replace(/\./g, "");
-  const n = Number(v);
-  return Number.isFinite(n) ? Math.round(n * 100) : NaN;
+  const m = /^(\d+)(?:\.(\d{1,2}))?$/.exec(v);
+  if (!m) return NaN;
+  return Number(m[1]) * 100 + Number((m[2] ?? "").padEnd(2, "0"));
 }
 
 export function formatarCentavos(centavos: number): string {

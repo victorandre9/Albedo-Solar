@@ -116,3 +116,26 @@ describe("catálogo", () => {
     expect(await listarItens(e.dono, { tipo: "PRODUTO", soAtivos: true })).toHaveLength(1);
   });
 });
+
+describe("ajustes da revisão da fase 2", () => {
+  beforeEach(limparBanco);
+
+  it("telefone gravado só com dígitos e achado pela busca formatada", async () => {
+    const { dono } = await empresa();
+    const c = await criarCliente(dono, { nome: "Fone Teste", tipo: "PF", whatsapp: "(31) 99999-0000" });
+    expect(c.whatsapp).toBe("31999990000");
+    expect((await buscarClientes(dono, { q: "(31) 99999" })).itens).toHaveLength(1);
+    await expect(criarCliente(dono, { nome: "Fone Ruim", tipo: "PF", telefone: "123" })).rejects.toMatchObject({ codigo: "INVALIDO" });
+    await expect(criarCliente(dono, { nome: "Doc Ruim", tipo: "PF", documento: "abc" })).rejects.toMatchObject({ codigo: "INVALIDO" });
+  });
+
+  it("kit com material repetido dá erro claro; técnico não lê clientes nem catálogo", async () => {
+    const e = await empresa();
+    const s = await criarItem(e.dono, { tipo: "SERVICO", nome: "Serv X", precoCentavos: 100 });
+    const p = await criarItem(e.dono, { tipo: "PRODUTO", nome: "Prod X", precoCentavos: 100 });
+    await expect(definirComposicao(e.dono, s.id, [{ materialId: p.id, quantidade: 1 }, { materialId: p.id, quantidade: 2 }])).rejects.toThrow(/mais de uma vez/);
+    await expect(buscarClientes(e.como("TECNICO"), {})).rejects.toMatchObject({ codigo: "PROIBIDO" });
+    await expect(listarItens(e.como("TECNICO"), {})).rejects.toMatchObject({ codigo: "PROIBIDO" });
+    await expect(criarItem(e.dono, { tipo: "PRODUTO", nome: "Caro demais", precoCentavos: 3_000_000_000 })).rejects.toMatchObject({ codigo: "INVALIDO" });
+  });
+});

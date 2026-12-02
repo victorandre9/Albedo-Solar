@@ -6,6 +6,7 @@ import { exigirModulo } from "@/lib/sessao";
 import { buscarClientes } from "@/servicos/clientes";
 import { podeEditarClientes } from "@/lib/permissoes-dominio";
 import { ORIGEM } from "@/lib/rotulos-dominio";
+import { formatarTelefone } from "@/lib/telefone";
 
 export const metadata: Metadata = { title: "Clientes e imóveis" };
 
@@ -41,7 +42,7 @@ export default async function Clientes({ searchParams }: PageProps<"/clientes">)
                   <span className="min-w-0">
                     <span className="block font-semibold">{c.nome} {!c.ativo && <Selo>Inativo</Selo>}</span>
                     <span className="block text-sm text-texto-suave">
-                      {[c.whatsapp ?? c.telefone, [...new Set(c.imoveis.map((i) => i.bairro))].join(", ")].filter(Boolean).join(" · ") || "Sem contato"}
+                      {[c.whatsapp || c.telefone ? formatarTelefone((c.whatsapp ?? c.telefone)!) : null, [...new Set(c.imoveis.map((i) => i.bairro))].join(", ")].filter(Boolean).join(" · ") || "Sem contato"}
                     </span>
                   </span>
                   {c.origem && <Selo tom="secundaria">{ORIGEM[c.origem]}</Selo>}

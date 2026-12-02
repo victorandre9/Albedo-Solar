@@ -13,6 +13,7 @@ import { ErroDominio } from "@/servicos/erros";
 import { podeEditarClientes } from "@/lib/permissoes-dominio";
 import { LIGACAO, ORIGEM, TIPO_IMOVEL } from "@/lib/rotulos-dominio";
 import { formatarDocumento } from "@/lib/documento";
+import { formatarTelefone, linkWhatsapp } from "@/lib/telefone";
 import { novoImovel, salvarCliente } from "../acoes";
 
 export const metadata: Metadata = { title: "Cliente" };
@@ -31,7 +32,7 @@ export default async function FichaCliente({ params }: PageProps<"/clientes/[id]
   const { id } = await params;
   const c = await carregar(ctx, id);
   const edita = podeEditarClientes(ctx.perfis);
-  const zap = c.whatsapp?.replace(/\D/g, "");
+  const zap = linkWhatsapp(c.whatsapp);
   return (
     <>
       <CabecalhoPagina
@@ -39,7 +40,7 @@ export default async function FichaCliente({ params }: PageProps<"/clientes/[id]
         titulo={c.nome}
         acoes={
           <>
-            {zap && <BotaoLink href={`https://wa.me/55${zap}`} variante="contorno"><MessageCircle aria-hidden="true" size={18} /> WhatsApp</BotaoLink>}
+            {zap && <BotaoLink href={zap} variante="contorno"><MessageCircle aria-hidden="true" size={18} /> WhatsApp</BotaoLink>}
             {c.telefone && <BotaoLink href={`tel:${c.telefone.replace(/\D/g, "")}`} variante="contorno"><Phone aria-hidden="true" size={18} /> Ligar</BotaoLink>}
             <BotaoLink href="/clientes" variante="contorno">Voltar</BotaoLink>
           </>
@@ -74,7 +75,7 @@ export default async function FichaCliente({ params }: PageProps<"/clientes/[id]
                 <summary className="inline-flex min-h-11 cursor-pointer items-center rounded-xl border border-borda-forte px-4 font-semibold">Adicionar imóvel</summary>
                 <Formulario acao={novoImovel} className="mt-3 flex flex-col gap-3" rotulo="Novo imóvel">
                   <input type="hidden" name="clienteId" value={c.id} />
-                  <CamposImovel />
+                  <CamposImovel idPrefixo="novo-imovel-" />
                   <div><BotaoEnviar>Adicionar imóvel</BotaoEnviar></div>
                 </Formulario>
               </details>
@@ -95,8 +96,8 @@ export default async function FichaCliente({ params }: PageProps<"/clientes/[id]
           ) : (
             <dl className="grid gap-2 text-sm">
               {c.documento && (<><dt className="text-texto-suave">CPF/CNPJ</dt><dd>{formatarDocumento(c.documento)}</dd></>)}
-              {c.whatsapp && (<><dt className="text-texto-suave">WhatsApp</dt><dd>{c.whatsapp}</dd></>)}
-              {c.telefone && (<><dt className="text-texto-suave">Telefone</dt><dd>{c.telefone}</dd></>)}
+              {c.whatsapp && (<><dt className="text-texto-suave">WhatsApp</dt><dd>{formatarTelefone(c.whatsapp)}</dd></>)}
+              {c.telefone && (<><dt className="text-texto-suave">Telefone</dt><dd>{formatarTelefone(c.telefone)}</dd></>)}
               {c.email && (<><dt className="text-texto-suave">E-mail</dt><dd>{c.email}</dd></>)}
             </dl>
           )}

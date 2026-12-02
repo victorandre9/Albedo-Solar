@@ -25,7 +25,11 @@ export default async function Item({ params }: PageProps<"/estoque/[id]">) {
     listarLinhas(ctx),
     item.tipo === "SERVICO" ? listarItens(ctx, { tipo: "PRODUTO", soAtivos: true }) : Promise.resolve([]),
   ]);
-  const opcoesProduto = produtos.map((p) => ({ valor: p.id, rotulo: `${p.nome} (${p.unidade})` }));
+  const ativos = new Set(produtos.map((p) => p.id));
+  const opcoesProduto = [
+    ...produtos.map((p) => ({ valor: p.id, rotulo: `${p.nome} (${p.unidade})` })),
+    ...item.materiais.filter((m) => !ativos.has(m.materialId)).map((m) => ({ valor: m.materialId, rotulo: `${m.material.nome} (inativo)` })),
+  ];
   const linhasComposicao = [...item.materiais.map((m) => ({ materialId: m.materialId, quantidade: m.quantidade })), ...Array.from({ length: 3 }, () => ({ materialId: "", quantidade: 1 }))];
   return (
     <>

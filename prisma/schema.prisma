@@ -67,6 +67,10 @@ model Empresa {
   minutosRespostaLead Int   @default(10)
   /// Promessa de chegada do plantão, em minutos.
   minutosPromessaPlantao Int @default(30)
+  /// Como leads novos são distribuídos entre vendedores.
+  modoDistribuicao ModoDistribuicao @default(RODIZIO)
+  /// Posição do rodízio (próximo vendedor).
+  cursorRodizio    Int              @default(0)
   criadaEm     DateTime     @default(now())
   atualizadaEm DateTime     @updatedAt
 
@@ -77,6 +81,7 @@ model Empresa {
   clientes Cliente[]
   imoveis  Imovel[]
   itens    ItemCatalogo[]
+  leads    Lead[]
 }
 
 model Usuario {
@@ -91,9 +96,21 @@ model Usuario {
   ativo        Boolean  @default(true)
   telefone     String?
   regiao       String?
+  /// Linhas que o vendedor atende (distribuição por linha). Vazio = todas.
+  linhasVenda  TipoLinha[]
+  /// Bairros da região do vendedor (distribuição por região).
+  bairros      String[]
+  /// Entra na distribuição automática de leads.
+  recebeLeads  Boolean     @default(true)
   ultimoAcesso DateTime?
   criadoEm     DateTime @default(now())
   atualizadoEm DateTime @updatedAt
+
+  clientesDono  Cliente[]       @relation("donoCarteira")
+  apoiosCliente ClienteApoio[]
+  apoiaExternos ApoioVendedor[] @relation("interno")
+  apoiadoPor    ApoioVendedor[] @relation("externo")
+  leads         Lead[]          @relation("responsavelLead")
 
   @@index([empresaId])
 }
@@ -215,13 +232,19 @@ model Cliente {
   origem       OrigemContato?
   observacoes  String?
   ativo        Boolean        @default(true)
+  /// Dono da carteira (recebe a comissão).
+  donoId       String?
+  dono         Usuario?       @relation("donoCarteira", fields: [donoId], references: [id], onDelete: SetNull)
   criadoEm     DateTime       @default(now())
   atualizadoEm DateTime       @updatedAt
 
   imoveis Imovel[]
+  apoios  ClienteApoio[]
+  leads   Lead[]
 
   @@unique([empresaId, documento])
   @@index([empresaId, nome])
+  @@index([empresaId, donoId])
 }
 
 /// Histórico por endereço: padrão de entrada, carga, SPDA, solar e carregador ficam no imóvel.
@@ -298,4 +321,99 @@ model ComposicaoItem {
 
   @@unique([servicoId, materialId])
   @@index([empresaId])
+}
+
+// ---------------------------------------------------------------- Fase 3
+
+enum ModoDistribuicao {
+  RODIZIO
+  REGIAO
+  LINHA
+}
+
+enum StatusLead {
+  NOVO
+  EM_ATENDIMENTO
+  CONVERTIDO
+  PERDIDO
+}
+
+enum EventoLeadTipo {
+  CRIADO
+  ATRIBUIDO
+  REPASSADO
+  RESPONDIDO
+  CONVERTIDO
+  PERDIDO
+}
+
+/// Vendedor interno que apoia um externo (modo "externo é dono, interno apoia").
+model ApoioVendedor {
+  id        String  @id @default(cuid())
+  empresaId String
+  internoId String
+  interno   Usuario @relation("interno", fields: [internoId], references: [id], onDelete: Cascade)
+  externoId String
+  externo   Usuario @relation("externo", fields: [externoId], references: [id], onDelete: Cascade)
+
+  @@unique([internoId, externoId])
+  @@index([empresaId])
+}
+
+/// Apoio direto num cliente; no modo compartilhado guarda o percentual da comissão.
+model ClienteApoio {
+  id         String  @id @default(cuid())
+  empresaId  String
+  clienteId  String
+  cliente    Cliente @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  usuarioId  String
+  usuario    Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  /// Percentual da comissão (0 a 100), só no modo compartilhado.
+  percentual Int?
+
+  @@unique([clienteId, usuarioId])
+  @@index([empresaId])
+}
+
+model Lead {
+  id             String        @id @default(cuid())
+  empresaId      String
+  empresa        Empresa       @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  nome           String
+  telefone       String?
+  whatsapp       String?
+  origem         OrigemContato
+  linhaId        String?
+  bairro         String?
+  mensagem       String?
+  status         StatusLead    @default(NOVO)
+  responsavelId  String?
+  responsavel    Usuario?      @relation("responsavelLead", fields: [responsavelId], references: [id], onDelete: SetNull)
+  atribuidoEm    DateTime?
+  /// Até quando o responsável precisa responder antes de o lead passar ao próximo.
+  prazoResposta  DateTime?
+  respondidoEm   DateTime?
+  clienteId      String?
+  cliente        Cliente?      @relation(fields: [clienteId], references: [id], onDelete: SetNull)
+  motivoPerda    String?
+  criadoEm       DateTime      @default(now())
+  atualizadoEm   DateTime      @updatedAt
+
+  eventos LeadEvento[]
+
+  @@index([empresaId, status])
+  @@index([empresaId, responsavelId, status])
+}
+
+model LeadEvento {
+  id        String         @id @default(cuid())
+  empresaId String
+  leadId    String
+  lead      Lead           @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  tipo      EventoLeadTipo
+  usuarioId String?
+  detalhe   String?
+  criadoEm  DateTime       @default(now())
+
+  @@index([leadId, criadoEm])
 }

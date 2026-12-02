@@ -1,9 +1,16 @@
 import { z } from "zod";
-import { dbDaEmpresa, prisma } from "@/lib/db";
+import { dbDaEmpresa } from "@/lib/db";
+import { podeAcessarModulo } from "@/lib/permissoes";
 import { exigirDono, type Contexto } from "./contexto";
-import { conflito, ehViolacaoUnica, ErroDominio, naoEncontrado, validar } from "./erros";
+import { conflito, ehViolacaoUnica, ErroDominio, naoEncontrado, proibido, validar } from "./erros";
 
-const centavos = z.number({ error: "Informe o valor." }).int().min(0, "Valor não pode ser negativo.").max(100_000_000_00);
+/** Catálogo é lido por quem vê estoque e por quem vende (orçamentos). */
+function exigirLeituraCatalogo(ctx: Contexto) {
+  if (!podeAcessarModulo(ctx.perfis, "estoque") && !podeAcessarModulo(ctx.perfis, "comercial")) throw proibido();
+}
+
+/** Limite do Int do Postgres (R$ 21 milhões). */
+const centavos = z.number({ error: "Informe o valor." }).int().min(0, "Valor não pode ser negativo.").max(2_147_483_647, "Valor alto demais.");
 const opcional = (max: number) => z.string().trim().max(max).transform((v) => v || null).optional();
 
 const base = z.object({
@@ -59,6 +66,7 @@ export async function listarItens(
   ctx: Contexto,
   { tipo, q, soAtivos, linhaId }: { tipo?: "SERVICO" | "PRODUTO"; q?: string; soAtivos?: boolean; linhaId?: string } = {},
 ) {
+  exigirLeituraCatalogo(ctx);
   return dbDaEmpresa(ctx.empresaId).itemCatalogo.findMany({
     where: {
       tipo,
@@ -72,6 +80,7 @@ export async function listarItens(
 }
 
 export async function obterItem(ctx: Contexto, id: string) {
+  exigirLeituraCatalogo(ctx);
   const i = await dbDaEmpresa(ctx.empresaId).itemCatalogo.findFirst({
     where: { id },
     include: { linha: true, materiais: { include: { material: true }, orderBy: { material: { nome: "asc" } } } },
@@ -92,12 +101,11 @@ export async function definirComposicao(ctx: Contexto, servicoId: string, entrad
   const servico = await db.itemCatalogo.findFirst({ where: { id: servicoId, tipo: "SERVICO" }, select: { id: true } });
   if (!servico) throw naoEncontrado("Serviço");
   const ids = [...new Set(lista.map((m) => m.materialId))];
+  if (ids.length !== lista.length) throw new ErroDominio("INVALIDO", "O mesmo material aparece mais de uma vez no kit.");
   const produtos = await db.itemCatalogo.count({ where: { id: { in: ids }, tipo: "PRODUTO" } });
   if (produtos !== ids.length) throw new ErroDominio("INVALIDO", "Material deve ser um produto do catálogo.");
-  await prisma.$transaction([
-    prisma.composicaoItem.deleteMany({ where: { servicoId, empresaId: ctx.empresaId } }),
-    prisma.composicaoItem.createMany({
-      data: lista.map((m) => ({ ...m, servicoId, empresaId: ctx.empresaId })),
-    }),
+  await db.$transaction([
+    db.composicaoItem.deleteMany({ where: { servicoId } }),
+    db.composicaoItem.createMany({ data: lista.map((m) => ({ ...m, servicoId, empresaId: ctx.empresaId })) }),
   ]);
 }
