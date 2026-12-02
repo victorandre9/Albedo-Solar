@@ -37,7 +37,7 @@ export const MENU_COMPUTADOR: { grupo?: string; itens: ItemMenu[] }[] = [
   {
     grupo: "Operação de campo",
     itens: [
-      item("estoque", "Estoque e produtos", "estoque", 6, "Saldo no almoxarifado e no veículo. Nota fiscal só como referência."),
+      item("estoque", "Estoque e produtos", "estoque", 2, "Catálogo de serviços e produtos; saldo no almoxarifado e no veículo na Fase 6."),
       item("frota", "Frota", "frota", 6, "Checklist de saída, km, abastecimento e custo por km."),
       item("ferramentas", "Ferramentas", "ferramentas", 6, "Ferramentas e instrumentos com QR e calibração."),
       item("pessoas", "Pessoas (ponto, EPI, NR)", "pessoas", 6, "Ponto gerencial, horas extras, EPI e treinamentos NR-10/NR-35."),
@@ -54,7 +54,7 @@ export const MENU_COMPUTADOR: { grupo?: string; itens: ItemMenu[] }[] = [
 ];
 
 /** Última fase entregue. Módulos de fases seguintes mostram "previsto". */
-export const FASE_ATUAL: Fase = 1;
+export const FASE_ATUAL: Fase = 2;
 
 const TODOS = MENU_COMPUTADOR.flatMap((g) => g.itens);
 

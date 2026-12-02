@@ -74,6 +74,9 @@ model Empresa {
   linhas   LinhaServico[]
   etapas   EtapaLinha[]
   prazos   Prazo[]
+  clientes Cliente[]
+  imoveis  Imovel[]
+  itens    ItemCatalogo[]
 }
 
 model Usuario {
@@ -106,6 +109,7 @@ model LinhaServico {
   ordem     Int       @default(0)
 
   etapas EtapaLinha[]
+  itens  ItemCatalogo[]
 
   @@unique([empresaId, tipo])
   @@index([empresaId])
@@ -157,4 +161,141 @@ model TentativaLogin {
   criadaEm DateTime @default(now())
 
   @@index([chave, criadaEm])
+}
+
+// ---------------------------------------------------------------- Fase 2
+
+enum TipoPessoa {
+  PF
+  PJ
+}
+
+enum OrigemContato {
+  WHATSAPP
+  TELEFONE
+  GOOGLE
+  PAGINA_BAIRRO
+  INDICACAO
+  INSTAGRAM
+  SITE
+  OUTRO
+}
+
+enum TipoImovel {
+  RESIDENCIA
+  COMERCIO
+  CONDOMINIO
+  INDUSTRIA
+  RURAL
+  OUTRO
+}
+
+enum TipoLigacao {
+  MONOFASICA
+  BIFASICA
+  TRIFASICA
+}
+
+enum TipoItem {
+  SERVICO
+  PRODUTO
+}
+
+model Cliente {
+  id           String         @id @default(cuid())
+  empresaId    String
+  empresa      Empresa        @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  tipo         TipoPessoa     @default(PF)
+  nome         String
+  /// CPF ou CNPJ só com dígitos. Opcional: o Albedo não é fiscal.
+  documento    String?
+  telefone     String?
+  whatsapp     String?
+  email        String?
+  origem       OrigemContato?
+  observacoes  String?
+  ativo        Boolean        @default(true)
+  criadoEm     DateTime       @default(now())
+  atualizadoEm DateTime       @updatedAt
+
+  imoveis Imovel[]
+
+  @@unique([empresaId, documento])
+  @@index([empresaId, nome])
+}
+
+/// Histórico por endereço: padrão de entrada, carga, SPDA, solar e carregador ficam no imóvel.
+model Imovel {
+  id               String       @id @default(cuid())
+  empresaId        String
+  empresa          Empresa      @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  clienteId        String
+  cliente          Cliente      @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  apelido          String?
+  tipo             TipoImovel   @default(RESIDENCIA)
+  logradouro       String
+  numero           String?
+  complemento      String?
+  bairro           String
+  cidade           String
+  uf               String       @db.Char(2)
+  cep              String?
+  latitude         Float?
+  longitude        Float?
+  tipoLigacao      TipoLigacao?
+  padraoEntrada    String?
+  cargaInstaladaKw Float?
+  quadro           String?
+  temSpda          Boolean      @default(false)
+  temSolar         Boolean      @default(false)
+  potenciaSolarKwp Float?
+  temCarregador    Boolean      @default(false)
+  observacoes      String?
+  criadoEm         DateTime     @default(now())
+  atualizadoEm     DateTime     @updatedAt
+
+  @@index([empresaId, bairro])
+  @@index([clienteId])
+}
+
+/// Catálogo: serviços (preço, tempo, garantia, materiais) e produtos (custo e preço).
+model ItemCatalogo {
+  id             String        @id @default(cuid())
+  empresaId      String
+  empresa        Empresa       @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  tipo           TipoItem
+  codigo         String?
+  nome           String
+  descricao      String?
+  linhaId        String?
+  linha          LinhaServico? @relation(fields: [linhaId], references: [id], onDelete: SetNull)
+  unidade        String        @default("un")
+  /// Valores em centavos (inteiros) para não perder precisão.
+  precoCentavos  Int
+  custoCentavos  Int           @default(0)
+  tempoPadraoMin Int?
+  garantiaDias   Int?
+  ativo          Boolean       @default(true)
+  criadoEm       DateTime      @default(now())
+  atualizadoEm   DateTime      @updatedAt
+
+  materiais ComposicaoItem[] @relation("servico")
+  usadoEm   ComposicaoItem[] @relation("material")
+
+  @@unique([empresaId, codigo])
+  @@index([empresaId, tipo, ativo])
+}
+
+/// Materiais padrão de um serviço (kit).
+model ComposicaoItem {
+  id         String       @id @default(cuid())
+  empresaId  String
+  servicoId  String
+  servico    ItemCatalogo @relation("servico", fields: [servicoId], references: [id], onDelete: Cascade)
+  materialId String
+  material   ItemCatalogo @relation("material", fields: [materialId], references: [id], onDelete: Cascade)
+  quantidade Float
+
+  @@unique([servicoId, materialId])
+  @@index([empresaId])
 }

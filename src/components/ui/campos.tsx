@@ -6,38 +6,39 @@ import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTML
 const BASE =
   "mt-1 block w-full min-h-11 rounded-xl border border-borda-forte bg-superficie px-3 text-texto placeholder:text-texto-suave aria-[invalid=true]:border-perigo";
 
-type Comum = { rotulo: string; nome: string; erro?: string; ajuda?: ReactNode };
+type Comum = { rotulo: string; nome: string; erro?: string; ajuda?: ReactNode; /** Chave do erro, quando difere do nome do campo. */ nomeErro?: string; /** id do elemento quando o nome se repete no formulário. */ idCampo?: string };
 
-function Moldura({ rotulo, nome, erro, ajuda, children }: Comum & { children: ReactNode }) {
+function Moldura({ rotulo, nome, erro, ajuda, children, idCampo }: Comum & { children: ReactNode }) {
+  const id = idCampo ?? nome;
   return (
     <div className="min-w-0">
-      <label htmlFor={nome} className="text-sm font-semibold">
+      <label htmlFor={id} className="text-sm font-semibold">
         {rotulo}
       </label>
       {children}
-      {ajuda && !erro && <p id={`${nome}-ajuda`} className="mt-1 text-xs text-texto-suave">{ajuda}</p>}
-      {erro && <p id={`${nome}-erro`} className="mt-1 text-xs font-semibold text-perigo">{erro}</p>}
+      {ajuda && !erro && <p id={`${id}-ajuda`} className="mt-1 text-xs text-texto-suave">{ajuda}</p>}
+      {erro && <p id={`${id}-erro`} className="mt-1 text-xs font-semibold text-perigo">{erro}</p>}
     </div>
   );
 }
 
-function aria(nome: string, erro?: string, ajuda?: ReactNode) {
+function aria(nome: string, erro?: string, ajuda?: ReactNode, id = nome) {
   return {
-    id: nome,
+    id,
     name: nome,
     "aria-invalid": erro ? true : undefined,
-    "aria-describedby": erro ? `${nome}-erro` : ajuda ? `${nome}-ajuda` : undefined,
+    "aria-describedby": erro ? `${id}-erro` : ajuda ? `${id}-ajuda` : undefined,
   } as const;
 }
 
-export function Campo({ rotulo, nome, erro, ajuda, ...resto }: Comum & InputHTMLAttributes<HTMLInputElement>) {
-  const erroCtx = useErroCampo(nome);
+export function Campo({ rotulo, nome, erro, ajuda, nomeErro, idCampo, ...resto }: Comum & InputHTMLAttributes<HTMLInputElement>) {
+  const erroCtx = useErroCampo(nomeErro ?? nome);
   erro ??= erroCtx;
   const enviado = useValorCampo(nome);
   const valorInicial = typeof enviado === "string" ? { defaultValue: enviado } : {};
   return (
-    <Moldura rotulo={rotulo} nome={nome} erro={erro} ajuda={ajuda}>
-      <input {...aria(nome, erro, ajuda)} className={BASE} {...resto} {...(resto.type === "password" ? {} : valorInicial)} />
+    <Moldura rotulo={rotulo} nome={nome} erro={erro} ajuda={ajuda} idCampo={idCampo}>
+      <input {...aria(nome, erro, ajuda, idCampo)} className={BASE} {...resto} {...(resto.type === "password" ? {} : valorInicial)} />
     </Moldura>
   );
 }
@@ -61,6 +62,7 @@ export function Selecao({
   ajuda,
   opcoes,
   vazio,
+  idCampo,
   ...resto
 }: Comum & SelectHTMLAttributes<HTMLSelectElement> & { opcoes: { valor: string; rotulo: string }[]; vazio?: string }) {
   const erroCtx = useErroCampo(nome);
@@ -68,8 +70,8 @@ export function Selecao({
   const enviado = useValorCampo(nome);
   const valorInicial = typeof enviado === "string" ? { defaultValue: enviado } : {};
   return (
-    <Moldura rotulo={rotulo} nome={nome} erro={erro} ajuda={ajuda}>
-      <select {...aria(nome, erro, ajuda)} className={BASE} {...resto} {...valorInicial}>
+    <Moldura rotulo={rotulo} nome={nome} erro={erro} ajuda={ajuda} idCampo={idCampo}>
+      <select {...aria(nome, erro, ajuda, idCampo)} className={BASE} {...resto} {...valorInicial}>
         {vazio !== undefined && <option value="">{vazio}</option>}
         {opcoes.map((o) => (
           <option key={o.valor} value={o.valor}>

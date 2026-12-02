@@ -30,6 +30,7 @@ describe("menu do computador", () => {
 
   it("encontra módulo futuro pelo slug com a fase prevista", () => {
     expect(moduloPorSlug("frota")).toMatchObject({ rotulo: "Frota", fase: 6 });
+    expect(moduloPorSlug("estoque")).toMatchObject({ fase: 2 });
     expect(moduloPorSlug("nao-existe")).toBeUndefined();
   });
 });

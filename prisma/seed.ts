@@ -58,6 +58,52 @@ async function main() {
     });
   }
   console.log(`Equipe de exemplo pronta (${EQUIPE.length + 1} usuários, e-mails @${DOMINIO}).`);
+
+  await catalogoEClientesDeExemplo(empresa.id);
+}
+
+/** Catálogo e clientes de EXEMPLO (só se a empresa ainda não tiver nenhum). Preços fictícios. */
+async function catalogoEClientesDeExemplo(empresaId: string) {
+  if ((await prisma.itemCatalogo.count({ where: { empresaId } })) === 0) {
+    const linhas = Object.fromEntries((await prisma.linhaServico.findMany({ where: { empresaId } })).map((l) => [l.tipo, l.id]));
+    const produtos = [
+      { nome: "Disjuntor 40 A (exemplo)", codigo: "EX-DJ40", precoCentavos: 6500, custoCentavos: 3200 },
+      { nome: "Chuveiro 7500 W (exemplo)", codigo: "EX-CH75", precoCentavos: 18900, custoCentavos: 11000 },
+      { nome: "Cabo flexível 6 mm² (exemplo)", codigo: "EX-CB6", unidade: "m", precoCentavos: 900, custoCentavos: 450 },
+      { nome: "Carregador veicular 7 kW (exemplo)", codigo: "EX-WB7", precoCentavos: 549000, custoCentavos: 380000, linhaId: linhas.CARREGADOR_VEICULAR },
+    ];
+    const criados: Record<string, string> = {};
+    for (const p of produtos) {
+      const i = await prisma.itemCatalogo.create({ data: { ...p, tipo: "PRODUTO", empresaId } });
+      criados[p.codigo] = i.id;
+    }
+    const servicos = [
+      { nome: "Trocar disjuntor (exemplo)", linhaId: linhas.RESIDENCIAL, precoCentavos: 18000, custoCentavos: 6000, tempoPadraoMin: 40, garantiaDias: 90, kit: [["EX-DJ40", 1]] },
+      { nome: "Instalar chuveiro (exemplo)", linhaId: linhas.RESIDENCIAL, precoCentavos: 15000, custoCentavos: 5000, tempoPadraoMin: 60, garantiaDias: 90, kit: [["EX-CB6", 5]] },
+      { nome: "Atendimento de plantão (exemplo)", linhaId: linhas.PLANTAO_24H, precoCentavos: 25000, custoCentavos: 9000, tempoPadraoMin: 60, garantiaDias: 30, kit: [] },
+      { nome: "Laudo de SPDA (exemplo)", linhaId: linhas.LAUDO_TECNICO, precoCentavos: 220000, custoCentavos: 70000, tempoPadraoMin: 240, kit: [] },
+      { nome: "Instalação de carregador veicular (exemplo)", linhaId: linhas.CARREGADOR_VEICULAR, precoCentavos: 120000, custoCentavos: 40000, tempoPadraoMin: 240, garantiaDias: 365, kit: [["EX-CB6", 15]] },
+    ] as const;
+    for (const { kit, ...s } of servicos) {
+      const i = await prisma.itemCatalogo.create({ data: { ...s, tipo: "SERVICO", empresaId } });
+      if (kit.length) {
+        await prisma.composicaoItem.createMany({ data: kit.map(([cod, q]) => ({ empresaId, servicoId: i.id, materialId: criados[cod], quantidade: q })) });
+      }
+    }
+    console.log("Catálogo de exemplo criado.");
+  }
+  if ((await prisma.cliente.count({ where: { empresaId } })) === 0) {
+    const bh = { cidade: "Belo Horizonte", uf: "MG" };
+    const clientes = [
+      { nome: "Padaria Pão Nosso (exemplo)", tipo: "PJ" as const, whatsapp: "31900000001", origem: "WHATSAPP" as const, imovel: { logradouro: "Rua Exemplo", numero: "100", bairro: "Savassi", tipo: "COMERCIO" as const, tipoLigacao: "TRIFASICA" as const } },
+      { nome: "Condomínio Ipê (exemplo)", tipo: "PJ" as const, telefone: "3130000002", origem: "INDICACAO" as const, imovel: { logradouro: "Av. Exemplo", numero: "2000", bairro: "Sion", tipo: "CONDOMINIO" as const, temSpda: true, cargaInstaladaKw: 85 } },
+      { nome: "Juliana M. (exemplo)", tipo: "PF" as const, whatsapp: "31900000003", origem: "GOOGLE" as const, imovel: { logradouro: "Rua Modelo", numero: "45", bairro: "Buritis", tipo: "RESIDENCIA" as const, tipoLigacao: "BIFASICA" as const } },
+    ];
+    for (const { imovel, ...c } of clientes) {
+      await prisma.cliente.create({ data: { ...c, empresaId, imoveis: { create: { ...imovel, ...bh, empresaId } } } });
+    }
+    console.log("Clientes de exemplo criados.");
+  }
 }
 
 main()
