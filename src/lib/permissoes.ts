@@ -13,7 +13,7 @@ const ACESSO: Record<string, Perfil[]> = {
   contratos: ["GESTOR_COMERCIAL", "FINANCEIRO", "ATENDENTE"],
   clientes: ["GESTOR_COMERCIAL", "VENDEDOR_INTERNO", "VENDEDOR_EXTERNO", "ATENDENTE", "ENGENHEIRO", "FINANCEIRO"],
   estoque: ["ATENDENTE", "ENGENHEIRO", "FINANCEIRO"],
-  frota: ["ATENDENTE"],
+  frota: ["ATENDENTE", "ENGENHEIRO"],
   ferramentas: ["ENGENHEIRO", "ATENDENTE"],
   pessoas: ["ENGENHEIRO"],
   patrimonio: ["FINANCEIRO"],

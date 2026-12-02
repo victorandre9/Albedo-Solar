@@ -6,6 +6,7 @@ import { EnviaPosicao } from "@/components/telas/EnviaPosicao";
 import { exigirApp } from "@/lib/acesso-celular";
 import { chamadoAtual, listarEscala } from "@/servicos/chamados";
 import { minhaAgenda } from "@/servicos/ordens";
+import { meuVeiculo } from "@/servicos/frota";
 import Link from "next/link";
 import { diaPorExtenso, fmtHora, hojeIso } from "@/lib/datas";
 import { agoraMs } from "@/lib/tempo";
@@ -16,7 +17,7 @@ export const metadata: Metadata = { title: "Técnico · Hoje" };
 export default async function HojeTecnico() {
   const ctx = await exigirApp("tecnico");
   const agora = agoraMs();
-  const [chamado, escala, agenda] = await Promise.all([chamadoAtual(ctx), listarEscala(ctx, new Date(agora), new Date(agora + 86_400_000)), minhaAgenda(ctx, hojeIso(new Date(agora)))]);
+  const [chamado, escala, agenda, veiculo] = await Promise.all([chamadoAtual(ctx), listarEscala(ctx, new Date(agora), new Date(agora + 86_400_000)), minhaAgenda(ctx, hojeIso(new Date(agora))), meuVeiculo(ctx)]);
   const meuPlantao = escala.find((e) => e.tecnicoId === ctx.usuarioId);
   const dePlantao = meuPlantao && meuPlantao.inicio.getTime() <= agora;
   return (
@@ -34,6 +35,13 @@ export default async function HojeTecnico() {
             <p className="text-sm text-texto-suave">{meuPlantao ? `Plantão ${dePlantao ? "até" : "começa às"} ${fmtHora.format(dePlantao ? meuPlantao.fim : meuPlantao.inicio)}.` : "Você não está na escala de plantão nas próximas 24 h."}</p>
           </section>
         )}
+        <Link href="/tecnico/veiculo" className="relevo flex items-center justify-between gap-3 rounded-[18px] border border-borda bg-superficie px-4 py-3.5">
+          <span>
+            <span className="block font-semibold">{veiculo ? `${veiculo.veiculo.modelo} ${veiculo.veiculo.placa}` : "Sem veículo"}</span>
+            <span className="block text-[13px] text-texto-suave">{veiculo ? `Checklist ok · saiu com ${veiculo.uso.kmInicio.toLocaleString("pt-BR")} km` : "Faça o checklist antes de sair"}</span>
+          </span>
+          <Selo tom={veiculo ? "primaria" : "destaque"}>{veiculo ? "Com você" : "Checklist"}</Selo>
+        </Link>
         <h2 className="mt-1 px-1 text-sm font-semibold text-texto-suave">Agenda do dia</h2>
         {agenda.filter((o) => o.chamadoId !== chamado?.id && o.id !== chamado?.osId).length === 0 && <p className="px-1 text-sm text-texto-suave">Nenhuma OS agendada para hoje.</p>}
         <ol className="flex flex-col gap-2.5">
@@ -51,7 +59,7 @@ export default async function HojeTecnico() {
           ))}
         </ol>
         <section className="rounded-[18px] border border-dashed border-borda-forte bg-superficie px-4 py-3.5 text-sm text-texto-suave">
-          Ponto, checklist do veículo e estoque do veículo chegam na Fase 6.
+          Ponto, EPI e treinamentos chegam na próxima etapa da Fase 6.
         </section>
       </main>
     </>

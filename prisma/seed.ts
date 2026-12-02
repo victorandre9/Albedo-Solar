@@ -86,6 +86,22 @@ async function main() {
     console.log("Escala de plantão de exemplo criada.");
   }
 
+  if ((await prisma.veiculo.count({ where: { empresaId: empresa.id } })) === 0) {
+    // Frota e estoque de EXEMPLO.
+    const almox = await prisma.localEstoque.create({ data: { empresaId: empresa.id, nome: "Almoxarifado", tipo: "ALMOXARIFADO" } });
+    const disj = await prisma.itemCatalogo.findFirst({ where: { empresaId: empresa.id, codigo: "EX-DJ40" } });
+    const cabo = await prisma.itemCatalogo.findFirst({ where: { empresaId: empresa.id, codigo: "EX-CB6" } });
+    for (const v of [{ placa: "EXE1A23", modelo: "Fiorino (exemplo)", kmAtual: 48210 }, { placa: "EXE4B56", modelo: "Strada (exemplo)", kmAtual: 31500 }]) {
+      const criado = await prisma.veiculo.create({ data: { ...v, empresaId: empresa.id } });
+      const local = await prisma.localEstoque.create({ data: { empresaId: empresa.id, nome: `Veículo ${v.modelo} ${v.placa}`, tipo: "VEICULO", veiculoId: criado.id } });
+      if (disj) await prisma.saldoEstoque.create({ data: { empresaId: empresa.id, localId: local.id, itemId: disj.id, quantidade: 1, minimo: 4 } });
+      if (cabo) await prisma.saldoEstoque.create({ data: { empresaId: empresa.id, localId: local.id, itemId: cabo.id, quantidade: 30, minimo: 20 } });
+    }
+    if (disj) await prisma.saldoEstoque.create({ data: { empresaId: empresa.id, localId: almox.id, itemId: disj.id, quantidade: 20 } });
+    if (cabo) await prisma.saldoEstoque.create({ data: { empresaId: empresa.id, localId: almox.id, itemId: cabo.id, quantidade: 200 } });
+    console.log("Frota e estoque de exemplo criados.");
+  }
+
   if ((await prisma.regraComissao.count({ where: { empresaId: empresa.id } })) === 0) {
     // Regras de EXEMPLO: o cliente ainda vai definir as reais.
     await prisma.regraComissao.createMany({

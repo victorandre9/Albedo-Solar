@@ -5,6 +5,7 @@ import { exigirModulo } from "@/lib/sessao";
 import { listarItens } from "@/servicos/catalogo";
 import { podeEditarCatalogo } from "@/lib/permissoes-dominio";
 import { formatarCentavos } from "@/lib/dinheiro";
+import { AbasEstoque } from "@/components/telas/AbasEstoque";
 
 export const metadata: Metadata = { title: "Catálogo" };
 
@@ -30,6 +31,7 @@ export default async function Catalogo({ searchParams }: PageProps<"/estoque">) 
         titulo="Catálogo"
         acoes={podeEditarCatalogo(ctx.perfis) && <BotaoLink href={`/estoque/novo?tipo=${tipo}`}>{tipo === "SERVICO" ? "Novo serviço" : "Novo produto"}</BotaoLink>}
       />
+      <AbasEstoque atual="/estoque" />
       <nav aria-label="Tipo de item" className="flex flex-wrap gap-2">{aba("SERVICO", "Serviços")}{aba("PRODUTO", "Produtos")}</nav>
       <form role="search" action="/estoque" className="flex gap-2">
         <input type="hidden" name="tipo" value={tipo} />

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { executar, numero, simNao, texto, textoCru, type EstadoAcao } from "@/lib/acao";
 import { lerReais } from "@/lib/dinheiro";
 import { atualizarItem, criarItem, definirComposicao } from "@/servicos/catalogo";
+import { ajustarEstoque, definirMinimo, entradaEstoque, transferir } from "@/servicos/estoque";
 
 function reais(f: FormData, nome: string) {
   const v = texto(f, nome);
@@ -49,4 +50,20 @@ export async function salvarComposicao(_: EstadoAcao, f: FormData) {
   const qtds = f.getAll("quantidade").map((q) => Number(String(q).replace(",", ".")));
   const lista = ids.map((materialId, i) => ({ materialId, quantidade: qtds[i] })).filter((m) => m.materialId);
   return executar((ctx) => definirComposicao(ctx, texto(f, "id") ?? "", lista), { revalidar: ["/estoque"], ok: "Materiais salvos." });
+}
+
+
+export async function movimentoEstoque(_: EstadoAcao, f: FormData) {
+  const acao = texto(f, "acao");
+  const itemId = texto(f, "itemId") ?? "";
+  const quantidade = numero(f, "quantidade") ?? NaN;
+  return executar(
+    async (ctx) => {
+      if (acao === "entrada") return entradaEstoque(ctx, { itemId, quantidade, localId: texto(f, "localId"), custoUnitCentavos: texto(f, "custo") ? lerReais(texto(f, "custo")!) : undefined, notaReferencia: texto(f, "nota") });
+      if (acao === "transferir") return transferir(ctx, { itemId, quantidade, origemId: texto(f, "origemId") ?? "", destinoId: texto(f, "destinoId") ?? "" });
+      if (acao === "ajustar") return ajustarEstoque(ctx, { itemId, quantidade, localId: texto(f, "localId") ?? "", motivo: textoCru(f, "motivo") ?? "" });
+      if (acao === "minimo") return definirMinimo(ctx, { itemId, localId: texto(f, "localId") ?? "", minimo: quantidade });
+    },
+    { revalidar: ["/estoque/saldos"], ok: "Estoque atualizado.", dados: f },
+  );
 }
