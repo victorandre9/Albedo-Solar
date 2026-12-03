@@ -145,7 +145,7 @@ export const TEMA_GREENSOL = criarTema({
     nome: "GreenSol",
     partes: ["Green", "Sol"],
     sigla: "GS",
-    logo: "/marcas/greensol/logo.webp",
+    logo: "/marcas/greensol/logo-desenho.webp",
     icones: [
       { tamanho: 192, src: "/marcas/greensol/icone-192.png" },
       { tamanho: 512, src: "/marcas/greensol/icone-512.png" },

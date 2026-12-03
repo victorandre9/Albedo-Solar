@@ -3,7 +3,9 @@ import Credentials from "next-auth/providers/credentials";
 import { z } from "zod";
 import { authConfig } from "./auth.config";
 import { autenticar } from "@/servicos/autenticacao";
-import { ipDe, limparTentativas, registrarTentativa } from "@/lib/auth/limite";
+import { ipDe, limitar, limparTentativas, registrarTentativa } from "@/lib/auth/limite";
+import { prisma } from "@/lib/db";
+import { modoDemonstracao, PERFIS_DEMONSTRACAO } from "@/lib/demonstracao";
 
 const credenciais = z.object({
   email: z.string().trim().toLowerCase().email(),
@@ -23,6 +25,21 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const u = await autenticar(r.data.email, r.data.senha);
         if (!u) return null;
         await limparTentativas(r.data.email, ip);
+        return { id: u.id, name: u.nome, email: u.email, empresaId: u.empresaId, perfis: u.perfis };
+      },
+    }),
+    // Protótipo: entra numa conta de exemplo fixa, sem senha. Só com o modo demonstração ligado.
+    Credentials({
+      id: "demonstracao",
+      credentials: { perfil: {} },
+      async authorize(entrada, requisicao) {
+        if (!modoDemonstracao()) return null;
+        const perfil = PERFIS_DEMONSTRACAO.find((p) => p.chave === entrada?.perfil);
+        if (!perfil) return null;
+        const ip = requisicao?.headers ? ipDe(requisicao.headers as Headers) : "desconhecido";
+        if (!(await limitar(`demo:${ip}`, 120))) return null;
+        const u = await prisma.usuario.findUnique({ where: { email: perfil.email }, select: { id: true, nome: true, email: true, empresaId: true, perfis: true, ativo: true } });
+        if (!u?.ativo) return null;
         return { id: u.id, name: u.nome, email: u.email, empresaId: u.empresaId, perfis: u.perfis };
       },
     }),

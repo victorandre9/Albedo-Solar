@@ -8,8 +8,9 @@ if (!process.env.DATABASE_URL) {
   process.exit(0);
 }
 rodar("npx prisma migrate deploy");
-if (process.env.SEED_SENHA_PADRAO) {
+// Protótipo (demonstração ligada, padrão) ou senha de seed definida: carrega os dados de exemplo.
+if (process.env.SEED_SENHA_PADRAO || process.env.MODO_DEMONSTRACAO !== "0") {
   rodar("npx tsx prisma/seed.ts");
 } else {
-  console.log("[albedo] SEED_SENHA_PADRAO ausente: pulando seed.");
+  console.log("[albedo] Demonstração desligada e SEED_SENHA_PADRAO ausente: pulando seed.");
 }

@@ -5,6 +5,7 @@
 import "dotenv/config";
 import { prisma } from "@/lib/db";
 import { provisionarEmpresa } from "@/servicos/empresa";
+import { randomBytes } from "node:crypto";
 import { gerarHashSenha } from "@/lib/auth/senha";
 import { TEMA_GREENSOL } from "@/lib/tema/tema";
 import type { Perfil } from "@/lib/perfis";
@@ -31,12 +32,14 @@ const EQUIPE: { nome: string; email: string; perfis: Perfil[]; regiao?: string }
 
 async function main() {
   const producao = process.env.VERCEL_ENV === "production" || process.env.NODE_ENV === "production";
-  if (producao && process.env.SEED_PERMITIR_PRODUCAO !== "sim") {
+  const permitido = ["sim", "1"].includes(process.env.SEED_PERMITIR_PRODUCAO ?? "") || process.env.MODO_DEMONSTRACAO !== "0";
+  if (producao && !permitido) {
     console.log("[seed] Ambiente de produção: seed de exemplo não roda (defina SEED_PERMITIR_PRODUCAO=sim só para o piloto).");
     return;
   }
-  const senha = process.env.SEED_SENHA_PADRAO;
-  if (!senha || senha.length < 10) throw new Error("Defina SEED_SENHA_PADRAO (mínimo 10 caracteres).");
+  // Sem senha definida: senha aleatória (a demonstração entra sem senha; ninguém sabe essa).
+  const senha = process.env.SEED_SENHA_PADRAO || randomBytes(24).toString("base64url");
+  if (senha.length < 10) throw new Error("SEED_SENHA_PADRAO precisa de no mínimo 10 caracteres.");
 
   let empresa = await prisma.empresa.findUnique({ where: { slug: "greensol" } });
   if (!empresa) {
