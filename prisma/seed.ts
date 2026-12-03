@@ -168,6 +168,23 @@ async function main() {
       console.log("Obra e processo CEMIG de exemplo criados.");
     }
   }
+
+  if ((await prisma.laudo.count({ where: { empresaId: empresa.id } })) === 0) {
+    const clientes = await prisma.cliente.findMany({ where: { empresaId: empresa.id }, orderBy: { criadoEm: "asc" }, take: 2 });
+    const engId = (await prisma.usuario.findUniqueOrThrow({ where: { email: `engenharia@${DOMINIO}` } })).id;
+    const dia = 86_400_000, agora = Date.now();
+    // Exemplo: um laudo vencendo em ~20 dias e outro em ~50, para a carteira de vencimentos.
+    for (const [i, c] of clientes.entries()) {
+      const insp = new Date(agora - (345 - i * 30) * dia);
+      const validoAte = new Date(insp); validoAte.setFullYear(validoAte.getFullYear() + 1);
+      await prisma.laudo.create({ data: {
+        empresaId: empresa.id, numero: i + 1, clienteId: c.id, tipo: "SPDA", titulo: `SPDA – ${c.nome}`, status: "EMITIDO", responsavelId: engId,
+        dataInspecao: insp, emitidoEm: insp, validoAte, conclusao: "CONFORME", parecer: "Laudo de exemplo.", valorCentavos: 220000,
+      } });
+    }
+    await prisma.empresa.update({ where: { id: empresa.id }, data: { proximoNumeroLaudo: clientes.length + 1 } });
+    console.log("Laudos de exemplo criados.");
+  }
 }
 
 /** Catálogo e clientes de EXEMPLO (só se a empresa ainda não tiver nenhum). Preços fictícios. */

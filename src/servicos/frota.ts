@@ -30,7 +30,7 @@ export async function salvarItemChecklist(ctx: Contexto, e: { id?: string; tipo:
   const d = validar(z.object({ id: z.string().optional(), tipo: z.string().min(1).max(40), texto: z.string().trim().min(3, "Descreva o item.").max(120), critico: z.boolean(), ativo: z.boolean().optional() }), e);
   const db = dbDaEmpresa(ctx.empresaId);
   if (d.id) {
-    const r = await db.modeloChecklistItem.updateMany({ where: { id: d.id }, data: { texto: d.texto, critico: d.critico, ativo: d.ativo ?? true } });
+    const r = await db.modeloChecklistItem.updateMany({ where: { id: d.id, tipo: d.tipo }, data: { texto: d.texto, critico: d.critico, ativo: d.ativo ?? true } });
     if (r.count === 0) throw naoEncontrado("Item");
     return;
   }

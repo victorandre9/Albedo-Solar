@@ -24,3 +24,7 @@ export function AbasPessoas({ atual, dono }: { atual: string; dono: boolean }) {
   if (dono) abas.push({ href: "/pessoas/regras", rotulo: "Jornada e exigências" });
   return <Abas rotulo="Seções de pessoas" atual={atual} abas={abas} />;
 }
+
+export function AbasLaudos({ atual }: { atual: string }) {
+  return <Abas rotulo="Seções de laudos" atual={atual} abas={[{ href: "/laudos", rotulo: "Laudos" }, { href: "/laudos/vencimentos", rotulo: "Carteira de vencimentos" }, { href: "/laudos/art", rotulo: "ART" }, { href: "/laudos/modelos", rotulo: "Modelos" }]} />;
+}

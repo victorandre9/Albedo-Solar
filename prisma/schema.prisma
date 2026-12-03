@@ -76,6 +76,7 @@ model Empresa {
   proximoNumeroChamado   Int        @default(1)
   proximoNumeroOS        Int        @default(1)
   proximoNumeroProjeto   Int        @default(1)
+  proximoNumeroLaudo     Int        @default(1)
   /// Jornada diária para calcular horas extras (minutos). Ponto é gerencial.
   jornadaDiariaMin       Int        @default(480)
   /// Adicional da hora extra em % (gerencial; o oficial é com o contador).
@@ -1344,4 +1345,94 @@ model EventoProcesso {
   usuarioId  String
 
   @@index([processoId, em])
+}
+
+// ---------- Fase 8: laudos e ART ----------
+
+enum TipoLaudo {
+  SPDA
+  TERMOGRAFIA
+  NR10_PRONTUARIO
+  ATERRAMENTO
+  INSTALACOES
+  OUTRO
+}
+
+enum StatusLaudo {
+  RASCUNHO
+  EMITIDO
+  CANCELADO
+}
+
+enum Conclusao {
+  CONFORME
+  CONFORME_COM_RESSALVAS
+  NAO_CONFORME
+}
+
+model Laudo {
+  id                 String      @id @default(cuid())
+  empresaId          String
+  numero             Int
+  clienteId          String
+  imovelId           String?
+  tipo               TipoLaudo
+  titulo             String
+  status             StatusLaudo @default(RASCUNHO)
+  responsavelId      String
+  dataInspecao       DateTime
+  /// [{itemId, texto, resultado: "OK"|"NC"|"NA", obs}]
+  checklist          Json        @default("[]")
+  /// [{descricao, valor, unidade, instrumentoId}]
+  medicoes           Json        @default("[]")
+  fotoIds            String[]
+  conclusao          Conclusao?
+  parecer            String?
+  recomendacoes      String?
+  valorCentavos      Int         @default(0)
+  itemCatalogoId     String?
+  emitidoEm          DateTime?
+  validoAte          DateTime?
+  artId              String?
+  osId               String?
+  renovacaoDeId      String?
+  /// Orçamento de renovação gerado pela carteira de vencimentos.
+  propostaRenovacaoId String?
+  criadoEm           DateTime    @default(now())
+
+  @@unique([empresaId, numero])
+  @@index([empresaId, status, validoAte])
+}
+
+enum TipoArt {
+  OBRA_SERVICO
+  MULTIPLA
+  CARGO_FUNCAO
+}
+
+enum StatusArt {
+  REGISTRADA
+  BAIXADA
+  CANCELADA
+}
+
+/// Controle de ART (o registro é feito no CREA; aqui é o acompanhamento).
+model Art {
+  id            String    @id @default(cuid())
+  empresaId     String
+  numero        String
+  tipo          TipoArt   @default(OBRA_SERVICO)
+  responsavelId String
+  clienteId     String?
+  projetoId     String?
+  descricao     String
+  registradaEm  DateTime
+  valorTaxaCentavos Int?
+  status        StatusArt @default(REGISTRADA)
+  baixadaEm     DateTime?
+  arquivoId     String?
+  criadoEm      DateTime  @default(now())
+
+  @@unique([empresaId, numero])
+  @@index([empresaId, status])
 }

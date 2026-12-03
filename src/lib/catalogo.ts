@@ -26,6 +26,7 @@ export const PRAZOS_PADRAO: { chave: string; rotulo: string; valor: number; unid
   { chave: "laudo.termografia.validade", rotulo: "Validade da termografia", valor: 12, unidade: "MESES", nota: "Citada como anual; não é norma. A validar." },
   { chave: "laudo.nr10.validade", rotulo: "Revisão do prontuário NR-10", valor: 12, unidade: "MESES", nota: "Atualizar quando a instalação muda. A validar." },
   { chave: "laudo.aterramento.validade", rotulo: "Validade do laudo de aterramento", valor: 12, unidade: "MESES", nota: "A validar." },
+  { chave: "laudo.instalacoes.validade", rotulo: "Validade do laudo de instalações", valor: 12, unidade: "MESES", nota: "A validar." },
   { chave: "avcb.validade", rotulo: "Validade do AVCB (MG)", valor: 3, unidade: "ANOS", nota: "3 ou 5 anos conforme ocupação. Confirmar IT vigente." },
   { chave: "treinamento.nr10.validade", rotulo: "Reciclagem NR-10", valor: 2, unidade: "ANOS", nota: "Citado por empresas de treinamento. Validar com técnico de segurança." },
   { chave: "treinamento.nr35.validade", rotulo: "Reciclagem NR-35", valor: 2, unidade: "ANOS", nota: "Validar com técnico de segurança." },
