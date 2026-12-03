@@ -54,7 +54,7 @@ export const MENU_COMPUTADOR: { grupo?: string; itens: ItemMenu[] }[] = [
 ];
 
 /** Última fase entregue. Módulos de fases seguintes mostram "previsto". */
-export const FASE_ATUAL: Fase = 6;
+export const FASE_ATUAL: Fase = 7;
 
 const TODOS = MENU_COMPUTADOR.flatMap((g) => g.itens);
 

@@ -22,6 +22,7 @@ export async function novaOS(_: EstadoAcao, f: FormData): Promise<EstadoAcao> {
           agendadaPara: data(texto(f, "dia"), texto(f, "hora")),
           duracaoMin: numero(f, "duracaoMin"),
           orcamentoId: texto(f, "orcamentoId"),
+          projetoId: texto(f, "projetoId"),
         })
       ).id;
     },

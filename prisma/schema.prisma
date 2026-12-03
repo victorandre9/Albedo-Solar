@@ -75,6 +75,7 @@ model Empresa {
   proximoNumeroOrcamento Int        @default(1)
   proximoNumeroChamado   Int        @default(1)
   proximoNumeroOS        Int        @default(1)
+  proximoNumeroProjeto   Int        @default(1)
   /// Jornada diária para calcular horas extras (minutos). Ponto é gerencial.
   jornadaDiariaMin       Int        @default(480)
   /// Adicional da hora extra em % (gerencial; o oficial é com o contador).
@@ -812,6 +813,8 @@ model OrdemServico {
   orcamentoId     String?
   /// OS original quando esta é retorno/garantia (mede retrabalho).
   osOrigemId      String?
+  /// Obra/projeto a que esta OS pertence (diário de obra).
+  projetoId       String?
   iniciadaEm      DateTime?
   concluidaEm     DateTime?
   relatorio       String?
@@ -1245,4 +1248,100 @@ model Treinamento {
   criadoEm      DateTime @default(now())
 
   @@index([empresaId, usuarioId, tipo])
+}
+
+// ---------- Fase 7: projetos e obras, concessionária e órgãos ----------
+
+enum StatusProjeto {
+  ATIVO
+  PAUSADO
+  CONCLUIDO
+  CANCELADO
+}
+
+model Projeto {
+  id              String        @id @default(cuid())
+  empresaId       String
+  numero          Int
+  clienteId       String
+  imovelId        String?
+  linhaId         String
+  orcamentoId     String?       @unique
+  titulo          String
+  valorCentavos   Int           @default(0)
+  responsavelId   String?
+  status          StatusProjeto @default(ATIVO)
+  previsaoEntrega DateTime?
+  criadoEm        DateTime      @default(now())
+  concluidoEm     DateTime?
+  etapas          EtapaProjeto[]
+
+  @@unique([empresaId, numero])
+  @@index([empresaId, status])
+}
+
+/// Cópia das etapas da linha no momento da criação (mudar a linha não mexe em obra em andamento).
+model EtapaProjeto {
+  id          String    @id @default(cuid())
+  empresaId   String
+  projetoId   String
+  projeto     Projeto   @relation(fields: [projetoId], references: [id], onDelete: Cascade)
+  nome        String
+  ordem       Int
+  iniciadaEm  DateTime?
+  concluidaEm DateTime?
+  observacao  String?
+
+  @@index([projetoId, ordem])
+}
+
+enum Orgao {
+  CEMIG
+  PREFEITURA
+  BOMBEIROS
+  CREA
+  OUTRO
+}
+
+/// ABERTO/EM_ANALISE = esperando o órgão; EXIGENCIA = esperando a empresa ou o cliente.
+enum StatusProcesso {
+  ABERTO
+  EM_ANALISE
+  EXIGENCIA
+  APROVADO
+  REPROVADO
+  CANCELADO
+}
+
+model ProcessoOrgao {
+  id               String         @id @default(cuid())
+  empresaId        String
+  projetoId        String?
+  clienteId        String
+  orgao            Orgao
+  tipo             String
+  protocolo        String?
+  status           StatusProcesso @default(ABERTO)
+  abertoEm         DateTime
+  prazoResposta    DateTime?
+  parecerValidoAte DateTime?
+  encerradoEm      DateTime?
+  criadoPor        String
+  eventos          EventoProcesso[]
+
+  @@index([empresaId, status])
+  @@index([empresaId, projetoId])
+}
+
+model EventoProcesso {
+  id         String         @id @default(cuid())
+  empresaId  String
+  processoId String
+  processo   ProcessoOrgao  @relation(fields: [processoId], references: [id], onDelete: Cascade)
+  status     StatusProcesso
+  detalhe    String
+  em         DateTime
+  usuarioId  String
+
+  @@index([processoId, em])
 }

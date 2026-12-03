@@ -8,6 +8,7 @@ import { provisionarEmpresa } from "@/servicos/empresa";
 import { gerarHashSenha } from "@/lib/auth/senha";
 import { TEMA_GREENSOL } from "@/lib/tema/tema";
 import type { Perfil } from "@/lib/perfis";
+import { PRAZOS_PADRAO } from "@/lib/catalogo";
 
 const DOMINIO = "greensol.exemplo";
 
@@ -141,6 +142,31 @@ async function main() {
     }
     await prisma.empresa.update({ where: { id: empresa.id }, data: { treinamentosEscala: ["NR10"] } });
     console.log("EPI e treinamentos de exemplo criados (escala exige NR-10).");
+  }
+
+  // Prazos novos de versões recentes (empresa já existente não os recebe no provisionamento).
+  await prisma.prazo.createMany({ data: PRAZOS_PADRAO.map((p) => ({ ...p, empresaId: empresa.id })), skipDuplicates: true });
+
+  if ((await prisma.projeto.count({ where: { empresaId: empresa.id } })) === 0) {
+    const solar = await prisma.linhaServico.findFirst({ where: { empresaId: empresa.id, tipo: "ENERGIA_SOLAR" }, include: { etapas: { orderBy: { ordem: "asc" } } } });
+    const cliente = await prisma.cliente.findFirst({ where: { empresaId: empresa.id }, orderBy: { criadoEm: "asc" } });
+    const engId = (await prisma.usuario.findUniqueOrThrow({ where: { email: `engenharia@${DOMINIO}` } })).id;
+    if (solar && cliente && solar.etapas.length) {
+      const dia = 86_400_000, agora = Date.now();
+      const proj = await prisma.projeto.create({
+        data: {
+          empresaId: empresa.id, numero: 1, clienteId: cliente.id, linhaId: solar.id, titulo: "Solar 6 kWp (exemplo)", valorCentavos: 2_890_000, responsavelId: engId,
+          etapas: { create: solar.etapas.map((e, i) => ({ empresaId: empresa.id, nome: e.nome, ordem: i, iniciadaEm: i <= 6 ? new Date(agora - (40 - i * 4) * dia) : null, concluidaEm: i < 6 ? new Date(agora - (36 - i * 4) * dia) : null })) },
+        },
+      });
+      await prisma.empresa.update({ where: { id: empresa.id }, data: { proximoNumeroProjeto: 2 } });
+      const pr = await prisma.processoOrgao.create({ data: { empresaId: empresa.id, projetoId: proj.id, clienteId: cliente.id, orgao: "CEMIG", tipo: "Microgeração (exemplo)", protocolo: "EX-0001", status: "EM_ANALISE", abertoEm: new Date(agora - 16 * dia), prazoResposta: new Date(agora + 14 * dia), criadoPor: engId } });
+      await prisma.eventoProcesso.createMany({ data: [
+        { empresaId: empresa.id, processoId: pr.id, status: "ABERTO", detalhe: "Protocolo EX-0001 (exemplo)", em: new Date(agora - 16 * dia), usuarioId: engId },
+        { empresaId: empresa.id, processoId: pr.id, status: "EM_ANALISE", detalhe: "Em análise (exemplo)", em: new Date(agora - 12 * dia), usuarioId: engId },
+      ] });
+      console.log("Obra e processo CEMIG de exemplo criados.");
+    }
   }
 }
 

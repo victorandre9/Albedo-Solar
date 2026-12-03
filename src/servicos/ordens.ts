@@ -23,6 +23,7 @@ const nova = z.object({
   agendadaPara: z.date().optional(),
   duracaoMin: z.number().int().min(5).max(24 * 60).optional(),
   orcamentoId: z.string().min(1).optional(),
+  projetoId: z.string().min(1).optional(),
 });
 
 async function conferirTecnico(db: ReturnType<typeof dbDaEmpresa>, tecnicoId?: string) {
@@ -49,6 +50,7 @@ export async function criarOS(ctx: Contexto, entrada: z.input<typeof nova>) {
   if (d.imovelId && !(await db.imovel.findFirst({ where: { id: d.imovelId, clienteId: d.clienteId }, select: { id: true } }))) throw new ErroDominio("INVALIDO", "Imóvel não é deste cliente.");
   if (d.orcamentoId && !(await db.orcamento.findFirst({ where: { id: d.orcamentoId, clienteId: d.clienteId, status: "APROVADO" }, select: { id: true } }))) throw new ErroDominio("INVALIDO", "Orçamento aprovado não encontrado para este cliente.");
   await conferirTecnico(db, d.tecnicoId);
+  if (d.projetoId && !(await db.projeto.findFirst({ where: { id: d.projetoId, clienteId: d.clienteId }, select: { id: true } }))) throw new ErroDominio("INVALIDO", "Obra não é deste cliente.");
   if (d.linhaId && !(await db.linhaServico.findFirst({ where: { id: d.linhaId }, select: { id: true } }))) throw new ErroDominio("INVALIDO", "Linha inválida.");
   const imovelId = d.imovelId ?? (await db.imovel.findFirst({ where: { clienteId: d.clienteId }, orderBy: { criadoEm: "asc" }, select: { id: true } }))?.id;
   return prisma.$transaction((tx) => criarOSInterna(tx, ctx.empresaId, { ...d, imovelId, criadoPorId: ctx.usuarioId }));

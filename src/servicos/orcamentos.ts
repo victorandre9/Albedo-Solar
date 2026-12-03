@@ -9,6 +9,7 @@ import { exigirPerfil, type Contexto } from "./contexto";
 import { filtroCarteira } from "./carteira";
 import { ErroDominio, naoEncontrado, validar } from "./erros";
 import { aoAprovarOrcamento, aoCancelarOrcamento } from "./comissoes";
+import { projetoDoOrcamento } from "./projetos";
 
 /** Teto por opção para caber no inteiro do banco (comissão e funil). */
 const LIMITE_TOTAL = 2_000_000_000;
@@ -219,6 +220,7 @@ async function aplicarAprovacao(
     if (r.count === 0) throw new ErroDominio("INVALIDO", "Este orçamento não está aberto para aprovação.");
     if (orc.negocioId) await tx.negocio.update({ where: { id: orc.negocioId }, data: { valorCentavos: total } });
     await aoAprovarOrcamento(tx, orc.id, agora);
+    await projetoDoOrcamento(tx, orc.id, agora);
   });
 }
 
@@ -273,6 +275,7 @@ export async function cancelarOrcamento(ctx: Contexto, id: string, motivo: strin
     const aprovado = await tx.orcamento.updateMany({ where: { id, status: "APROVADO" }, data: { status: "CANCELADO", canceladoEm: agora, motivo: m } });
     if (aprovado.count === 1) {
       await aoCancelarOrcamento(tx, id, agora);
+      await tx.projeto.updateMany({ where: { orcamentoId: id, empresaId: ctx.empresaId, status: { in: ["ATIVO", "PAUSADO"] } }, data: { status: "CANCELADO" } });
       return;
     }
     const aberto = await tx.orcamento.updateMany({ where: { id, status: { in: ["RASCUNHO", "ENVIADO"] } }, data: { status: "CANCELADO", canceladoEm: agora, motivo: m } });
