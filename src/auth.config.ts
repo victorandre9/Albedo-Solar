@@ -1,4 +1,15 @@
+import { createHash } from "node:crypto";
 import type { NextAuthConfig } from "next-auth";
+
+/**
+ * AUTH_SECRET é o certo. Sem ela (protótipo), deriva uma chave da DATABASE_URL,
+ * que já é segredo do ambiente. Nada de segredo no código.
+ */
+function segredo(): string | undefined {
+  if (process.env.AUTH_SECRET) return process.env.AUTH_SECRET;
+  const base = process.env.DATABASE_URL;
+  return base ? createHash("sha256").update(`albedo-auth:${base}`).digest("base64url") : undefined;
+}
 
 const PUBLICAS = ["/entrar", "/api/auth", "/manifest.webmanifest", "/marcas", "/_next", "/proposta", "/sw.js"];
 
@@ -11,6 +22,7 @@ export const authConfig = {
   pages: { signIn: "/entrar" },
   session: { strategy: "jwt", maxAge: 12 * 60 * 60 },
   trustHost: true,
+  secret: segredo(),
   providers: [],
   callbacks: {
     authorized({ auth, request }) {

@@ -29,6 +29,7 @@ export async function entrar(_: EstadoAcao, dados: FormData): Promise<EstadoAcao
 export async function entrarDemonstracao(_: EstadoAcao, dados: FormData): Promise<EstadoAcao> {
   const perfil = PERFIS_DEMONSTRACAO.find((p) => p.chave === dados.get("perfil"));
   if (!modoDemonstracao() || !perfil) return { erro: "Demonstração desligada.", quando: Date.now() };
+  if (!process.env.DATABASE_URL) return { erro: "Banco de dados não configurado na Vercel (DATABASE_URL).", quando: Date.now() };
   try {
     await signIn("demonstracao", { perfil: perfil.chave, redirectTo: "/" });
     return {};
