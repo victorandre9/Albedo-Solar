@@ -4,7 +4,7 @@ import { temaDaEmpresaAtual } from "@/lib/tema/empresa";
 export default async function manifest(): Promise<MetadataRoute.Manifest> {
   const tema = await temaDaEmpresaAtual();
   return {
-    name: `${tema.marca.nome} · Albedo`,
+    name: tema.marca.nome,
     short_name: tema.marca.nome,
     description: "App de campo: técnico e vendedor externo.",
     start_url: "/",

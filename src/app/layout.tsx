@@ -11,7 +11,7 @@ const texto = Inter({ variable: "--fonte-texto", subsets: ["latin"] });
 export async function generateMetadata(): Promise<Metadata> {
   const tema = await temaDaEmpresaAtual();
   return {
-    title: { default: `${tema.marca.nome} · Albedo`, template: `%s · ${tema.marca.nome}` },
+    title: { default: tema.marca.nome, template: `%s · ${tema.marca.nome}` },
     description: "Gestão de serviços elétricos. Complemento ao sistema fiscal que a empresa já usa.",
     applicationName: tema.marca.nome,
     appleWebApp: { capable: true, title: tema.marca.nome, statusBarStyle: "default" },
