@@ -24,12 +24,15 @@ export default async function Entrar() {
           <p className="mt-1 text-texto-suave">Escolha um tipo de usuário para navegar. Todos os dados são de exemplo.</p>
         </div>
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {PERFIS_DEMONSTRACAO.map((p) => (
+          {PERFIS_DEMONSTRACAO.map((p, i) => (
             <li key={p.chave}>
               <Formulario acao={entrarDemonstracao} rotulo={`Entrar como ${p.rotulo}`}>
                 <input type="hidden" name="perfil" value={p.chave} />
-                <button type="submit" className="relevo flex min-h-20 w-full flex-col items-start gap-1 rounded-2xl border border-borda bg-superficie p-4 text-left hover:border-borda-forte hover:bg-fundo">
-                  <span className="text-lg font-bold">{p.rotulo}</span>
+                <button type="submit" className={`vidro ${i % 2 ? "vidro-ouro" : "vidro-verde"} group flex min-h-24 w-full flex-col items-start gap-1 rounded-3xl p-5 text-left hover:-translate-y-0.5 hover:brightness-105 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-texto`}>
+                  {/* brilho de vidro (decorativo) */}
+                  <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-1/2 rounded-t-3xl bg-linear-to-b from-white/50 to-white/0" />
+                  <span aria-hidden="true" className={`absolute inset-y-4 left-0 w-1.5 rounded-r-full ${i % 2 ? "fundo-destaque" : "fundo-marca"}`} />
+                  <span className="text-xl font-extrabold">{p.rotulo}</span>
                   <span className="text-sm text-texto-suave">{p.descricao}</span>
                 </button>
               </Formulario>
