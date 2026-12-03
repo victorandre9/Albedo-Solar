@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db";
 import { limparBanco } from "@/test/banco";
 import { provisionarEmpresa } from "./empresa";
 import { criarUsuario } from "./usuarios";
-import { criarContrato, gerarOsDevidas, mudarStatusContrato, mesesNoPeriodo, obterContrato } from "./contratos";
+import { criarContrato, gerarOsDevidas, mudarStatusContrato, mesesNoPeriodo, obterContrato, proximaVisitaApos, receitaContratos } from "./contratos";
 import { lancar, marcarPago, movimentos, resultado, exportarCsv, celula, cancelarLancamento } from "./financeiro";
 import { indicadoresDono, decidaHoje } from "./indicadores";
 import type { Contexto } from "./contexto";
@@ -61,6 +61,23 @@ describe("contratos de manutenção", () => {
     await gerarOsDevidas(c.dono, br("2026-12-01"));
     await gerarOsDevidas(c.dono, br("2027-12-01"));
     expect((await prisma.contrato.findUniqueOrThrow({ where: { id: curto.id } })).status).toBe("ENCERRADO");
+  });
+
+  it("dia da visita fixo: 31 vira fim de fevereiro e volta a 31; noite não pula mês", () => {
+    let v = br("2027-01-31");
+    const seq = [];
+    for (let i = 0; i < 3; i++) { v = proximaVisitaApos(v, 1, 31); seq.push(v.toISOString()); }
+    expect(seq).toEqual([br("2027-02-28").toISOString(), br("2027-03-31").toISOString(), br("2027-04-30").toISOString()]);
+    expect(proximaVisitaApos(br("2027-03-30", "22:00"), 1, 30).toISOString()).toBe(br("2027-04-30", "22:00").toISOString());
+  });
+
+  it("suspensão tira receita só dos meses suspensos", async () => {
+    const c = await cenario();
+    const k = await criarContrato(c.gc, { clienteId: c.cliente.id, titulo: "Receita", escopo: "Revisão mensal", valorMensalCentavos: 1000, intervaloMeses: 1, inicio: br("2026-09-01") });
+    await mudarStatusContrato(c.gc, k.id, { status: "SUSPENSO", motivo: "Reforma" }, br("2026-10-15"));
+    await mudarStatusContrato(c.gc, k.id, { status: "ATIVO" }, br("2026-11-20"));
+    const meses = (await receitaContratos(c.dono.empresaId, br("2026-09-01", "00:00"), br("2027-01-01", "00:00"))).map((m) => m.mes.toISOString().slice(0, 7));
+    expect(meses).toEqual(["2026-09", "2026-10", "2026-12"]); // novembro começou suspenso
   });
 
   it("meses do período no fuso de Brasília", () => {

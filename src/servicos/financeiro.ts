@@ -11,7 +11,7 @@ export const PERIODO_MAXIMO_DIAS = 400;
 
 export const CATEGORIAS = {
   RECEITA: ["Serviço avulso", "Venda de produto", "Outra receita"],
-  DESPESA: ["Aluguel e escritório", "Folha e encargos", "Material sem OS", "Veículos (outros)", "Ferramentas", "Marketing", "Administrativo", "Outra despesa"],
+  DESPESA: ["Aluguel e escritório", "Folha administrativa (fora de OS)", "Material sem OS", "Veículos (seguro e documentação)", "Ferramentas", "Marketing", "Administrativo", "Outra despesa"],
 } as const;
 
 const novo = z.object({
@@ -85,6 +85,12 @@ export type Movimento = {
   projetoId?: string | null;
 };
 
+/** Tempo de OS para custo e produtividade: o real, limitado a 3× o previsto (OS esquecida aberta não vira dias de custo). */
+export function minutosOS(o: { iniciadaEm: Date | null; concluidaEm: Date | null; duracaoMin: number }) {
+  if (!o.iniciadaEm || !o.concluidaEm) return o.duracaoMin;
+  return Math.min(Math.max(0, (o.concluidaEm.getTime() - o.iniciadaEm.getTime()) / 60_000), 3 * o.duracaoMin);
+}
+
 const soma = (itens: { quantidade: number; precoUnitCentavos?: number; custoUnitCentavos?: number }[], campo: "precoUnitCentavos" | "custoUnitCentavos") =>
   Math.round(itens.reduce((s, i) => s + i.quantidade * (i[campo] ?? 0), 0));
 
@@ -129,8 +135,7 @@ export async function movimentos(empresaId: string, de: Date, ate: Date): Promis
     if (material > 0) out.push({ data: o.concluidaEm!, tipo: "CUSTO", origem: "MATERIAL", descricao: o.titulo, linhaId, cliente: nome(o.clienteId), valorCentavos: material, referencia: ref, projetoId: o.projetoId });
     const custoHora = custos.find((u) => u.id === o.tecnicoId)?.custoHoraCentavos;
     if (custoHora) {
-      const min = o.iniciadaEm ? Math.max(0, (o.concluidaEm!.getTime() - o.iniciadaEm.getTime()) / 60_000) : o.duracaoMin;
-      const v = Math.round((min / 60) * custoHora);
+      const v = Math.round((minutosOS(o) / 60) * custoHora);
       if (v > 0) out.push({ data: o.concluidaEm!, tipo: "CUSTO", origem: "MAO_DE_OBRA", descricao: o.titulo, linhaId, cliente: nome(o.clienteId), valorCentavos: v, referencia: ref, projetoId: o.projetoId });
     }
   }
@@ -166,7 +171,8 @@ export async function resultadoPorLinha(empresaId: string, de: Date, ate: Date, 
     const custoDireto = daLinha.filter((m) => m.tipo === "CUSTO").reduce((s, m) => s + m.valorCentavos, 0);
     const rateio = receitaTotal > 0 ? Math.round((custoGeral * receita) / receitaTotal) : 0;
     const custo = custoDireto + rateio;
-    const atendimentos = new Set(daLinha.filter((m) => m.tipo === "RECEITA").map((m) => m.referencia)).size;
+    // um atendimento por OS/obra/laudo; cada mês de contrato e cada lançamento sem referência contam separado
+    const atendimentos = new Set(daLinha.filter((m) => m.tipo === "RECEITA").map((m, i) => (m.referencia && m.origem !== "CONTRATO" ? `${m.origem}|${m.referencia}` : `${m.origem}|${m.referencia ?? ""}|${m.data.getTime()}|${i}`))).size;
     return { id: l.id, nome: l.nome, receitaCentavos: receita, custoCentavos: custo, rateioCentavos: rateio, margem: receita > 0 ? (receita - custo) / receita : null, atendimentos, ticketMedioCentavos: atendimentos ? Math.round(receita / atendimentos) : null };
   }).filter((l) => l.receitaCentavos > 0 || l.custoCentavos > 0);
   const custoTotal = lista.filter((m) => m.tipo === "CUSTO").reduce((s, m) => s + m.valorCentavos, 0);
@@ -190,8 +196,7 @@ export async function margemPorObra(empresaId: string, de: Date, ate: Date) {
     const material = os.reduce((s, o) => s + soma(o.itens, "custoUnitCentavos"), 0);
     const mao = os.reduce((s, o) => {
       const ch = custos.find((u) => u.id === o.tecnicoId)?.custoHoraCentavos ?? 0;
-      const min = o.iniciadaEm && o.concluidaEm ? (o.concluidaEm.getTime() - o.iniciadaEm.getTime()) / 60_000 : o.duracaoMin;
-      return s + Math.round((min / 60) * ch);
+      return s + Math.round((minutosOS(o) / 60) * ch);
     }, 0);
     const custo = material + mao;
     return { id: p.id, numero: p.numero, titulo: p.titulo, status: p.status, valorCentavos: p.valorCentavos, custoCentavos: custo, margem: p.valorCentavos > 0 ? (p.valorCentavos - custo) / p.valorCentavos : null };

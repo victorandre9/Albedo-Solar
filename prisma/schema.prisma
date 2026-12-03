@@ -1466,6 +1466,12 @@ model Contrato {
   fim                 DateTime?
   /// Data da próxima visita programada (a OS é criada com antecedência configurável).
   proximaVisita       DateTime
+  /// Dia do mês das visitas (31 vira o último dia em meses curtos).
+  diaVisita           Int            @default(1)
+  /// Desde quando está suspenso (sem receita a partir daí).
+  suspensoEm          DateTime?
+  /// Suspensões já encerradas: [{de, ate}] (meses dentro delas não somam receita).
+  pausas              Json           @default("[]")
   status              StatusContrato @default(ATIVO)
   encerradoEm         DateTime?
   motivo              String?

@@ -2,7 +2,7 @@ import { dbDaEmpresa } from "@/lib/db";
 import { hojeIso } from "@/lib/datas";
 import { exigirPerfil, type Contexto } from "./contexto";
 import { ErroDominio } from "./erros";
-import { margemPorObra, movimentos, resultadoPorLinha } from "./financeiro";
+import { margemPorObra, minutosOS, movimentos, resultadoPorLinha } from "./financeiro";
 import { metricasOS } from "./ordens";
 import { custosFrota } from "./frota";
 import { carteiraVencimentos } from "./laudos";
@@ -64,7 +64,7 @@ export async function indicadoresDono(ctx: Contexto, de: Date, ate: Date, agora 
   const ateIso = hojeIso(new Date(ate.getTime() - 1));
   const espelhos = await Promise.all(tecnicos.map((t) => espelhoInterno(empresaId, t.id, deIso, ateIso).then((e) => ({ t, e }))));
   const porTecnico = espelhos.map(({ t, e }) => {
-    const emOsMin = osTecnicos.filter((o) => o.tecnicoId === t.id).reduce((s, o) => s + (o.iniciadaEm ? (o.concluidaEm!.getTime() - o.iniciadaEm.getTime()) / 60_000 : o.duracaoMin), 0);
+    const emOsMin = osTecnicos.filter((o) => o.tecnicoId === t.id).reduce((s, o) => s + minutosOS(o), 0);
     return { id: t.id, nome: t.nome, trabalhadoMin: e.totais.trabalhadoMin, emOsMin: Math.round(emOsMin), produtividade: taxa(emOsMin, e.totais.trabalhadoMin), extraMin: e.totais.extraMin, extraCentavos: e.totais.extraCentavos, sobreavisoMin: e.totais.sobreavisoMin };
   });
   const trabalhadoTotal = porTecnico.reduce((s, t) => s + t.trabalhadoMin, 0);

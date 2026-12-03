@@ -21,7 +21,8 @@ export function lerPeriodo(sp: { p?: string | string[]; de?: string | string[]; 
   if (de && ate && ISO.test(de) && ISO.test(ate)) {
     const ini = inicioDia(de);
     const fim = new Date(inicioDia(ate).getTime() + 86_400_000);
-    if (!Number.isNaN(ini.getTime()) && fim > ini) return { chave: "personalizado", de: ini, ate: fim, deIso: de, ateIso: ate, rotulo: `${de.split("-").reverse().join("/")} a ${ate.split("-").reverse().join("/")}` };
+    // data impossível (31/02) vira outro dia no Date: confere a volta
+    if (!Number.isNaN(ini.getTime()) && hojeIso(ini) === de && hojeIso(inicioDia(ate)) === ate && fim > ini) return { chave: "personalizado", de: ini, ate: fim, deIso: de, ateIso: ate, rotulo: `${de.split("-").reverse().join("/")} a ${ate.split("-").reverse().join("/")}` };
   }
   const hoje = hojeIso(agora);
   const [a, m] = hoje.split("-").map(Number);

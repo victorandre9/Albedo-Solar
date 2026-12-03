@@ -9,7 +9,7 @@ import { fmtData } from "@/lib/datas";
 import { percentual } from "@/lib/formato";
 import { lerPeriodo, PERIODOS } from "@/lib/periodo";
 import { agoraMs } from "@/lib/tempo";
-import { CATEGORIAS, contasEmAberto, listarLancamentos, resultado, ROTULO_ORIGEM } from "@/servicos/financeiro";
+import { CATEGORIAS, PERIODO_MAXIMO_DIAS, contasEmAberto, listarLancamentos, resultado, ROTULO_ORIGEM } from "@/servicos/financeiro";
 import { listarLinhas } from "@/servicos/configuracao";
 import { acaoLancamento, novoLancamento } from "./acoes";
 
@@ -18,7 +18,10 @@ export const metadata: Metadata = { title: "Financeiro gerencial" };
 export default async function Financeiro({ searchParams }: PageProps<"/financeiro">) {
   const ctx = await exigirModulo("financeiro");
   const agora = new Date(agoraMs());
-  const p = lerPeriodo(await searchParams, agora);
+  const sp = await searchParams;
+  const pedido = lerPeriodo(sp, agora);
+  // Período longo demais volta para o mês atual (em vez de página de erro).
+  const p = pedido.ate.getTime() - pedido.de.getTime() > PERIODO_MAXIMO_DIAS * 86_400_000 ? lerPeriodo({}, agora) : pedido;
   const [r, lancamentos, abertas, linhas] = await Promise.all([resultado(ctx, p.de, p.ate), listarLancamentos(ctx, p.de, p.ate), contasEmAberto(ctx, agora), listarLinhas(ctx, {})]);
   const porOrigem = Object.entries(
     r.movimentos.reduce<Record<string, { tipo: string; valor: number }>>((acc, m) => {

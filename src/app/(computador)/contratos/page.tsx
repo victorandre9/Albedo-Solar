@@ -43,7 +43,7 @@ export default async function Contratos({ searchParams }: PageProps<"/contratos"
       {!status && (
         <section aria-label="Resumo" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <Indicador rotulo="Contratos ativos" valor={String(ativos.length)} detalhe="Gerando visitas programadas" />
-          <Indicador rotulo="Receita mensal recorrente" valor={formatarCentavos(ativos.reduce((s, c) => s + c.valorMensalCentavos, 0))} detalhe="Soma dos valores mensais" />
+          {podeCriar && <Indicador rotulo="Receita mensal recorrente" valor={formatarCentavos(ativos.reduce((s, c) => s + c.valorMensalCentavos, 0))} detalhe="Soma dos valores mensais" />}
           <Indicador rotulo="Suspensos" valor={String(lista.filter((c) => c.status === "SUSPENSO").length)} detalhe="Sem OS nem receita" tom={lista.some((c) => c.status === "SUSPENSO") ? "destaque" : undefined} />
         </section>
       )}
@@ -58,7 +58,7 @@ export default async function Contratos({ searchParams }: PageProps<"/contratos"
                       <span className="font-semibold">nº {c.numero} {c.titulo}</span>
                       <span className="flex flex-wrap gap-1">
                         {c.status !== "ATIVO" && <Selo tom={c.status === "SUSPENSO" ? "destaque" : "neutro"}>{c.status === "SUSPENSO" ? "Suspenso" : "Encerrado"}</Selo>}
-                        <Selo tom="primaria">{formatarCentavos(c.valorMensalCentavos)}/mês</Selo>
+                        {podeCriar && <Selo tom="primaria">{formatarCentavos(c.valorMensalCentavos)}/mês</Selo>}
                       </span>
                     </span>
                     <span className="text-sm text-texto-suave">{c.cliente} · {rotuloIntervalo(c.intervaloMeses)}{c.status === "ATIVO" ? ` · próxima visita ${fmtData.format(c.proximaVisita)}` : ""}</span>

@@ -61,7 +61,7 @@ Operação de campo que concorrentes não têm: frota com checklist de saída (i
 | Chegada no plantão | média (chegada − abertura) e % dentro de 30 min | Chamado, check-in |
 | Resolvido na 1ª visita | OS sem 2ª visita ÷ total de OS | OS |
 | Receita por linha | soma no período por linha | OS, projetos, contratos |
-| Margem por linha e por obra | (receita − material − mão de obra − deslocamento) ÷ receita | OS, estoque, ponto, frota |
+| Margem por linha e por obra | (receita − material − mão de obra − deslocamento) ÷ receita; frota e despesas gerais rateadas pela receita da linha | OS, estoque, ponto, frota |
 | Produtividade por técnico | horas em OS ÷ horas pagas (plantão separado) | OS, ponto |
 | Horas extras | horas além da jornada, em h e R$ | Ponto |
 | Custo por km | (combustível + manutenção) ÷ km, por veículo | Frota |

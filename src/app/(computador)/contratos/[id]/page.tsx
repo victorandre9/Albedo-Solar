@@ -28,7 +28,7 @@ export default async function Contrato({ params }: PageProps<"/contratos/[id]">)
           <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div><dt className="text-sm text-texto-suave">Cliente</dt><dd className="font-semibold">{c.cliente?.nome}</dd></div>
             <div><dt className="text-sm text-texto-suave">Situação</dt><dd><Selo tom={c.status === "ATIVO" ? "primaria" : c.status === "SUSPENSO" ? "destaque" : "neutro"}>{c.status === "ATIVO" ? "Ativo" : c.status === "SUSPENSO" ? "Suspenso" : "Encerrado"}</Selo>{c.motivo && <span className="ml-2 text-sm text-texto-suave">{c.motivo}</span>}</dd></div>
-            <div><dt className="text-sm text-texto-suave">Valor</dt><dd className="numeros">{formatarCentavos(c.valorMensalCentavos)} por mês</dd></div>
+            {gere && <div><dt className="text-sm text-texto-suave">Valor</dt><dd className="numeros">{formatarCentavos(c.valorMensalCentavos)} por mês</dd></div>}
             <div><dt className="text-sm text-texto-suave">Visitas</dt><dd>{rotuloIntervalo(c.intervaloMeses)} · {c.duracaoVisitaMin} min</dd></div>
             <div><dt className="text-sm text-texto-suave">Vigência</dt><dd>{fmtData.format(c.inicio)} a {c.fim ? fmtData.format(c.fim) : "indeterminado"}</dd></div>
             <div><dt className="text-sm text-texto-suave">Próxima visita</dt><dd>{c.status === "ATIVO" ? fmtData.format(c.proximaVisita) : "—"}</dd></div>

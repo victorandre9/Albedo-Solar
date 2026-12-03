@@ -83,6 +83,7 @@ export function PainelDono({ dados: d, decida, periodo, exportar }: { dados: Dad
       <Cartao titulo="Resultado por linha de serviço" idTitulo="linhas">
         <Tabela id="linhas" minimo={640} cabecalho={["Linha", "Receita", "Margem", "Atendimentos", "Ticket médio", "Conversão"]}
           linhas={r.porLinha.map((l) => [l.nome, formatarCentavos(l.receitaCentavos), <Barra key="m" valor={l.margem} />, String(l.atendimentos), l.ticketMedioCentavos === null ? "—" : formatarCentavos(l.ticketMedioCentavos), pct(convLinha(l.nome))])} />
+        <p className="mt-2 text-xs text-texto-suave">Margem com material, mão de obra e, rateados pela receita, frota e despesas gerais.</p>
       </Cartao>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">

@@ -197,7 +197,7 @@ async function main() {
       await prisma.contrato.create({ data: {
         empresaId: empresa.id, numero: 1, clienteId: cliente.id, linhaId: linha?.id, titulo: "Manutenção mensal (exemplo)",
         escopo: "Revisão do quadro geral, reaperto, termografia visual e iluminação (exemplo).", valorMensalCentavos: 90000,
-        intervaloMeses: 1, inicio, proximaVisita: proxima, criadoPorId: donoId,
+        intervaloMeses: 1, inicio, proximaVisita: proxima, diaVisita: proxima.getUTCDate(), criadoPorId: donoId,
       } });
       await prisma.empresa.update({ where: { id: empresa.id }, data: { proximoNumeroContrato: 2 } });
       await prisma.lancamento.create({ data: {

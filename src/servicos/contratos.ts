@@ -10,6 +10,17 @@ const DIA = 86_400_000;
 /** Visitas atrasadas há mais que isto não viram OS (só avançam): evita enxurrada de OS antigas. */
 const ATRASO_MAXIMO_DIAS = 30;
 
+const BRT = 3 * 3_600_000;
+const partesBrt = (d: Date) => { const l = new Date(d.getTime() - BRT); return { a: l.getUTCFullYear(), m: l.getUTCMonth(), dia: l.getUTCDate() }; };
+
+/** Próxima visita: mesmo dia do mês (âncora) após N meses, no horário de Brasília; dia 31 vira o último dia do mês curto. */
+export function proximaVisitaApos(visita: Date, meses: number, diaAncora: number): Date {
+  const { a, m } = partesBrt(visita);
+  const l = new Date(visita.getTime() - BRT);
+  const ultimo = new Date(Date.UTC(a, m + meses + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(a, m + meses, Math.min(diaAncora, ultimo), l.getUTCHours(), l.getUTCMinutes()) + BRT);
+}
+
 export const INTERVALOS = [
   { valor: 1, rotulo: "Mensal" },
   { valor: 2, rotulo: "Bimestral" },
@@ -48,7 +59,7 @@ export async function criarContrato(ctx: Contexto, e: z.input<typeof novo>) {
   return prisma.$transaction(async (tx) => {
     const { proximoNumeroContrato } = await tx.empresa.update({ where: { id: ctx.empresaId }, data: { proximoNumeroContrato: { increment: 1 } }, select: { proximoNumeroContrato: true } });
     return tx.contrato.create({
-      data: { ...dados, imovelId, empresaId: ctx.empresaId, numero: proximoNumeroContrato - 1, proximaVisita: primeiraVisita ?? d.inicio, criadoPorId: ctx.usuarioId },
+      data: { ...dados, imovelId, empresaId: ctx.empresaId, numero: proximoNumeroContrato - 1, proximaVisita: primeiraVisita ?? d.inicio, diaVisita: partesBrt(primeiraVisita ?? d.inicio).dia, criadoPorId: ctx.usuarioId },
     });
   });
 }
@@ -61,7 +72,7 @@ export async function gerarOsDevidas(ctx: Pick<Contexto, "empresaId"> & { usuari
   const db = dbDaEmpresa(ctx.empresaId);
   const pz = await db.prazo.findFirst({ where: { chave: "contrato.os.antecedencia" } });
   const limite = somarPrazo(agora, pz ?? { valor: 7, unidade: "DIAS" });
-  const devidos = await db.contrato.findMany({ where: { status: "ATIVO", proximaVisita: { lte: limite } }, take: 200 });
+  const devidos = await db.contrato.findMany({ where: { status: "ATIVO", proximaVisita: { lte: limite } }, orderBy: { proximaVisita: "asc" }, take: 200 });
   let criadas = 0;
   for (const c of devidos) {
     let visita = c.proximaVisita;
@@ -70,7 +81,7 @@ export async function gerarOsDevidas(ctx: Pick<Contexto, "empresaId"> & { usuari
         await db.contrato.updateMany({ where: { id: c.id, status: "ATIVO" }, data: { status: "ENCERRADO", encerradoEm: c.fim, motivo: "Fim da vigência" } });
         break;
       }
-      const seguinte = somarPrazo(visita, { valor: c.intervaloMeses, unidade: "MESES" });
+      const seguinte = proximaVisitaApos(visita, c.intervaloMeses, c.diaVisita);
       const criou = await prisma.$transaction(async (tx) => {
         const r = await tx.contrato.updateMany({ where: { id: c.id, empresaId: ctx.empresaId, status: "ATIVO", proximaVisita: visita }, data: { proximaVisita: seguinte } });
         if (r.count === 0) return null; // outro pedido já tratou esta visita
@@ -96,12 +107,23 @@ export async function mudarStatusContrato(ctx: Contexto, id: string, e: z.input<
   exigirPerfil(ctx, ...GEREM);
   const d = validar(mudanca, e);
   if (d.status !== "ATIVO" && !d.motivo) throw new ErroDominio("INVALIDO", "Informe o motivo.", { motivo: "Informe o motivo." });
-  const de = d.status === "ATIVO" ? ["SUSPENSO" as const] : d.status === "SUSPENSO" ? ["ATIVO" as const] : ["ATIVO" as const, "SUSPENSO" as const];
-  const r = await dbDaEmpresa(ctx.empresaId).contrato.updateMany({
-    where: { id, status: { in: de } },
-    data: { status: d.status, motivo: d.motivo ?? null, encerradoEm: d.status === "ENCERRADO" ? agora : null },
+  const db = dbDaEmpresa(ctx.empresaId);
+  const c = await db.contrato.findFirst({ where: { id } });
+  if (!c) throw naoEncontrado("Contrato");
+  const permitido = d.status === "ATIVO" ? c.status === "SUSPENSO" : d.status === "SUSPENSO" ? c.status === "ATIVO" : c.status !== "ENCERRADO";
+  if (!permitido) throw new ErroDominio("INVALIDO", "Contrato não está num estado que permita isso.");
+  // Suspensão guarda o intervalo: meses suspensos não somam receita, os anteriores continuam valendo.
+  const pausas = [...(c.pausas as { de: string; ate: string }[])];
+  if (c.status === "SUSPENSO" && c.suspensoEm) pausas.push({ de: c.suspensoEm.toISOString(), ate: agora.toISOString() });
+  const r = await db.contrato.updateMany({
+    where: { id, status: c.status },
+    data: {
+      status: d.status, motivo: d.motivo ?? null, pausas,
+      suspensoEm: d.status === "SUSPENSO" ? agora : null,
+      encerradoEm: d.status === "ENCERRADO" ? agora : null,
+    },
   });
-  if (r.count === 0) throw new ErroDominio("INVALIDO", "Contrato não está num estado que permita isso.");
+  if (r.count === 0) throw new ErroDominio("CONFLITO", "Contrato mudou agora há pouco. Confira e tente de novo.");
 }
 
 export async function listarContratos(ctx: Contexto, f: { status?: "ATIVO" | "SUSPENSO" | "ENCERRADO" } = {}) {
@@ -143,16 +165,19 @@ export function mesesNoPeriodo(de: Date, ate: Date): { ini: Date; fim: Date }[] 
 
 /**
  * Receita gerencial dos contratos: valor mensal por mês de vigência dentro do período.
- * Conta cada mês que começa dentro do período e em que o contrato esteve vigente. Suspenso não conta.
+ * Conta cada mês que começa dentro do período e em que o contrato estava vigente e não suspenso.
  */
 export async function receitaContratos(empresaId: string, de: Date, ate: Date) {
   const db = dbDaEmpresa(empresaId);
-  const contratos = await db.contrato.findMany({ where: { inicio: { lt: ate }, status: { not: "SUSPENSO" }, OR: [{ encerradoEm: null }, { encerradoEm: { gt: de } }] } });
+  const contratos = await db.contrato.findMany({ where: { inicio: { lt: ate }, OR: [{ encerradoEm: null }, { encerradoEm: { gt: de } }] } });
   const meses = mesesNoPeriodo(de, ate);
   return contratos.flatMap((c) => {
     const termino = c.encerradoEm ?? c.fim;
+    const pausas = (c.pausas as { de: string; ate: string }[]).map((p) => ({ de: new Date(p.de), ate: new Date(p.ate) }));
+    if (c.suspensoEm) pausas.push({ de: c.suspensoEm, ate: new Date(8.64e15) });
     return meses
       .filter((m) => m.ini >= de && c.inicio < m.fim && (!termino || termino > m.ini))
+      .filter((m) => !pausas.some((p) => p.de <= m.ini && p.ate > m.ini))
       .map((m) => ({ contrato: c, mes: m.ini }));
   });
 }
