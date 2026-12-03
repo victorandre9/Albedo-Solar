@@ -38,6 +38,7 @@ export function BarraMeta({ progresso, rotulo, fina = false }: { progresso: Prog
 
 /** Anel de progresso (decorativo; o número ao lado é o texto). */
 export function Anel({ pct, traco, tamanho = 64 }: { pct: number; traco: string; tamanho?: number }) {
+  const grande = tamanho >= 100;
   const r = 26;
   const c = 2 * Math.PI * r;
   const v = Math.max(0, Math.min(1, pct));
@@ -47,7 +48,7 @@ export function Anel({ pct, traco, tamanho = 64 }: { pct: number; traco: string;
         <circle cx="32" cy="32" r={r} fill="none" strokeWidth="7" className="stroke-fundo" />
         <circle cx="32" cy="32" r={r} fill="none" strokeWidth="7" strokeLinecap="round" className={traco} strokeDasharray={`${c * v} ${c}`} />
       </svg>
-      <span className="numeros absolute inset-0 grid place-items-center text-[13px] font-bold">{Math.round(pct * 100)}%</span>
+      <span className={`numeros absolute inset-0 grid place-items-center font-bold ${grande ? "font-titulo text-2xl font-extrabold" : pct >= 1 ? "text-[11.5px]" : "text-[13px]"}`}>{Math.round(pct * 100)}%</span>
     </div>
   );
 }
@@ -62,13 +63,16 @@ function Mini({ rotulo, valor }: { rotulo: string; valor: string }) {
 }
 
 /** Cartão de uma meta: quanto fez, anel, barra com o esperado, projeção e ritmo necessário. */
-export function CartaoMetaVisual({ titulo, progresso, dinheiro }: { titulo: string; progresso: Progresso; dinheiro: boolean }) {
+const CAIXA = { padrao: "relevo border border-borda bg-superficie", vidro: "vidro vidro-claro" } as const;
+export type Acabamento = keyof typeof CAIXA;
+
+export function CartaoMetaVisual({ titulo, progresso, dinheiro, acabamento = "padrao" }: { titulo: string; progresso: Progresso; dinheiro: boolean; acabamento?: Acabamento }) {
   const s = SITUACAO[progresso.situacao];
   const fmt = (n: number) => formatarValor(n, dinheiro);
   const temMeta = progresso.meta > 0;
   const ritmo = progresso.porDia != null ? `${porDiaTexto(progresso.porDia, dinheiro)}${dinheiro || progresso.porDia >= 1 ? "/dia" : ""}` : "—";
   return (
-    <article className="relevo flex min-w-0 flex-col gap-3.5 rounded-2xl border border-borda bg-superficie p-4">
+    <article className={`${CAIXA[acabamento]} flex min-w-0 flex-col gap-3.5 rounded-3xl p-4`}>
       <header className="flex items-center justify-between gap-2">
         <h3 className="text-[12px] font-bold tracking-wide text-texto-suave uppercase">{titulo}</h3>
         <Selo tom={s.tom}>{s.rotulo}</Selo>
@@ -104,15 +108,63 @@ export function GradeMetas({ children }: { children: ReactNode }) {
 }
 
 /** Indicador sem meta (taxa, tempo), no mesmo visual. Com pct, mostra o anel. */
-export function CartaoNumero({ titulo, valor, detalhe, pct }: { titulo: string; valor: string; detalhe: string; pct?: number | null }) {
+export function CartaoNumero({ titulo, valor, detalhe, pct, acabamento = "padrao" }: { titulo: string; valor: string; detalhe: string; pct?: number | null; acabamento?: Acabamento }) {
   return (
-    <article className="relevo flex min-w-0 items-center justify-between gap-3 rounded-2xl border border-borda bg-superficie p-4">
+    <article className={`${CAIXA[acabamento]} flex min-w-0 items-center justify-between gap-3 rounded-3xl p-4`}>
       <div className="flex min-w-0 flex-col gap-1">
         <h3 className="text-[12px] font-bold tracking-wide text-texto-suave uppercase">{titulo}</h3>
         <p className="numeros font-titulo text-[26px] leading-tight font-extrabold tracking-tight">{valor}</p>
         <p className="text-xs text-texto-suave">{detalhe}</p>
       </div>
-      {pct != null && <Anel pct={pct} traco="stroke-secundaria" tamanho={56} />}
+      {pct != null && <Anel pct={pct} traco="stroke-secundaria" tamanho={64} />}
+    </article>
+  );
+}
+
+/** Meta principal em destaque (faturamento): número grande, anel, barra e quatro apoios. */
+export function DestaqueMeta({ titulo, progresso, dinheiro, legenda }: { titulo: string; progresso: Progresso; dinheiro: boolean; legenda?: string }) {
+  const s = SITUACAO[progresso.situacao];
+  const fmt = (n: number) => formatarValor(n, dinheiro);
+  const temMeta = progresso.meta > 0;
+  const ritmo = progresso.porDia != null ? `${porDiaTexto(progresso.porDia, dinheiro)}${dinheiro || progresso.porDia >= 1 ? " por dia útil" : ""}` : "—";
+  const apoios: [string, string][] = [
+    ["Esperado até hoje", fmt(progresso.esperado)],
+    ["Projeção do mês", fmt(progresso.projecao)],
+    ["Faltam", progresso.faltam > 0 ? fmt(progresso.faltam) : "Meta batida"],
+    ["Ritmo necessário", ritmo],
+  ];
+  return (
+    <article className="relevo overflow-hidden rounded-3xl border border-borda bg-superficie">
+      <div aria-hidden="true" className="fundo-marca h-1" />
+      <div className="flex flex-col gap-6 p-6 lg:flex-row lg:items-center">
+        <div className="flex min-w-0 flex-1 flex-col gap-4">
+          <header className="flex flex-wrap items-center gap-3">
+            <h3 className="text-[12px] font-bold tracking-[0.08em] text-texto-suave uppercase">{titulo}</h3>
+            <Selo tom={s.tom}>{s.rotulo}</Selo>
+          </header>
+          <div>
+            <p className="numeros font-titulo text-[44px] leading-none font-extrabold tracking-tight">{fmt(progresso.realizado)}</p>
+            <p className="numeros mt-2 text-sm text-texto-suave">{temMeta ? <>de <b className="text-texto">{fmt(progresso.meta)}</b> {legenda ?? "de meta no mês"}</> : "Meta ainda não definida"}</p>
+          </div>
+          {temMeta && (
+            <div className="flex flex-col gap-2">
+              <div className="[&>div]:h-3"><BarraMeta progresso={progresso} rotulo={titulo} /></div>
+              <p className="flex items-center gap-1.5 text-xs text-texto-suave"><span aria-hidden="true" className="size-2.5 rounded-full border-2 border-superficie bg-texto ring-1 ring-borda" /> Marcador: onde deveria estar hoje</p>
+            </div>
+          )}
+        </div>
+        {temMeta && <div className="self-center"><Anel pct={progresso.pct ?? 0} traco={s.traco} tamanho={140} /></div>}
+      </div>
+      {temMeta && (
+        <dl className="grid grid-cols-2 divide-borda border-t border-borda bg-fundo/60 lg:grid-cols-4 lg:divide-x">
+          {apoios.map(([r, v]) => (
+            <div key={r} className="px-6 py-4">
+              <dt className="text-[11px] font-bold tracking-[0.08em] text-texto-suave uppercase">{r}</dt>
+              <dd className="numeros mt-1 text-lg font-extrabold tracking-tight">{v}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
     </article>
   );
 }

@@ -30,17 +30,17 @@ export default async function MinhaComissao() {
   return (
     <>
       <CabecalhoCelular linha={`${d.dias.decorridos} de ${d.dias.total} dias úteis`} titulo="Metas e comissão" />
-      <main className="flex flex-col gap-2.5 px-3.5 py-3">
+      <main className="flex flex-col gap-3 px-3.5 py-3">
         <h2 className="px-1 text-[12px] font-bold tracking-wide text-texto-suave uppercase">Minhas metas do mês</h2>
-        {d.cartoes.map((c) => <CartaoMetaVisual key={c.indicador} titulo={c.titulo} progresso={c.progresso} dinheiro={c.dinheiro} />)}
-        <CartaoNumero titulo="Taxa de fechamento" valor={d.taxaFechamento == null ? "—" : `${Math.round(d.taxaFechamento * 100)}%`} detalhe="Propostas enviadas no mês que viraram venda" pct={d.taxaFechamento} />
+        {d.cartoes.map((c) => <CartaoMetaVisual key={c.indicador} titulo={c.titulo} progresso={c.progresso} dinheiro={c.dinheiro} acabamento="vidro" />)}
+        <CartaoNumero titulo="Taxa de fechamento" valor={d.taxaFechamento == null ? "—" : `${Math.round(d.taxaFechamento * 100)}%`} detalhe="Propostas enviadas no mês que viraram venda" pct={d.taxaFechamento} acabamento="vidro" />
         <h2 className="px-1 pt-3 text-[12px] font-bold tracking-wide text-texto-suave uppercase">Comissão</h2>
-        <section className="relevo fundo-primaria-suave overflow-hidden rounded-2xl border border-borda text-primaria-texto">
+        <section className="vidro vidro-verde rounded-3xl text-primaria-texto">
           <div className="px-4 pt-4 pb-3">
             <p className="text-[12px] font-bold tracking-wide uppercase opacity-80">Liberada para receber</p>
             <p className="numeros font-titulo text-[32px] leading-tight font-extrabold tracking-tight">{formatarCentavos(ex.resumo.aReceberCentavos)}</p>
           </div>
-          <dl className="grid grid-cols-2 divide-x divide-primaria-texto/15 border-t border-primaria-texto/15 bg-superficie/40 text-texto">
+          <dl className="grid grid-cols-2 divide-x divide-primaria-texto/15 border-t border-primaria-texto/15 bg-superficie/45 text-texto">
             <div className="px-4 py-2.5"><dt className="text-[10.5px] font-semibold tracking-wide text-texto-suave uppercase">Prevista</dt><dd className="numeros text-[15px] font-bold">{formatarCentavos(ex.resumo.previstoCentavos)}</dd></div>
             <div className="px-4 py-2.5"><dt className="text-[10.5px] font-semibold tracking-wide text-texto-suave uppercase">Já paga</dt><dd className="numeros text-[15px] font-bold">{formatarCentavos(ex.resumo.pagoCentavos)}</dd></div>
           </dl>
@@ -48,7 +48,7 @@ export default async function MinhaComissao() {
         <h2 className="px-1 pt-3 text-[12px] font-bold tracking-wide text-texto-suave uppercase">Por venda</h2>
         <ul className="flex flex-col gap-2.5">
           {vendas.map((v) => (
-            <li key={v.numero} className="relevo rounded-2xl border border-borda bg-superficie p-4">
+            <li key={v.numero} className="vidro vidro-claro rounded-3xl p-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="truncate text-[15px] font-bold">{v.cliente}</p>
@@ -58,7 +58,7 @@ export default async function MinhaComissao() {
               </div>
               <ol className="mt-3 grid grid-cols-3 gap-1.5">
                 {v.parcelas.map((p) => (
-                  <li key={p.id} className="flex min-w-0 flex-col gap-1 rounded-xl bg-fundo px-2.5 py-2">
+                  <li key={p.id} className="flex min-w-0 flex-col gap-1 rounded-2xl bg-superficie/70 px-2.5 py-2 ring-1 ring-borda/60">
                     <span className="text-[10.5px] font-semibold tracking-wide text-texto-suave uppercase">{MARCO[p.marco]}</span>
                     <span className="numeros text-[13px] font-bold">{formatarCentavos(p.valorCentavos)}</span>
                     <Selo tom={STATUS[p.status][1]}>{STATUS[p.status][0]}</Selo>

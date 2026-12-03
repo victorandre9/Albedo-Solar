@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { Cartao, Selo } from "@/components/ui/primitivos";
+import { Selo } from "@/components/ui/primitivos";
 import type { DesempenhoVendedor, TotalIndicador } from "@/servicos/desempenho";
 import type { DiasUteis } from "@/lib/metas-calculo";
-import { BarraMeta, CartaoMetaVisual, CartaoNumero, GradeMetas, SITUACAO, formatarValor } from "./Metas";
+import { BarraMeta, CartaoMetaVisual, CartaoNumero, DestaqueMeta, SITUACAO, formatarValor } from "./Metas";
 
 const pct = (x: number | null) => (x == null ? "—" : `${Math.round(x * 100)}%`);
 const minutos = (m: number | null) => (m == null ? "—" : m < 60 ? `${Math.round(m)} min` : `${(m / 60).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} h`);
@@ -27,21 +27,23 @@ const iniciais = (nome: string) => nome.replace(/\(.*?\)/g, "").trim().split(/\s
 
 /** Dashboard do vendedor (externo ou interno). */
 export function PainelVendedor({ d, dias }: { d: DesempenhoVendedor; dias: DiasUteis }) {
+  const [principal, ...outros] = [...d.cartoes].sort((x, y) => (x.dinheiro === y.dinheiro ? 0 : x.dinheiro ? -1 : 1));
   return (
-    <section aria-label={`Metas de ${d.nome}`} className="flex flex-col gap-3">
+    <section aria-label={`Metas de ${d.nome}`} className="flex flex-col gap-4">
       <RitmoDoMes dias={dias} />
-      <GradeMetas>
-        {d.cartoes.map((c) => <CartaoMetaVisual key={c.indicador} titulo={c.titulo} progresso={c.progresso} dinheiro={c.dinheiro} />)}
-      </GradeMetas>
-      <GradeMetas>
+      {principal && <DestaqueMeta titulo={principal.titulo} progresso={principal.progresso} dinheiro={principal.dinheiro} />}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        {outros.map((c) => <CartaoMetaVisual key={c.indicador} titulo={c.titulo} progresso={c.progresso} dinheiro={c.dinheiro} />)}
+      </div>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <CartaoNumero titulo="Taxa de fechamento" valor={pct(d.taxaFechamento)} detalhe="Propostas enviadas no mês que viraram venda" pct={d.taxaFechamento} />
         {d.tipo === "INTERNO" && (
           <>
             <CartaoNumero titulo="Comparecimento" valor={pct(d.comparecimento)} detalhe="Visitas agendadas por você que aconteceram" pct={d.comparecimento} />
-            <CartaoNumero titulo="Tempo de resposta ao lead" valor={minutos(d.respostaLeadMin)} detalhe={d.respostaNoPrazo == null ? "Sem leads respondidos no mês" : `${pct(d.respostaNoPrazo)} dentro do prazo`} />
+            <CartaoNumero titulo="Tempo de resposta ao lead" valor={minutos(d.respostaLeadMin)} detalhe={d.respostaNoPrazo == null ? "Sem leads respondidos no mês" : `${pct(d.respostaNoPrazo)} dentro do prazo`} pct={d.respostaNoPrazo} />
           </>
         )}
-      </GradeMetas>
+      </div>
     </section>
   );
 }
@@ -55,128 +57,176 @@ type Painel = {
   perdas: { leads: { motivo: string; quantidade: number }[]; orcamentos: { motivo: string; quantidade: number }[] };
 };
 
+function Titulo({ id, children, detalhe }: { id: string; children: React.ReactNode; detalhe?: string }) {
+  return (
+    <div className="flex flex-wrap items-baseline justify-between gap-2">
+      <h2 id={id} className="font-titulo text-xl font-extrabold tracking-tight">{children}</h2>
+      {detalhe && <p className="text-sm text-texto-suave">{detalhe}</p>}
+    </div>
+  );
+}
+
+/** Célula da tabela da equipe: realizado/meta e % com a cor da situação. */
+function Celula({ c, nome }: { c: DesempenhoVendedor["cartoes"][number] | undefined; nome: string }) {
+  if (!c) return <td className="px-3 py-3.5 text-texto-suave">—</td>;
+  const s = SITUACAO[c.progresso.situacao];
+  return (
+    <td className="min-w-36 px-3 py-3.5">
+      <div className="flex items-center gap-2">
+        <span className="numeros font-bold">{formatarValor(c.progresso.realizado, c.dinheiro)}</span>
+        {c.progresso.meta > 0 && <span className="numeros text-xs text-texto-suave">/ {formatarValor(c.progresso.meta, c.dinheiro)}</span>}
+      </div>
+      {c.progresso.meta > 0 ? (
+        <div className="mt-1.5 flex items-center gap-2">
+          <div className="min-w-0 flex-1"><BarraMeta progresso={c.progresso} rotulo={`${c.titulo} de ${nome}`} fina /></div>
+          <span className="numeros shrink-0 text-xs font-bold whitespace-nowrap" title={s.rotulo}><span aria-hidden="true" className={`mr-1 inline-block size-1.5 rounded-full align-middle ${s.barra}`} />{Math.round((c.progresso.pct ?? 0) * 100)}%<span className="sr-only"> · {s.rotulo}</span></span>
+        </div>
+      ) : <span className="text-xs text-texto-suave">sem meta</span>}
+    </td>
+  );
+}
+
 /** Dashboard do gestor comercial e da diretoria. */
 export function PainelGestorComercial({ p }: { p: Painel }) {
-  const maiorFunil = Math.max(1, ...p.funil.map((e) => e.quantidade));
   const externos = p.vendedores.filter((v) => v.tipo === "EXTERNO");
   const visitas = (v: DesempenhoVendedor) => v.cartoes.find((c) => c.indicador === "VISITAS")!.progresso;
   const maiorVisitas = Math.max(1, ...externos.map((v) => Math.max(visitas(v).meta, visitas(v).realizado)));
-  const colunas = ["FATURAMENTO", "VISITAS", "PROPOSTAS", "CONTRATOS", "AGENDAMENTOS"] as const;
+  const fat = (v: DesempenhoVendedor) => v.cartoes.find((c) => c.indicador === "FATURAMENTO")?.progresso.pct ?? 0;
+  const equipe = [...p.vendedores].sort((a, b) => fat(b) - fat(a));
+  const colunas = ["VISITAS", "PROPOSTAS", "CONTRATOS", "AGENDAMENTOS"] as const;
+  const [faturamento, ...outros] = p.empresa.filter((e) => e.indicador !== "AGENDAMENTOS");
+  const topo = Math.max(1, p.funil[0]?.quantidade ?? 1);
+  const maiorPerda = Math.max(1, ...p.perdas.leads.map((x) => x.quantidade), ...p.perdas.orcamentos.map((x) => x.quantidade));
   return (
     <>
-      <section aria-labelledby="meta-empresa" className="flex flex-col gap-3">
-        <h2 id="meta-empresa" className="text-lg font-bold">Meta da empresa</h2>
+      <section aria-labelledby="meta-empresa" className="flex flex-col gap-4">
+        <Titulo id="meta-empresa" detalhe="Soma das metas de todos os vendedores">Meta da empresa</Titulo>
         <RitmoDoMes dias={p.dias} />
-        <GradeMetas>
-          {p.empresa.filter((e) => e.indicador !== "AGENDAMENTOS").map((e) => <CartaoMetaVisual key={e.indicador} titulo={e.titulo} progresso={e.progresso} dinheiro={e.dinheiro} />)}
-        </GradeMetas>
+        <DestaqueMeta titulo={faturamento.titulo} progresso={faturamento.progresso} dinheiro legenda="de meta da empresa no mês" />
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          {outros.map((e) => <CartaoMetaVisual key={e.indicador} titulo={e.titulo} progresso={e.progresso} dinheiro={e.dinheiro} />)}
+        </div>
       </section>
 
-      <Cartao titulo="Metas por vendedor" idTitulo="por-vendedor">
+      <section aria-labelledby="por-vendedor" className="relevo overflow-hidden rounded-3xl border border-borda bg-superficie">
+        <div className="px-6 pt-5 pb-3"><Titulo id="por-vendedor" detalhe="Ordenado pelo faturamento em relação à meta">Equipe</Titulo></div>
         <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Metas por vendedor">
-          <table className="w-full min-w-[860px] text-sm">
+          <table className="w-full min-w-[980px] text-sm">
             <thead>
-              <tr className="text-left text-[11px] tracking-wide text-texto-suave uppercase">
-                <th className="py-2 font-medium">Vendedor</th>
-                <th className="font-medium">Faturamento</th>
-                <th className="font-medium">Visitas</th>
-                <th className="font-medium">Propostas</th>
-                <th className="font-medium">Contratos</th>
-                <th className="font-medium">Agendamentos</th>
-                <th className="font-medium">Fechamento</th>
+              <tr className="border-y border-borda bg-fundo/70 text-left text-[11px] tracking-[0.08em] text-texto-suave uppercase">
+                <th className="py-2.5 pr-3 pl-6 font-bold">Vendedor</th>
+                <th className="px-3 font-bold">Faturamento</th>
+                <th className="px-3 font-bold">Visitas</th>
+                <th className="px-3 font-bold">Propostas</th>
+                <th className="px-3 font-bold">Contratos</th>
+                <th className="px-3 font-bold">Agendamentos</th>
+                <th className="pr-6 pl-3 text-right font-bold">Fechamento</th>
               </tr>
             </thead>
-            <tbody className="numeros">
-              {p.vendedores.map((v) => (
-                <tr key={v.id} className="border-t border-borda align-top">
-                  <th scope="row" className="py-3 pr-3 text-left font-semibold">
-                    <span className="flex items-center gap-2.5">
-                      <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-primaria-suave text-xs font-bold text-primaria-texto">{iniciais(v.nome)}</span>
-                      <span>
-                        <Link className="hover:underline" href={`/comercial/desempenho?mes=${p.mes}&v=${v.id}`}>{v.nome}</Link>
-                        <span className="block text-xs font-normal text-texto-suave">{v.tipo === "EXTERNO" ? "Externo" : "Interno"}</span>
+            <tbody>
+              {equipe.map((v, n) => {
+                const f = v.cartoes.find((c) => c.indicador === "FATURAMENTO");
+                const sf = f ? SITUACAO[f.progresso.situacao] : null;
+                return (
+                  <tr key={v.id} className="border-b border-borda last:border-b-0 hover:bg-fundo/60">
+                    <th scope="row" className="py-3.5 pr-3 pl-6 text-left font-semibold whitespace-nowrap">
+                      <span className="flex items-center gap-3">
+                        <span className="numeros w-4 text-xs font-bold text-texto-suave">{n + 1}</span>
+                        <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-primaria-suave text-xs font-extrabold text-primaria-texto">{iniciais(v.nome)}</span>
+                        <span>
+                          <Link className="hover:underline" href={`/comercial/desempenho?mes=${p.mes}&v=${v.id}`}>{v.nome}</Link>
+                          <span className="block text-xs font-normal text-texto-suave">{v.tipo === "EXTERNO" ? "Vendedor externo" : "Vendedor interno"}</span>
+                        </span>
                       </span>
-                    </span>
-                  </th>
-                  {colunas.map((i) => {
-                    const c = v.cartoes.find((x) => x.indicador === i);
-                    if (!c) return <td key={i} className="py-3 pr-3 text-texto-suave">—</td>;
-                    const s = SITUACAO[c.progresso.situacao];
-                    return (
-                      <td key={i} className="min-w-32 py-3 pr-3">
-                        <span className="font-semibold">{formatarValor(c.progresso.realizado, c.dinheiro)}</span>
-                        <span className="text-xs text-texto-suave">{c.progresso.meta ? ` / ${formatarValor(c.progresso.meta, c.dinheiro)}` : " · sem meta"}</span>
-                        <div className="mt-1.5"><BarraMeta progresso={c.progresso} rotulo={`${c.titulo} de ${v.nome}`} fina /></div>
-                        {c.progresso.meta > 0 && <span className="mt-1 flex items-center gap-1.5 text-xs text-texto-suave"><span aria-hidden="true" className={`size-1.5 rounded-full ${s.barra}`} />{s.rotulo}</span>}
-                      </td>
-                    );
-                  })}
-                  <td className="py-3">{pct(v.taxaFechamento)}</td>
-                </tr>
-              ))}
+                    </th>
+                    <td className="min-w-56 px-3 py-3.5">
+                      {f && sf ? (
+                        <>
+                          <div className="flex items-baseline justify-between gap-2">
+                            <span className="numeros font-extrabold">{formatarValor(f.progresso.realizado, true)}</span>
+                            <Selo tom={sf.tom}>{Math.round((f.progresso.pct ?? 0) * 100)}%</Selo>
+                          </div>
+                          <div className="mt-1.5"><BarraMeta progresso={f.progresso} rotulo={`Faturamento de ${v.nome}`} fina /></div>
+                          <span className="numeros mt-1 block text-xs text-texto-suave">meta {f.progresso.meta ? formatarValor(f.progresso.meta, true) : "não definida"} · {sf.rotulo.toLowerCase()}</span>
+                        </>
+                      ) : "—"}
+                    </td>
+                    {colunas.map((i) => <Celula key={i} c={v.cartoes.find((x) => x.indicador === i)} nome={v.nome} />)}
+                    <td className="numeros py-3.5 pr-6 pl-3 text-right text-base font-extrabold">{pct(v.taxaFechamento)}</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
-      </Cartao>
+      </section>
 
       <div className="grid gap-4 xl:grid-cols-2">
-        <Cartao titulo="Visitas: meta × realizadas" idTitulo="visitas-meta">
+        <section aria-labelledby="visitas-meta" className="relevo flex flex-col gap-4 rounded-3xl border border-borda bg-superficie p-6">
+          <Titulo id="visitas-meta" detalhe="Vendedores externos">Visitas: meta × realizadas</Titulo>
           {externos.length === 0 ? <p className="text-texto-suave">Sem vendedores externos.</p> : (
-            <ul className="flex flex-col gap-3">
-              {externos.map((v) => {
-                const x = visitas(v);
-                return (
-                  <li key={v.id}>
-                    <div className="flex items-baseline justify-between gap-2 text-sm">
-                      <span className="font-semibold">{v.nome}</span>
-                      <span className="numeros text-texto-suave">{x.realizado} de {x.meta || "—"}</span>
-                    </div>
-                    <div className="mt-1 flex flex-col gap-1" role="img" aria-label={`${v.nome}: ${x.realizado} visitas realizadas, meta ${x.meta || "não definida"}`}>
-                      <div className="h-3 rounded-full bg-primaria" style={{ width: `${(x.realizado / maiorVisitas) * 100}%`, minWidth: x.realizado ? "0.5rem" : 0 }} />
-                      <div className="h-3 rounded-full border border-dashed border-borda-forte" style={{ width: `${(x.meta / maiorVisitas) * 100}%` }} />
-                    </div>
-                  </li>
-                );
-              })}
-              <li className="flex gap-4 text-xs text-texto-suave">
-                <span className="flex items-center gap-1.5"><span aria-hidden="true" className="inline-block h-2.5 w-5 rounded-full bg-primaria" /> Realizadas</span>
-                <span className="flex items-center gap-1.5"><span aria-hidden="true" className="inline-block h-2.5 w-5 rounded-full border border-dashed border-borda-forte" /> Meta</span>
-              </li>
-            </ul>
+            <>
+              <ul className="flex h-56 items-end justify-around gap-3 border-b border-borda px-2">
+                {externos.map((v) => {
+                  const x = visitas(v);
+                  const s = SITUACAO[x.situacao];
+                  return (
+                    <li key={v.id} className="flex h-full w-full max-w-20 flex-col items-center justify-end gap-1.5" role="img" aria-label={`${v.nome}: ${x.realizado} visitas realizadas, meta ${x.meta || "não definida"}`}>
+                      <span className="numeros text-sm font-extrabold">{x.realizado}<span className="text-xs font-semibold text-texto-suave">/{x.meta || "—"}</span></span>
+                      <div className="relative w-full rounded-t-xl border-2 border-dashed border-borda-forte" style={{ height: `${(Math.max(x.meta, x.realizado) / maiorVisitas) * 80}%` }}>
+                        <div className={`absolute inset-x-0 bottom-0 rounded-t-lg ${s.barra}`} style={{ height: `${Math.max(x.meta, x.realizado) ? (x.realizado / Math.max(x.meta, x.realizado)) * 100 : 0}%`, minHeight: x.realizado ? 6 : 0 }} />
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+              <ul className="-mt-2 flex justify-around gap-3 px-2" aria-hidden="true">
+                {externos.map((v) => <li key={v.id} className="w-full max-w-20 truncate text-center text-xs font-semibold">{v.nome.replace(/\s*\(exemplo\)/, "")}</li>)}
+              </ul>
+              <p className="flex gap-4 text-xs text-texto-suave">
+                <span className="flex items-center gap-1.5"><span aria-hidden="true" className="inline-block size-3 rounded bg-secundaria" /> Realizadas (cor = situação)</span>
+                <span className="flex items-center gap-1.5"><span aria-hidden="true" className="inline-block size-3 rounded border-2 border-dashed border-borda-forte" /> Meta do mês</span>
+              </p>
+            </>
           )}
-        </Cartao>
+        </section>
 
-        <Cartao titulo="Funil do mês" idTitulo="funil-mes">
-          <ol className="flex flex-col gap-3">
+        <section aria-labelledby="funil-mes" className="relevo flex flex-col gap-4 rounded-3xl border border-borda bg-superficie p-6">
+          <Titulo id="funil-mes" detalhe="Do lead à venda">Funil do mês</Titulo>
+          <ol className="flex flex-col items-center gap-1">
             {p.funil.map((e) => (
-              <li key={e.nome}>
-                <div className="flex items-baseline justify-between gap-2 text-sm">
-                  <span className="font-semibold">{e.nome}</span>
-                  <span className="numeros text-texto-suave">{e.quantidade}{e.conversao != null ? ` · ${pct(e.conversao)} da etapa anterior` : ""}</span>
-                </div>
-                <div className="mt-1 h-4 rounded-lg bg-fundo">
-                  <div className="h-full rounded-lg bg-secundaria" style={{ width: `${(e.quantidade / maiorFunil) * 100}%`, minWidth: e.quantidade ? "0.5rem" : 0 }} />
+              <li key={e.nome} className="flex w-full flex-col items-center gap-1">
+                {e.conversao != null && <span className="numeros rounded-full bg-fundo px-2.5 py-0.5 text-[11px] font-bold text-texto-suave">↓ {pct(e.conversao)} avançam</span>}
+                <div className="fundo-primaria-suave flex min-h-12 items-center justify-between gap-3 rounded-xl border border-borda px-4 text-primaria-texto" style={{ width: `${Math.max(38, (e.quantidade / topo) * 100)}%` }}>
+                  <span className="truncate text-sm font-semibold">{e.nome}</span>
+                  <span className="numeros font-titulo text-lg font-extrabold">{e.quantidade}</span>
                 </div>
               </li>
             ))}
           </ol>
-        </Cartao>
+        </section>
       </div>
 
-      <Cartao titulo="Perdas por motivo" idTitulo="perdas">
-        <div className="grid gap-4 sm:grid-cols-2">
+      <section aria-labelledby="perdas" className="relevo flex flex-col gap-4 rounded-3xl border border-borda bg-superficie p-6">
+        <Titulo id="perdas" detalhe="O que mais faz o negócio escapar">Perdas por motivo</Titulo>
+        <div className="grid gap-6 md:grid-cols-2">
           {([["Leads perdidos", p.perdas.leads], ["Orçamentos recusados", p.perdas.orcamentos]] as const).map(([titulo, lista]) => (
             <div key={titulo}>
-              <h3 className="mb-2 text-sm font-semibold">{titulo}</h3>
+              <h3 className="mb-3 text-[12px] font-bold tracking-[0.08em] text-texto-suave uppercase">{titulo}</h3>
               {lista.length === 0 ? <p className="text-sm text-texto-suave">Nenhum no mês.</p> : (
-                <ul className="flex flex-col gap-1.5 text-sm">
-                  {lista.map((x) => <li key={x.motivo} className="flex justify-between gap-2"><span>{x.motivo}</span><Selo>{x.quantidade}</Selo></li>)}
+                <ul className="flex flex-col gap-2.5 text-sm">
+                  {lista.map((x) => (
+                    <li key={x.motivo}>
+                      <div className="flex justify-between gap-2"><span>{x.motivo}</span><span className="numeros font-bold">{x.quantidade}</span></div>
+                      <div className="mt-1 h-1.5 rounded-full bg-fundo"><div className="h-full rounded-full bg-perigo" style={{ width: `${(x.quantidade / maiorPerda) * 100}%` }} /></div>
+                    </li>
+                  ))}
                 </ul>
               )}
             </div>
           ))}
         </div>
-      </Cartao>
+      </section>
     </>
   );
 }

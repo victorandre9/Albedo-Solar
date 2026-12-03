@@ -22,7 +22,7 @@ export function ShellCelular({
   children: ReactNode;
 }) {
   return (
-    <div className="mx-auto flex min-h-dvh max-w-md flex-col bg-fundo text-[15px] sm:border-x sm:border-borda">
+    <div className="fundo-aurora mx-auto flex min-h-dvh max-w-md flex-col text-[15px] sm:border-x sm:border-borda">
       <RegistraSW />
       <IndicadorFila usuarioId={usuarioId} />
       <div className="flex-1">
@@ -40,7 +40,7 @@ export function ShellCelular({
 
 export function CabecalhoCelular({ linha, titulo, extra }: { linha: ReactNode; titulo: string; extra?: ReactNode }) {
   return (
-    <header className="border-b border-borda bg-superficie px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-3.5">
+    <header className="border-b border-white/50 bg-superficie/55 px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-3.5 backdrop-blur-xl backdrop-saturate-150">
       <div className="flex items-center justify-between gap-2 text-[13px] text-texto-suave">
         <span>{linha}</span>
         {extra}
