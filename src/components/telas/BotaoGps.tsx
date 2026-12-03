@@ -16,12 +16,14 @@ export function BotaoGps({
   children,
   permitirSemGps = false,
   className = "",
+  secundario = false,
 }: {
   acao: Acao;
   campos: Record<string, string>;
   children: ReactNode;
   permitirSemGps?: boolean;
   className?: string;
+  secundario?: boolean;
 }) {
   const [estado, enviar] = useActionState(acao, {});
   const [pendente, iniciar] = useTransition();
@@ -70,7 +72,7 @@ export function BotaoGps({
         onClick={clicar}
         disabled={pendente || buscando}
         aria-busy={pendente || buscando}
-        className="fundo-acao flex min-h-12 w-full items-center justify-center gap-2 rounded-xl text-base font-bold text-sobre-acao disabled:opacity-60"
+        className={`flex min-h-12 w-full items-center justify-center gap-2 rounded-xl text-base font-bold disabled:opacity-60 ${secundario ? "border border-borda-forte bg-superficie text-texto" : "fundo-acao text-sobre-acao"}`}
       >
         {buscando ? "Pegando localização…" : pendente ? "Registrando…" : children}
       </button>

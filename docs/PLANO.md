@@ -133,9 +133,9 @@ Next.js (App Router, Cache Components) + TypeScript + Tailwind v4 + Prisma + Pos
 | 1 | Modelo de dados, auth multiempresa, perfis, linhas de serviço | **Feita** |
 | 2 | Clientes e imóveis + catálogo de serviços e produtos | **Feita** |
 | 3 | Comercial completo + app do vendedor externo | **Feita** |
-| 4 | Atendimento 24h: chamado, fila com cronômetro, despacho, escala | — |
+| 4 | Atendimento 24h: chamado, fila com cronômetro, despacho, escala | **Feita** |
 | 5 | Ordens de serviço e app do técnico (fotos, materiais, assinatura, garantia); offline | **Feita** |
-| 6 | Operação de campo: frota, estoque no veículo, ferramentas, ponto, EPI, NR | — |
+| 6 | Operação de campo: frota, estoque no veículo, ferramentas, ponto, EPI, NR | **Feita** (ponto gerencial; escala exige treinamento só se a empresa marcar) |
 | 7 | Projetos e obras + concessionária e órgãos | — |
 | 8 | Laudos e ART com carteira de vencimentos | — |
 | 9 | Contratos, financeiro gerencial com exportação, 15 indicadores | — |

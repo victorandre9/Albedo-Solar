@@ -4,6 +4,7 @@ export const FUSO = "America/Sao_Paulo";
 export function limitesDia(dia: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) throw new Error("Dia no formato AAAA-MM-DD.");
   const ini = new Date(`${dia}T00:00:00-03:00`);
+  if (Number.isNaN(ini.getTime()) || hojeIso(ini) !== dia) throw new Error("Dia inválido.");
   return { ini, fim: new Date(ini.getTime() + 86_400_000) };
 }
 

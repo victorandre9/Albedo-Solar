@@ -65,7 +65,7 @@ export default async function Chamado({ params }: PageProps<"/atendimento/[id]">
                 {tecnicos.map((t) => (
                   <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-borda p-3">
                     <span className="min-w-0">
-                      <span className="block font-semibold">{t.nome} {t.deEscala && <Selo tom="primaria">De plantão</Selo>} {t.ocupado && <Selo tom="destaque">Em chamado #{t.chamadoAtual}</Selo>}</span>
+                      <span className="block font-semibold">{t.nome} {t.deEscala && <Selo tom="primaria">De plantão</Selo>} {t.ocupado && <Selo tom="destaque">Em chamado #{t.chamadoAtual}</Selo>} {t.semTreinamento.length > 0 && <Selo tom="perigo">Sem {t.semTreinamento.join(", ")}</Selo>}</span>
                       <span className="block text-xs text-texto-suave">{t.distanciaKm != null ? `${t.distanciaKm.toLocaleString("pt-BR")} km em linha reta` : "Sem posição recente"}{t.posicaoEm ? ` · posição às ${fmtHora.format(t.posicaoEm)}` : ""}</span>
                     </span>
                     <Formulario acao={acaoChamado}>

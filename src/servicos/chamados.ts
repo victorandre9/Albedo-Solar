@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { dbDaEmpresa, prisma } from "@/lib/db";
+import { exigirAptoParaCampo, faltandoParaCampo } from "./pessoas";
 import { classificarTriagem, distanciaKm, minutosChegada } from "@/lib/plantao";
 import { digitosTelefone } from "@/lib/telefone";
 import { enderecoTexto } from "@/lib/rota";
@@ -130,6 +131,7 @@ export async function plantonistas(ctx: Contexto, chamadoId: string | null, agor
     chamadoId ? db.chamado.findFirst({ where: { id: chamadoId } }) : null,
   ]);
   const ponto = chamado?.latitude != null && chamado.longitude != null ? { lat: chamado.latitude, lng: chamado.longitude } : null;
+  const aptos = await faltandoParaCampo(ctx.empresaId, tecnicos.map((t) => t.id), agora);
   return tecnicos
     .map((t) => {
       const pos = posicoes.find((p) => p.tecnicoId === t.id);
@@ -138,6 +140,7 @@ export async function plantonistas(ctx: Contexto, chamadoId: string | null, agor
         ...t,
         deEscala: escala.some((e) => e.tecnicoId === t.id),
         ocupado: Boolean(emChamado),
+        semTreinamento: aptos[t.id],
         chamadoAtual: emChamado?.numero ?? null,
         posicaoEm: pos?.em ?? null,
         distanciaKm: pos && ponto ? Math.round(distanciaKm(ponto, pos) * 10) / 10 : null,
@@ -158,6 +161,7 @@ export async function despachar(ctx: Contexto, id: string, tecnicoId: string, ag
   }
   const t = await db.usuario.findFirst({ where: { id: tecnicoId, ativo: true, perfis: { has: "TECNICO" } }, select: { id: true } });
   if (!t) throw new ErroDominio("INVALIDO", "Escolha um técnico ativo.");
+  await exigirAptoParaCampo(ctx.empresaId, tecnicoId, agora);
   await prisma.$transaction(async (tx) => {
     // Guarda: só despacha se ninguém mudou o chamado desde a leitura (evita OS duplicada).
     const r = await tx.chamado.updateMany({
@@ -269,6 +273,7 @@ export async function definirPlantao(ctx: Contexto, entrada: z.input<typeof plan
   const d = validar(plantao, entrada);
   const db = dbDaEmpresa(ctx.empresaId);
   if (!(await db.usuario.findFirst({ where: { id: d.tecnicoId, ativo: true, perfis: { has: "TECNICO" } }, select: { id: true } }))) throw new ErroDominio("INVALIDO", "Escolha um técnico ativo.");
+  await exigirAptoParaCampo(ctx.empresaId, d.tecnicoId, d.inicio);
   return db.escalaPlantao.create({ data: { ...d, empresaId: ctx.empresaId, criadoPorId: ctx.usuarioId } });
 }
 
@@ -280,6 +285,7 @@ export async function trocarPlantao(ctx: Contexto, escalaId: string, novoTecnico
   if (!e) throw naoEncontrado("Plantão");
   if (!(await db.usuario.findFirst({ where: { id: novoTecnicoId, ativo: true, perfis: { has: "TECNICO" } }, select: { id: true } }))) throw new ErroDominio("INVALIDO", "Escolha um técnico ativo.");
   if (novoTecnicoId === e.tecnicoId) throw new ErroDominio("INVALIDO", "Escolha outro técnico.");
+  await exigirAptoParaCampo(ctx.empresaId, novoTecnicoId, new Date(Math.max(e.inicio.getTime(), Date.now())));
   await db.escalaPlantao.update({ where: { id: escalaId }, data: { tecnicoId: novoTecnicoId, substituiuId: e.tecnicoId, motivoTroca: m } });
 }
 

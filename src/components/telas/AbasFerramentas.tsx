@@ -18,3 +18,9 @@ export function AbasFerramentas({ atual }: { atual: string }) {
 export function AbasPatrimonio({ atual }: { atual: string }) {
   return <Abas rotulo="Seções do patrimônio" atual={atual} abas={[{ href: "/patrimonio", rotulo: "Bens" }, { href: "/patrimonio/etiquetas", rotulo: "Etiquetas QR" }]} />;
 }
+
+export function AbasPessoas({ atual, dono }: { atual: string; dono: boolean }) {
+  const abas = [{ href: "/pessoas", rotulo: "Equipe" }, { href: "/pessoas/epi", rotulo: "Tipos de EPI" }];
+  if (dono) abas.push({ href: "/pessoas/regras", rotulo: "Jornada e exigências" });
+  return <Abas rotulo="Seções de pessoas" atual={atual} abas={abas} />;
+}

@@ -127,6 +127,21 @@ async function main() {
     await prisma.bem.create({ data: { empresaId: empresa.id, codigo: "EXBEM1", nome: "Notebook do escritório (exemplo)", categoria: "Informática", local: "Escritório", valorAquisicaoCentavos: 450000, eventos: { create: { empresaId: empresa.id, tipo: "CADASTRO", detalhe: "Cadastro de exemplo", usuarioId: (await prisma.usuario.findUniqueOrThrow({ where: { email: `dono@${DOMINIO}` } })).id } } } });
     console.log("Ferramentas e patrimônio de exemplo criados.");
   }
+
+  if ((await prisma.tipoEpi.count({ where: { empresaId: empresa.id } })) === 0) {
+    const donoId = (await prisma.usuario.findUniqueOrThrow({ where: { email: `dono@${DOMINIO}` } })).id;
+    const tecnicos = await prisma.usuario.findMany({ where: { empresaId: empresa.id, perfis: { has: "TECNICO" } } });
+    const luva = await prisma.tipoEpi.create({ data: { empresaId: empresa.id, nome: "Luva isolante classe 0 (exemplo)", ca: "00000", validadeCA: new Date(Date.now() + 400 * 86_400_000), trocaDias: 180 } });
+    await prisma.tipoEpi.create({ data: { empresaId: empresa.id, nome: "Capacete com jugular (exemplo)", ca: "00001", trocaDias: 730 } });
+    const anoPassado = new Date(Date.now() - 300 * 86_400_000);
+    for (const t of tecnicos) {
+      // Exemplo: NR-10 em dia para todos; luva perto da troca para mostrar o alerta.
+      await prisma.treinamento.create({ data: { empresaId: empresa.id, usuarioId: t.id, tipo: "NR10", realizadoEm: anoPassado, validoAte: new Date(anoPassado.getTime() + 730 * 86_400_000), entidade: "Entidade de exemplo", registradoPor: donoId } });
+      await prisma.entregaEpi.create({ data: { empresaId: empresa.id, tipoEpiId: luva.id, usuarioId: t.id, entregueEm: new Date(Date.now() - 170 * 86_400_000), trocarAte: new Date(Date.now() + 10 * 86_400_000), entreguePor: donoId } });
+    }
+    await prisma.empresa.update({ where: { id: empresa.id }, data: { treinamentosEscala: ["NR10"] } });
+    console.log("EPI e treinamentos de exemplo criados (escala exige NR-10).");
+  }
 }
 
 /** Catálogo e clientes de EXEMPLO (só se a empresa ainda não tiver nenhum). Preços fictícios. */

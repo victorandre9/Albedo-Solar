@@ -75,6 +75,12 @@ model Empresa {
   proximoNumeroOrcamento Int        @default(1)
   proximoNumeroChamado   Int        @default(1)
   proximoNumeroOS        Int        @default(1)
+  /// Jornada diária para calcular horas extras (minutos). Ponto é gerencial.
+  jornadaDiariaMin       Int        @default(480)
+  /// Adicional da hora extra em % (gerencial; o oficial é com o contador).
+  percHoraExtra          Int        @default(50)
+  /// Treinamentos exigidos para entrar na escala de plantão e receber despacho. Vazio = não bloqueia.
+  treinamentosEscala     String[]   @default([])
   criadaEm     DateTime     @default(now())
   atualizadaEm DateTime     @updatedAt
 
@@ -108,6 +114,8 @@ model Usuario {
   bairros      String[]
   /// Entra na distribuição automática de leads.
   recebeLeads  Boolean     @default(true)
+  /// Custo da hora (gerencial), para horas extras e margem.
+  custoHoraCentavos Int?
   ultimoAcesso DateTime?
   criadoEm     DateTime @default(now())
   atualizadoEm DateTime @updatedAt
@@ -1133,4 +1141,108 @@ model EventoBem {
   em        DateTime @default(now())
 
   @@index([bemId, em])
+}
+
+// ---------- Fase 6c: pessoas (ponto gerencial, EPI, treinamentos) ----------
+
+enum TipoMarcacao {
+  ENTRADA
+  SAIDA_INTERVALO
+  VOLTA_INTERVALO
+  SAIDA
+}
+
+/// Ponto GERENCIAL (não é o ponto oficial da Portaria 671 até validação com contador).
+/// Hora sempre do servidor. Correção nunca apaga: anula com motivo e cria outra.
+model MarcacaoPonto {
+  id         String       @id @default(cuid())
+  empresaId  String
+  usuarioId  String
+  tipo       TipoMarcacao
+  em         DateTime
+  latitude   Float?
+  longitude  Float?
+  precisaoM  Int?
+  /// APP = marcada pelo próprio; CORRECAO = incluída por correção aprovada.
+  origem     String       @default("APP")
+  correcaoId String?
+  anuladaEm  DateTime?
+  anuladaPor String?
+  motivoAnulacao String?
+  criadoEm   DateTime     @default(now())
+
+  @@index([empresaId, usuarioId, em])
+}
+
+enum StatusCorrecao {
+  PENDENTE
+  APROVADA
+  RECUSADA
+}
+
+model CorrecaoPonto {
+  id            String         @id @default(cuid())
+  empresaId     String
+  usuarioId     String
+  /// INCLUIR (marcação esquecida) ou ANULAR (marcação errada).
+  acao          String
+  tipo          TipoMarcacao?
+  em            DateTime?
+  marcacaoId    String?
+  justificativa String
+  status        StatusCorrecao @default(PENDENTE)
+  pedidoPor     String
+  decididoPor   String?
+  decididoEm    DateTime?
+  criadoEm      DateTime       @default(now())
+
+  @@index([empresaId, status])
+}
+
+model TipoEpi {
+  id        String   @id @default(cuid())
+  empresaId String
+  nome      String
+  ca        String?
+  validadeCA DateTime?
+  /// Troca a cada N dias de uso (vida útil). Nulo = só pela validade do CA ou desgaste.
+  trocaDias Int?
+  ativo     Boolean  @default(true)
+  entregas  EntregaEpi[]
+
+  @@unique([empresaId, nome])
+}
+
+model EntregaEpi {
+  id           String    @id @default(cuid())
+  empresaId    String
+  tipoEpiId    String
+  tipo         TipoEpi   @relation(fields: [tipoEpiId], references: [id], onDelete: Cascade)
+  usuarioId    String
+  quantidade   Int       @default(1)
+  entregueEm   DateTime
+  trocarAte    DateTime?
+  assinaturaId String?
+  entreguePor  String
+  devolvidoEm  DateTime?
+  motivoTroca  String?
+
+  @@index([empresaId, usuarioId])
+}
+
+model Treinamento {
+  id            String   @id @default(cuid())
+  empresaId     String
+  usuarioId     String
+  /// NR10, NR10_SEP, NR35 ou OUTRO.
+  tipo          String
+  descricao     String?
+  realizadoEm   DateTime
+  validoAte     DateTime
+  entidade      String?
+  certificadoId String?
+  registradoPor String
+  criadoEm      DateTime @default(now())
+
+  @@index([empresaId, usuarioId, tipo])
 }
