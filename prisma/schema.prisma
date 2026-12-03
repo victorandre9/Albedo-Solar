@@ -55,84 +55,88 @@ enum Fluxo {
 }
 
 model Empresa {
-  id           String       @id @default(cuid())
-  nome         String
-  slug         String       @unique
-  dominio      String?      @unique
-  ativa        Boolean      @default(true)
+  id                     String           @id @default(cuid())
+  nome                   String
+  slug                   String           @unique
+  dominio                String?          @unique
+  ativa                  Boolean          @default(true)
   /// Tema white-label (TemaBase validado por criarTema). Nulo usa o tema padrão.
-  tema         Json?
-  modoCarteira ModoCarteira @default(EXTERNO_DONO_INTERNO_APOIA)
+  tema                   Json?
+  modoCarteira           ModoCarteira     @default(EXTERNO_DONO_INTERNO_APOIA)
   /// Minutos para o vendedor responder um lead antes de passar ao próximo.
-  minutosRespostaLead Int   @default(10)
+  minutosRespostaLead    Int              @default(10)
   /// Promessa de chegada do plantão, em minutos.
-  minutosPromessaPlantao Int @default(30)
+  minutosPromessaPlantao Int              @default(30)
+  /// Faixa (em %) em torno do esperado até hoje que conta como "no ritmo" nas metas.
+  toleranciaRitmoPct     Int              @default(10)
   /// Como leads novos são distribuídos entre vendedores.
-  modoDistribuicao ModoDistribuicao @default(RODIZIO)
+  modoDistribuicao       ModoDistribuicao @default(RODIZIO)
   /// Posição do rodízio (próximo vendedor).
-  cursorRodizio    Int              @default(0)
+  cursorRodizio          Int              @default(0)
   /// Próximo número de orçamento da empresa.
-  proximoNumeroOrcamento Int        @default(1)
-  proximoNumeroChamado   Int        @default(1)
-  proximoNumeroOS        Int        @default(1)
-  proximoNumeroProjeto   Int        @default(1)
-  proximoNumeroLaudo     Int        @default(1)
-  proximoNumeroContrato  Int        @default(1)
+  proximoNumeroOrcamento Int              @default(1)
+  proximoNumeroChamado   Int              @default(1)
+  proximoNumeroOS        Int              @default(1)
+  proximoNumeroProjeto   Int              @default(1)
+  proximoNumeroLaudo     Int              @default(1)
+  proximoNumeroContrato  Int              @default(1)
   /// Jornada diária para calcular horas extras (minutos). Ponto é gerencial.
-  jornadaDiariaMin       Int        @default(480)
+  jornadaDiariaMin       Int              @default(480)
   /// Adicional da hora extra em % (gerencial; o oficial é com o contador).
-  percHoraExtra          Int        @default(50)
+  percHoraExtra          Int              @default(50)
   /// Treinamentos exigidos para entrar na escala de plantão e receber despacho. Vazio = não bloqueia.
-  treinamentosEscala     String[]   @default([])
-  criadaEm     DateTime     @default(now())
-  atualizadaEm DateTime     @updatedAt
+  treinamentosEscala     String[]         @default([])
+  criadaEm               DateTime         @default(now())
+  atualizadaEm           DateTime         @updatedAt
 
-  usuarios Usuario[]
-  linhas   LinhaServico[]
-  etapas   EtapaLinha[]
-  prazos   Prazo[]
-  clientes Cliente[]
-  imoveis  Imovel[]
-  itens    ItemCatalogo[]
-  leads    Lead[]
+  usuarios   Usuario[]
+  linhas     LinhaServico[]
+  etapas     EtapaLinha[]
+  prazos     Prazo[]
+  clientes   Cliente[]
+  imoveis    Imovel[]
+  itens      ItemCatalogo[]
+  leads      Lead[]
   orcamentos Orcamento[]
   negocios   Negocio[]
 }
 
 model Usuario {
-  id           String   @id @default(cuid())
-  empresaId    String
-  empresa      Empresa  @relation(fields: [empresaId], references: [id], onDelete: Cascade)
-  nome         String
+  id                String      @id @default(cuid())
+  empresaId         String
+  empresa           Empresa     @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  nome              String
   /// Único no sistema todo: o login identifica a empresa pelo e-mail.
-  email        String   @unique
-  senhaHash    String
-  perfis       Perfil[]
-  ativo        Boolean  @default(true)
-  telefone     String?
-  regiao       String?
+  email             String      @unique
+  senhaHash         String
+  perfis            Perfil[]
+  ativo             Boolean     @default(true)
+  telefone          String?
+  regiao            String?
   /// Linhas que o vendedor atende (distribuição por linha). Vazio = todas.
-  linhasVenda  TipoLinha[]
+  linhasVenda       TipoLinha[]
   /// Bairros da região do vendedor (distribuição por região).
-  bairros      String[]
+  bairros           String[]
   /// Entra na distribuição automática de leads.
-  recebeLeads  Boolean     @default(true)
+  recebeLeads       Boolean     @default(true)
   /// Custo da hora (gerencial), para horas extras e margem.
   custoHoraCentavos Int?
-  ultimoAcesso DateTime?
-  criadoEm     DateTime @default(now())
-  atualizadoEm DateTime @updatedAt
+  ultimoAcesso      DateTime?
+  criadoEm          DateTime    @default(now())
+  atualizadoEm      DateTime    @updatedAt
 
-  clientesDono  Cliente[]       @relation("donoCarteira")
-  apoiosCliente ClienteApoio[]
-  apoiaExternos ApoioVendedor[] @relation("interno")
-  apoiadoPor    ApoioVendedor[] @relation("externo")
-  leads         Lead[]          @relation("responsavelLead")
-  orcamentos    Orcamento[]     @relation("orcamentosVendedor")
-  negocios      Negocio[]       @relation("negociosVendedor")
-  comissoes     ComissaoParcela[]
-  metas         Meta[]
-  visitas       Visita[]        @relation("visitasVendedor")
+  clientesDono     Cliente[]         @relation("donoCarteira")
+  apoiosCliente    ClienteApoio[]
+  apoiaExternos    ApoioVendedor[]   @relation("interno")
+  apoiadoPor       ApoioVendedor[]   @relation("externo")
+  leads            Lead[]            @relation("responsavelLead")
+  orcamentos       Orcamento[]       @relation("orcamentosVendedor")
+  negocios         Negocio[]         @relation("negociosVendedor")
+  comissoes        ComissaoParcela[]
+  metas            Meta[]
+  metasIndicador   MetaIndicador[]
+  visitasAgendadas Visita[]          @relation("visitasAgendadaPor")
+  visitas          Visita[]          @relation("visitasVendedor")
 
   @@index([empresaId])
 }
@@ -174,9 +178,9 @@ model EtapaLinha {
 
 /// Prazos e validades técnicas. Sempre configuráveis: as regras do mapa ainda precisam de validação.
 model Prazo {
-  id        String @id @default(cuid())
+  id        String       @id @default(cuid())
   empresaId String
-  empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  empresa   Empresa      @relation(fields: [empresaId], references: [id], onDelete: Cascade)
   /// Chave estável usada pelo código, ex.: "laudo.spda.validade".
   chave     String
   rotulo    String
@@ -334,8 +338,8 @@ model ItemCatalogo {
   criadoEm       DateTime      @default(now())
   atualizadoEm   DateTime      @updatedAt
 
-  materiais ComposicaoItem[] @relation("servico")
-  usadoEm   ComposicaoItem[] @relation("material")
+  materiais    ComposicaoItem[] @relation("servico")
+  usadoEm      ComposicaoItem[] @relation("material")
   emOrcamentos ItemOrcamento[]
 
   @@unique([empresaId, codigo])
@@ -409,28 +413,28 @@ model ClienteApoio {
 }
 
 model Lead {
-  id             String        @id @default(cuid())
-  empresaId      String
-  empresa        Empresa       @relation(fields: [empresaId], references: [id], onDelete: Cascade)
-  nome           String
-  telefone       String?
-  whatsapp       String?
-  origem         OrigemContato
-  linhaId        String?
-  bairro         String?
-  mensagem       String?
-  status         StatusLead    @default(NOVO)
-  responsavelId  String?
-  responsavel    Usuario?      @relation("responsavelLead", fields: [responsavelId], references: [id], onDelete: SetNull)
-  atribuidoEm    DateTime?
+  id            String        @id @default(cuid())
+  empresaId     String
+  empresa       Empresa       @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  nome          String
+  telefone      String?
+  whatsapp      String?
+  origem        OrigemContato
+  linhaId       String?
+  bairro        String?
+  mensagem      String?
+  status        StatusLead    @default(NOVO)
+  responsavelId String?
+  responsavel   Usuario?      @relation("responsavelLead", fields: [responsavelId], references: [id], onDelete: SetNull)
+  atribuidoEm   DateTime?
   /// Até quando o responsável precisa responder antes de o lead passar ao próximo.
-  prazoResposta  DateTime?
-  respondidoEm   DateTime?
-  clienteId      String?
-  cliente        Cliente?      @relation(fields: [clienteId], references: [id], onDelete: SetNull)
-  motivoPerda    String?
-  criadoEm       DateTime      @default(now())
-  atualizadoEm   DateTime      @updatedAt
+  prazoResposta DateTime?
+  respondidoEm  DateTime?
+  clienteId     String?
+  cliente       Cliente?      @relation(fields: [clienteId], references: [id], onDelete: SetNull)
+  motivoPerda   String?
+  criadoEm      DateTime      @default(now())
+  atualizadoEm  DateTime      @updatedAt
 
   eventos LeadEvento[]
 
@@ -520,10 +524,10 @@ model Orcamento {
 }
 
 model OpcaoOrcamento {
-  id          String          @id @default(cuid())
+  id          String     @id @default(cuid())
   empresaId   String
   orcamentoId String
-  orcamento   Orcamento       @relation(fields: [orcamentoId], references: [id], onDelete: Cascade)
+  orcamento   Orcamento  @relation(fields: [orcamentoId], references: [id], onDelete: Cascade)
   nivel       NivelOpcao
   nome        String
   descricao   String?
@@ -632,6 +636,31 @@ model ComissaoParcela {
   @@index([orcamentoId])
 }
 
+/// Indicadores com meta mensal em quantidade (a meta em R$ fica em Meta).
+enum IndicadorMeta {
+  VISITAS
+  PROPOSTAS
+  CONTRATOS
+  AGENDAMENTOS
+  OS_CONCLUIDAS
+  LAUDOS
+}
+
+/// Meta mensal em quantidade, por pessoa e indicador.
+model MetaIndicador {
+  id        String        @id @default(cuid())
+  empresaId String
+  usuarioId String
+  usuario   Usuario       @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  /// Mês no formato AAAA-MM.
+  mes       String
+  indicador IndicadorMeta
+  valor     Int
+
+  @@unique([usuarioId, mes, indicador])
+  @@index([empresaId, mes])
+}
+
 model Meta {
   id            String  @id @default(cuid())
   empresaId     String
@@ -662,6 +691,9 @@ model Visita {
   imovelId        String?
   imovel          Imovel?      @relation(fields: [imovelId], references: [id], onDelete: SetNull)
   agendadaPara    DateTime
+  /// Quem agendou (o vendedor interno conta agendamentos para o externo).
+  agendadaPorId   String?
+  agendadaPor     Usuario?     @relation("visitasAgendadaPor", fields: [agendadaPorId], references: [id], onDelete: SetNull)
   objetivo        String
   status          StatusVisita @default(AGENDADA)
   checkinEm       DateTime?
@@ -673,6 +705,7 @@ model Visita {
   criadaEm        DateTime     @default(now())
 
   @@index([empresaId, vendedorId, agendadaPara])
+  @@index([empresaId, agendadaPorId, criadaEm])
 }
 
 // ---------------------------------------------------------------- Fase 4
@@ -798,38 +831,38 @@ model Arquivo {
 }
 
 model OrdemServico {
-  id              String    @id @default(cuid())
-  empresaId       String
-  numero          Int
-  tipo            TipoOS
-  titulo          String
-  descricao       String?
-  clienteId       String
-  imovelId        String?
-  linhaId         String?
-  tecnicoId       String?
-  agendadaPara    DateTime?
-  duracaoMin      Int       @default(60)
-  status          StatusOS  @default(AGENDADA)
-  chamadoId       String?
-  orcamentoId     String?
+  id                 String    @id @default(cuid())
+  empresaId          String
+  numero             Int
+  tipo               TipoOS
+  titulo             String
+  descricao          String?
+  clienteId          String
+  imovelId           String?
+  linhaId            String?
+  tecnicoId          String?
+  agendadaPara       DateTime?
+  duracaoMin         Int       @default(60)
+  status             StatusOS  @default(AGENDADA)
+  chamadoId          String?
+  orcamentoId        String?
   /// OS original quando esta é retorno/garantia (mede retrabalho).
-  osOrigemId      String?
+  osOrigemId         String?
   /// Obra/projeto a que esta OS pertence (diário de obra).
-  projetoId       String?
+  projetoId          String?
   /// Contrato de manutenção que gerou esta OS (visita programada).
-  contratoId      String?
-  iniciadaEm      DateTime?
-  concluidaEm     DateTime?
-  relatorio       String?
-  garantiaAte     DateTime?
-  assinaturaId    String?
-  assinadoPorNome String?
-  canceladaEm     DateTime?
+  contratoId         String?
+  iniciadaEm         DateTime?
+  concluidaEm        DateTime?
+  relatorio          String?
+  garantiaAte        DateTime?
+  assinaturaId       String?
+  assinadoPorNome    String?
+  canceladaEm        DateTime?
   motivoCancelamento String?
-  criadoPorId     String
-  criadaEm        DateTime  @default(now())
-  atualizadaEm    DateTime  @updatedAt
+  criadoPorId        String
+  criadaEm           DateTime  @default(now())
+  atualizadaEm       DateTime  @updatedAt
 
   itens ItemOS[]
   fotos FotoOS[]
@@ -942,16 +975,16 @@ model ModeloChecklistItem {
 }
 
 model ChecklistVeiculo {
-  id         String   @id @default(cuid())
-  empresaId  String
-  veiculoId  String
-  tecnicoId  String
-  km         Int
+  id        String   @id @default(cuid())
+  empresaId String
+  veiculoId String
+  tecnicoId String
+  km        Int
   /// [{ itemId, texto, critico, ok, obs }]
-  respostas  Json
-  aprovado   Boolean
-  fotosIds   String[]
-  em         DateTime @default(now())
+  respostas Json
+  aprovado  Boolean
+  fotosIds  String[]
+  em        DateTime @default(now())
 
   @@index([empresaId, veiculoId, em])
 }
@@ -1084,28 +1117,28 @@ model Ferramenta {
 
 /// Retirada e devolução assinadas pelo técnico; falta ou avaria vira ocorrência com responsável.
 model CautelaFerramenta {
-  id               String      @id @default(cuid())
-  empresaId        String
-  ferramentaId     String
-  ferramenta       Ferramenta  @relation(fields: [ferramentaId], references: [id], onDelete: Cascade)
-  tecnicoId        String
-  retiradaEm       DateTime
-  assinaturaId     String?
-  devolvidaEm      DateTime?
-  estadoDevolucao  EstadoItem?
-  ocorrencia       String?
+  id              String      @id @default(cuid())
+  empresaId       String
+  ferramentaId    String
+  ferramenta      Ferramenta  @relation(fields: [ferramentaId], references: [id], onDelete: Cascade)
+  tecnicoId       String
+  retiradaEm      DateTime
+  assinaturaId    String?
+  devolvidaEm     DateTime?
+  estadoDevolucao EstadoItem?
+  ocorrencia      String?
 
   @@index([empresaId, tecnicoId, devolvidaEm])
 }
 
 model Calibracao {
-  id           String   @id @default(cuid())
-  empresaId    String
-  ferramentaId String
-  em           DateTime
-  validaAte    DateTime
-  certificado  String?
-  laboratorio  String?
+  id            String   @id @default(cuid())
+  empresaId     String
+  ferramentaId  String
+  em            DateTime
+  validaAte     DateTime
+  certificado   String?
+  laboratorio   String?
   registradoPor String
 
   @@index([empresaId, ferramentaId])
@@ -1136,16 +1169,16 @@ model Bem {
 }
 
 model EventoBem {
-  id        String   @id @default(cuid())
-  empresaId String
-  bemId     String
-  bem       Bem      @relation(fields: [bemId], references: [id], onDelete: Cascade)
+  id            String   @id @default(cuid())
+  empresaId     String
+  bemId         String
+  bem           Bem      @relation(fields: [bemId], references: [id], onDelete: Cascade)
   /// TRANSFERENCIA, MANUTENCAO, BAIXA_SOLICITADA, BAIXA_APROVADA, BAIXA_RECUSADA
-  tipo      String
-  detalhe   String
+  tipo          String
+  detalhe       String
   valorCentavos Int?
-  usuarioId String
-  em        DateTime @default(now())
+  usuarioId     String
+  em            DateTime @default(now())
 
   @@index([bemId, em])
 }
@@ -1162,21 +1195,21 @@ enum TipoMarcacao {
 /// Ponto GERENCIAL (não é o ponto oficial da Portaria 671 até validação com contador).
 /// Hora sempre do servidor. Correção nunca apaga: anula com motivo e cria outra.
 model MarcacaoPonto {
-  id         String       @id @default(cuid())
-  empresaId  String
-  usuarioId  String
-  tipo       TipoMarcacao
-  em         DateTime
-  latitude   Float?
-  longitude  Float?
-  precisaoM  Int?
+  id             String       @id @default(cuid())
+  empresaId      String
+  usuarioId      String
+  tipo           TipoMarcacao
+  em             DateTime
+  latitude       Float?
+  longitude      Float?
+  precisaoM      Int?
   /// APP = marcada pelo próprio; CORRECAO = incluída por correção aprovada.
-  origem     String       @default("APP")
-  correcaoId String?
-  anuladaEm  DateTime?
-  anuladaPor String?
+  origem         String       @default("APP")
+  correcaoId     String?
+  anuladaEm      DateTime?
+  anuladaPor     String?
   motivoAnulacao String?
-  criadoEm   DateTime     @default(now())
+  criadoEm       DateTime     @default(now())
 
   @@index([empresaId, usuarioId, em])
 }
@@ -1207,15 +1240,15 @@ model CorrecaoPonto {
 }
 
 model TipoEpi {
-  id        String   @id @default(cuid())
-  empresaId String
-  nome      String
-  ca        String?
+  id         String       @id @default(cuid())
+  empresaId  String
+  nome       String
+  ca         String?
   validadeCA DateTime?
   /// Troca a cada N dias de uso (vida útil). Nulo = só pela validade do CA ou desgaste.
-  trocaDias Int?
-  ativo     Boolean  @default(true)
-  entregas  EntregaEpi[]
+  trocaDias  Int?
+  ativo      Boolean      @default(true)
+  entregas   EntregaEpi[]
 
   @@unique([empresaId, nome])
 }
@@ -1264,19 +1297,19 @@ enum StatusProjeto {
 }
 
 model Projeto {
-  id              String        @id @default(cuid())
+  id              String         @id @default(cuid())
   empresaId       String
   numero          Int
   clienteId       String
   imovelId        String?
   linhaId         String
-  orcamentoId     String?       @unique
+  orcamentoId     String?        @unique
   titulo          String
-  valorCentavos   Int           @default(0)
+  valorCentavos   Int            @default(0)
   responsavelId   String?
-  status          StatusProjeto @default(ATIVO)
+  status          StatusProjeto  @default(ATIVO)
   previsaoEntrega DateTime?
-  criadoEm        DateTime      @default(now())
+  criadoEm        DateTime       @default(now())
   concluidoEm     DateTime?
   etapas          EtapaProjeto[]
 
@@ -1318,14 +1351,14 @@ enum StatusProcesso {
 }
 
 model ProcessoOrgao {
-  id               String         @id @default(cuid())
+  id               String           @id @default(cuid())
   empresaId        String
   projetoId        String?
   clienteId        String
   orgao            Orgao
   tipo             String
   protocolo        String?
-  status           StatusProcesso @default(ABERTO)
+  status           StatusProcesso   @default(ABERTO)
   abertoEm         DateTime
   prazoResposta    DateTime?
   parecerValidoAte DateTime?
@@ -1374,34 +1407,34 @@ enum Conclusao {
 }
 
 model Laudo {
-  id                 String      @id @default(cuid())
-  empresaId          String
-  numero             Int
-  clienteId          String
-  imovelId           String?
-  tipo               TipoLaudo
-  titulo             String
-  status             StatusLaudo @default(RASCUNHO)
-  responsavelId      String
-  dataInspecao       DateTime
+  id                  String      @id @default(cuid())
+  empresaId           String
+  numero              Int
+  clienteId           String
+  imovelId            String?
+  tipo                TipoLaudo
+  titulo              String
+  status              StatusLaudo @default(RASCUNHO)
+  responsavelId       String
+  dataInspecao        DateTime
   /// [{itemId, texto, resultado: "OK"|"NC"|"NA", obs}]
-  checklist          Json        @default("[]")
+  checklist           Json        @default("[]")
   /// [{descricao, valor, unidade, instrumentoId}]
-  medicoes           Json        @default("[]")
-  fotoIds            String[]
-  conclusao          Conclusao?
-  parecer            String?
-  recomendacoes      String?
-  valorCentavos      Int         @default(0)
-  itemCatalogoId     String?
-  emitidoEm          DateTime?
-  validoAte          DateTime?
-  artId              String?
-  osId               String?
-  renovacaoDeId      String?
+  medicoes            Json        @default("[]")
+  fotoIds             String[]
+  conclusao           Conclusao?
+  parecer             String?
+  recomendacoes       String?
+  valorCentavos       Int         @default(0)
+  itemCatalogoId      String?
+  emitidoEm           DateTime?
+  validoAte           DateTime?
+  artId               String?
+  osId                String?
+  renovacaoDeId       String?
   /// Orçamento de renovação gerado pela carteira de vencimentos.
   propostaRenovacaoId String?
-  criadoEm           DateTime    @default(now())
+  criadoEm            DateTime    @default(now())
 
   @@unique([empresaId, numero])
   @@index([empresaId, status, validoAte])
@@ -1421,20 +1454,20 @@ enum StatusArt {
 
 /// Controle de ART (o registro é feito no CREA; aqui é o acompanhamento).
 model Art {
-  id            String    @id @default(cuid())
-  empresaId     String
-  numero        String
-  tipo          TipoArt   @default(OBRA_SERVICO)
-  responsavelId String
-  clienteId     String?
-  projetoId     String?
-  descricao     String
-  registradaEm  DateTime
+  id                String    @id @default(cuid())
+  empresaId         String
+  numero            String
+  tipo              TipoArt   @default(OBRA_SERVICO)
+  responsavelId     String
+  clienteId         String?
+  projetoId         String?
+  descricao         String
+  registradaEm      DateTime
   valorTaxaCentavos Int?
-  status        StatusArt @default(REGISTRADA)
-  baixadaEm     DateTime?
-  arquivoId     String?
-  criadoEm      DateTime  @default(now())
+  status            StatusArt @default(REGISTRADA)
+  baixadaEm         DateTime?
+  arquivoId         String?
+  criadoEm          DateTime  @default(now())
 
   @@unique([empresaId, numero])
   @@index([empresaId, status])

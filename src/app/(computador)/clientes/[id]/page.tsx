@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Home, MessageCircle, Phone } from "lucide-react";
 import { BotaoLink, CabecalhoPagina, Cartao, Selo } from "@/components/ui/primitivos";
 import { BotaoEnviar, Formulario } from "@/components/ui/formulario";
-import { Selecao } from "@/components/ui/campos";
+import { Campo, Selecao } from "@/components/ui/campos";
 import { CamposCliente } from "@/components/telas/CamposCliente";
 import { CamposImovel } from "@/components/telas/CamposImovel";
 import { exigirModulo } from "@/lib/sessao";
@@ -14,7 +14,10 @@ import { podeEditarClientes } from "@/lib/permissoes-dominio";
 import { LIGACAO, ORIGEM, TIPO_IMOVEL } from "@/lib/rotulos-dominio";
 import { formatarDocumento } from "@/lib/documento";
 import { formatarTelefone, linkWhatsapp } from "@/lib/telefone";
-import { novoImovel, salvarCliente } from "../acoes";
+import { agendarParaExterno, novoImovel, salvarCliente } from "../acoes";
+import { externosParaAgendar } from "@/servicos/visitas";
+import { hojeIso } from "@/lib/datas";
+import { agoraMs } from "@/lib/tempo";
 import { salvarCarteira } from "@/app/(computador)/comercial/acoes";
 import { HistoricoCliente } from "@/components/telas/HistoricoCliente";
 import { listarEquipe } from "@/servicos/usuarios";
@@ -38,7 +41,7 @@ export default async function FichaCliente({ params }: PageProps<"/clientes/[id]
   const c = await carregar(ctx, id);
   const edita = podeEditarClientes(ctx.perfis);
   const gestao = temPerfil(ctx.perfis, "DONO", "GESTOR_COMERCIAL");
-  const [equipe, empresa] = gestao ? await Promise.all([listarEquipe(ctx), obterEmpresa(ctx)]) : [[], null];
+  const [[equipe, empresa], externos] = await Promise.all([gestao ? Promise.all([listarEquipe(ctx), obterEmpresa(ctx)]) : Promise.resolve([[], null] as const), externosParaAgendar(ctx)]);
   const vendedores = equipe.filter((u) => u.perfis.some((p) => p === "VENDEDOR_INTERNO" || p === "VENDEDOR_EXTERNO" || p === "GESTOR_COMERCIAL" || p === "DONO"));
   const linhasApoio = [...c.apoios, ...Array.from({ length: Math.max(0, 2 - c.apoios.length) }, () => null)];
   const zap = linkWhatsapp(c.whatsapp);
@@ -116,6 +119,18 @@ export default async function FichaCliente({ params }: PageProps<"/clientes/[id]
             </Formulario>
           )}
         </Cartao>
+        {externos.length > 0 && (
+          <Cartao titulo="Agendar visita do vendedor externo" idTitulo="agendar-externo">
+            <Formulario acao={agendarParaExterno} className="grid gap-3 sm:grid-cols-2" rotulo="Agendar visita do vendedor externo">
+              <input type="hidden" name="clienteId" value={c.id} />
+              <Selecao rotulo="Vendedor externo" nome="paraVendedorId" idCampo="agendar-externo-vendedor" opcoes={externos.map((v) => ({ valor: v.id, rotulo: v.nome }))} defaultValue={externos.find((v) => v.id === c.donoId)?.id ?? externos[0].id} />
+              <Campo rotulo="Objetivo" nome="objetivo" idCampo="agendar-externo-objetivo" placeholder="Ex.: apresentar proposta" />
+              <Campo rotulo="Dia" nome="dia" nomeErro="agendadaPara" idCampo="agendar-externo-dia" type="date" defaultValue={hojeIso(new Date(agoraMs()))} />
+              <Campo rotulo="Hora" nome="hora" idCampo="agendar-externo-hora" type="time" defaultValue="09:00" />
+              <div className="sm:col-span-2"><BotaoEnviar>Agendar visita</BotaoEnviar></div>
+            </Formulario>
+          </Cartao>
+        )}
         <Cartao titulo="Dados do cliente" idTitulo="dados">
           {edita ? (
             <Formulario acao={salvarCliente} className="flex flex-col gap-3" rotulo="Dados do cliente">

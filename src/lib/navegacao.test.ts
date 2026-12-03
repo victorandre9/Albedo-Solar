@@ -39,13 +39,13 @@ describe("abas do celular", () => {
   it("técnico: Hoje, Chamado, Ponto, Veículo, Mais", () => {
     expect(ABAS_TECNICO.map((a) => a.rotulo)).toEqual(["Hoje", "Chamado", "Ponto", "Veículo", "Mais"]);
   });
-  it("vendedor externo: Hoje, Clientes, Novo negócio, Propostas, Minha comissão", () => {
+  it("vendedor externo: Hoje, Clientes, Novo negócio, Propostas, Metas", () => {
     expect(ABAS_VENDEDOR_EXTERNO.map((a) => a.rotulo)).toEqual([
       "Hoje",
       "Clientes",
       "Novo negócio",
       "Propostas",
-      "Minha comissão",
+      "Metas",
     ]);
   });
 });

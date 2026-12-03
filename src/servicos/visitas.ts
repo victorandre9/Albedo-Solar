@@ -9,11 +9,25 @@ import { limitesDia } from "@/lib/datas";
 
 const VISITAM = ["VENDEDOR_EXTERNO", "VENDEDOR_INTERNO", "GESTOR_COMERCIAL"] as const;
 
+/** Externos para quem o usuário pode agendar visita (lista do formulário). */
+export async function externosParaAgendar(ctx: Contexto) {
+  const db = dbDaEmpresa(ctx.empresaId);
+  const todos = ctx.perfis.includes("DONO") || ctx.perfis.includes("GESTOR_COMERCIAL");
+  if (!todos && !ctx.perfis.includes("VENDEDOR_INTERNO")) return [];
+  return db.usuario.findMany({
+    where: { ativo: true, perfis: { has: "VENDEDOR_EXTERNO" }, ...(todos ? {} : { apoiadoPor: { some: { internoId: ctx.usuarioId } } }) },
+    select: { id: true, nome: true },
+    orderBy: { nome: "asc" },
+  });
+}
+
 const nova = z.object({
   clienteId: z.string().min(1, "Escolha o cliente."),
   imovelId: z.string().min(1).optional(),
   agendadaPara: z.date({ error: "Informe data e hora." }),
   objetivo: z.string().trim().min(2, "Informe o objetivo da visita.").max(200),
+  /** Vendedor externo que fará a visita (o interno agenda para o externo que apoia). Vazio: quem agenda. */
+  paraVendedorId: z.string().min(1).optional(),
 });
 
 export async function agendarVisita(ctx: Contexto, entrada: z.input<typeof nova>) {
@@ -21,10 +35,23 @@ export async function agendarVisita(ctx: Contexto, entrada: z.input<typeof nova>
   const d = validar(nova, entrada);
   if (d.agendadaPara.getTime() < Date.now() - 12 * 3_600_000) throw new ErroDominio("INVALIDO", "A visita não pode ser agendada no passado.", { agendadaPara: "Escolha uma data futura." });
   const db = dbDaEmpresa(ctx.empresaId);
+  const { paraVendedorId, ...dados } = d;
+  const vendedorId = paraVendedorId ?? ctx.usuarioId;
+  if (vendedorId !== ctx.usuarioId) await podeAgendarPara(ctx, vendedorId);
   const cliente = await db.cliente.findFirst({ where: { AND: [{ id: d.clienteId }, await filtroCarteira(ctx)] }, include: { imoveis: { select: { id: true }, take: 1 } } });
   if (!cliente) throw naoEncontrado("Cliente");
   if (d.imovelId && !(await db.imovel.findFirst({ where: { id: d.imovelId, clienteId: d.clienteId }, select: { id: true } }))) throw new ErroDominio("INVALIDO", "Imóvel não é deste cliente.");
-  return db.visita.create({ data: { ...d, imovelId: d.imovelId ?? cliente.imoveis[0]?.id, empresaId: ctx.empresaId, vendedorId: ctx.usuarioId } });
+  return db.visita.create({ data: { ...dados, imovelId: d.imovelId ?? cliente.imoveis[0]?.id, empresaId: ctx.empresaId, vendedorId, agendadaPorId: ctx.usuarioId } });
+}
+
+/** Gestor e diretoria agendam para qualquer externo; o interno, só para o externo que apoia. */
+async function podeAgendarPara(ctx: Contexto, externoId: string) {
+  const db = dbDaEmpresa(ctx.empresaId);
+  const externo = await db.usuario.findFirst({ where: { id: externoId, ativo: true, perfis: { has: "VENDEDOR_EXTERNO" } }, select: { id: true } });
+  if (!externo) throw new ErroDominio("INVALIDO", "Escolha um vendedor externo ativo.", { paraVendedorId: "Escolha um vendedor externo." });
+  if (ctx.perfis.includes("DONO") || ctx.perfis.includes("GESTOR_COMERCIAL")) return;
+  const apoio = await db.apoioVendedor.findFirst({ where: { internoId: ctx.usuarioId, externoId }, select: { id: true } });
+  if (!apoio) throw new ErroDominio("PROIBIDO", "Você só pode agendar para os vendedores externos que apoia.");
 }
 
 /** Agenda do dia do vendedor, em ordem de horário, com link de rota pelos endereços. */

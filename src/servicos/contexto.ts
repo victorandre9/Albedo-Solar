@@ -16,5 +16,5 @@ export function exigirPerfil(ctx: Contexto, ...aceitos: Perfil[]) {
 }
 
 export function exigirDono(ctx: Contexto) {
-  if (!ctx.perfis.includes("DONO")) throw proibido("Só o dono pode fazer isso.");
+  if (!ctx.perfis.includes("DONO")) throw proibido("Ação exclusiva da diretoria.");
 }

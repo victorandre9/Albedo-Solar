@@ -10,6 +10,7 @@ import { gerarHashSenha } from "@/lib/auth/senha";
 import { TEMA_GREENSOL } from "@/lib/tema/tema";
 import type { Perfil } from "@/lib/perfis";
 import { PRAZOS_PADRAO } from "@/lib/catalogo";
+import { comercialDeExemplo } from "./exemplo-comercial";
 
 const DOMINIO = "greensol.exemplo";
 
@@ -116,6 +117,8 @@ async function main() {
     });
     console.log("Regras de comissão de exemplo criadas.");
   }
+
+  await comercialDeExemplo(empresa.id, DOMINIO);
 
   if ((await prisma.ferramenta.count({ where: { empresaId: empresa.id } })) === 0) {
     const umAno = new Date(Date.now() + 365 * 86_400_000);

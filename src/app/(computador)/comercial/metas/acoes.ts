@@ -2,6 +2,7 @@
 
 import { executar, numero, texto, type EstadoAcao } from "@/lib/acao";
 import { lerReais } from "@/lib/dinheiro";
+import { copiarMetasDoMesAnterior, definirMetas } from "@/servicos/desempenho";
 import { definirMeta, pagarComissoes, registrarMarco, removerRegra, salvarRegraComissao } from "@/servicos/comissoes";
 
 export async function salvarMeta(_: EstadoAcao, f: FormData) {
@@ -9,6 +10,31 @@ export async function salvarMeta(_: EstadoAcao, f: FormData) {
     revalidar: ["/comercial/metas"],
     dados: f,
   });
+}
+
+/** Todas as metas do mês de um vendedor. Campo vazio mantém; zero remove. */
+export async function salvarMetas(_: EstadoAcao, f: FormData) {
+  const reais = texto(f, "FATURAMENTO");
+  return executar(
+    (ctx) =>
+      definirMetas(ctx, texto(f, "mes") ?? "", texto(f, "vendedorId") ?? "", {
+        FATURAMENTO: reais === undefined ? undefined : lerReais(reais),
+        VISITAS: numero(f, "VISITAS"),
+        PROPOSTAS: numero(f, "PROPOSTAS"),
+        CONTRATOS: numero(f, "CONTRATOS"),
+        AGENDAMENTOS: numero(f, "AGENDAMENTOS"),
+      }),
+    { revalidar: ["/comercial/metas", "/comercial/desempenho", "/vendedor/comissao"], ok: "Metas salvas.", dados: f },
+  );
+}
+
+export async function copiarMetas(_: EstadoAcao, f: FormData) {
+  let n = 0;
+  const r = await executar(async (ctx) => {
+    n = await copiarMetasDoMesAnterior(ctx, texto(f, "mes") ?? "");
+  }, { revalidar: ["/comercial/metas", "/comercial/desempenho", "/vendedor/comissao"] });
+  if (r.erro) return r;
+  return { ...r, ok: n > 0 ? `${n} meta(s) copiada(s) do mês anterior.` : "Nenhuma meta nova para copiar." };
 }
 
 export async function salvarRegra(_: EstadoAcao, f: FormData) {

@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { executar, numero, simNao, texto, textoCru, type EstadoAcao } from "@/lib/acao";
 import { atualizarCliente, atualizarImovel, criarCliente, criarImovel } from "@/servicos/clientes";
+import { agendarVisita } from "@/servicos/visitas";
 
 type Origem = "WHATSAPP";
 
@@ -80,4 +81,21 @@ export async function salvarImovel(_: EstadoAcao, f: FormData) {
   const id = texto(f, "id") ?? "";
   const clienteId = texto(f, "clienteId") ?? "";
   return executar((ctx) => atualizarImovel(ctx, id, lerImovel(f)), { revalidar: [`/clientes/${clienteId}`, `/clientes/${clienteId}/imoveis/${id}`], dados: f });
+}
+
+/** Interno, gestor ou diretoria agenda a visita do vendedor externo. */
+export async function agendarParaExterno(_: EstadoAcao, f: FormData) {
+  const dia = texto(f, "dia");
+  const hora = texto(f, "hora");
+  const clienteId = texto(f, "clienteId") ?? "";
+  return executar(
+    (ctx) =>
+      agendarVisita(ctx, {
+        clienteId,
+        paraVendedorId: texto(f, "paraVendedorId") ?? "",
+        agendadaPara: dia && hora ? new Date(`${dia}T${hora}:00-03:00`) : (undefined as unknown as Date),
+        objetivo: textoCru(f, "objetivo") ?? "",
+      }),
+    { revalidar: [`/clientes/${clienteId}`, "/comercial/desempenho", "/comercial/visitas", "/vendedor"], ok: "Visita agendada para o vendedor externo.", dados: f },
+  );
 }

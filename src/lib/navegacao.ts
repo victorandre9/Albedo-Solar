@@ -77,5 +77,5 @@ export const ABAS_VENDEDOR_EXTERNO: ItemMenu[] = [
   item("clientes", "Clientes", "clientes", 3, "Sua carteira de clientes.", "/vendedor/clientes"),
   item("novo", "Novo negócio", "novo", 3, "Cadastro de novo cliente e agendamento de visita.", "/vendedor/novo"),
   item("propostas", "Propostas", "propostas", 3, "Orçamentos e propostas no celular.", "/vendedor/propostas"),
-  item("comissao", "Minha comissão", "comissao", 3, "Extrato por marco: contrato, pagamento e conclusão.", "/vendedor/comissao"),
+  item("comissao", "Metas", "comissao", 3, "Metas do mês, ritmo e extrato de comissão.", "/vendedor/comissao"),
 ];

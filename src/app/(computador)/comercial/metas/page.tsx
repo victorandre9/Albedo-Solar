@@ -10,7 +10,10 @@ import { extrato, listarRegras, ranking } from "@/servicos/comissoes";
 import { listarLinhas } from "@/servicos/configuracao";
 import { formatarCentavos, centavosParaReais } from "@/lib/dinheiro";
 import { agoraMs } from "@/lib/tempo";
-import { apagarRegra, pagar, salvarMeta, salvarRegra } from "./acoes";
+import { apagarRegra, copiarMetas, pagar, salvarMetas, salvarRegra } from "./acoes";
+import { painelComercial } from "@/servicos/desempenho";
+
+const ROTULO_CAMPO = { VISITAS: "Visitas", PROPOSTAS: "Propostas", CONTRATOS: "Contratos", AGENDAMENTOS: "Agendamentos" } as const;
 
 export const metadata: Metadata = { title: "Metas e comissão" };
 
@@ -54,7 +57,8 @@ export default async function Metas({ searchParams }: PageProps<"/comercial/meta
   const mes = typeof sp.mes === "string" && /^\d{4}-\d{2}$/.test(sp.mes) ? sp.mes : mesAtual();
   const gestao = temPerfil(ctx.perfis, "DONO", "GESTOR_COMERCIAL", "FINANCEIRO");
   const vendedorId = gestao && typeof sp.v === "string" ? sp.v : ctx.usuarioId;
-  const [r, ex, regras, linhas] = await Promise.all([ranking(ctx, mes), extrato(ctx, vendedorId), gestao ? listarRegras(ctx) : [], gestao ? listarLinhas(ctx) : []]);
+  const defineMetas = temPerfil(ctx.perfis, "DONO", "GESTOR_COMERCIAL");
+  const [r, ex, regras, linhas, painel] = await Promise.all([ranking(ctx, mes), extrato(ctx, vendedorId), gestao ? listarRegras(ctx) : [], gestao ? listarLinhas(ctx) : [], defineMetas ? painelComercial(ctx, mes, new Date(agoraMs())) : null]);
   const todos = [...r.externos, ...r.internos];
   const eu = todos.find((x) => x.vendedorId === vendedorId);
   const nomeLinha = Object.fromEntries(linhas.map((l) => [l.id, l.nome]));
@@ -95,17 +99,30 @@ export default async function Metas({ searchParams }: PageProps<"/comercial/meta
       </Cartao>
       {temPerfil(ctx.perfis, "DONO", "GESTOR_COMERCIAL") && (
         <div className="grid gap-4 xl:grid-cols-2">
-          <Cartao titulo="Metas do mês" idTitulo="metas">
-            <ul className="flex flex-col gap-2">
-              {todos.map((x) => (
-                <li key={x.vendedorId}>
-                  <Formulario acao={salvarMeta} className="flex flex-wrap items-end gap-2" rotulo={`Meta de ${x.nome}`}>
-                    <input type="hidden" name="vendedorId" value={x.vendedorId} /><input type="hidden" name="mes" value={mes} />
-                    <div className="min-w-40 flex-1"><Campo rotulo={x.nome} nome="valor" idCampo={`meta-${x.vendedorId}`} nomeErro="valorCentavos" inputMode="decimal" defaultValue={x.metaCentavos ? centavosParaReais(x.metaCentavos) : ""} placeholder="R$" /></div>
-                    <BotaoEnviar variante="contorno">Salvar</BotaoEnviar>
-                  </Formulario>
-                </li>
-              ))}
+          <Cartao titulo="Metas do mês" idTitulo="metas" acao={
+            <Formulario acao={copiarMetas}><input type="hidden" name="mes" value={mes} /><BotaoEnviar variante="contorno" className="text-sm">Copiar do mês anterior</BotaoEnviar></Formulario>
+          }>
+            <p className="mb-3 text-sm text-texto-suave">Campo vazio mantém a meta atual; zero remove. Externos: faturamento, visitas, propostas e contratos. Internos: visitas agendadas para o externo, propostas, faturamento e contratos.</p>
+            <ul className="flex flex-col gap-3">
+              {(painel?.vendedores ?? []).map((v) => {
+                const meta = (i: string) => v.cartoes.find((c) => c.indicador === i)?.progresso.meta ?? 0;
+                const campos = v.tipo === "EXTERNO" ? (["VISITAS", "PROPOSTAS", "CONTRATOS"] as const) : (["AGENDAMENTOS", "PROPOSTAS", "CONTRATOS"] as const);
+                return (
+                  <li key={v.id} className="rounded-xl bg-fundo p-3">
+                    <Formulario acao={salvarMetas} rotulo={`Metas de ${v.nome}`}>
+                      <input type="hidden" name="vendedorId" value={v.id} /><input type="hidden" name="mes" value={mes} />
+                      <p className="mb-2 text-sm font-semibold">{v.nome} <span className="font-normal text-texto-suave">· {v.tipo === "EXTERNO" ? "externo" : "interno"}</span></p>
+                      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                        <Campo rotulo="Faturamento (R$)" nome="FATURAMENTO" idCampo={`meta-${v.id}-fat`} inputMode="decimal" defaultValue={meta("FATURAMENTO") ? centavosParaReais(meta("FATURAMENTO")) : ""} />
+                        {campos.map((i) => (
+                          <Campo key={i} rotulo={ROTULO_CAMPO[i]} nome={i} idCampo={`meta-${v.id}-${i}`} inputMode="numeric" defaultValue={meta(i) ? String(meta(i)) : ""} />
+                        ))}
+                      </div>
+                      <div className="mt-2"><BotaoEnviar variante="contorno" className="text-sm">Salvar metas</BotaoEnviar></div>
+                    </Formulario>
+                  </li>
+                );
+              })}
             </ul>
           </Cartao>
           <Cartao titulo="Regras de comissão" idTitulo="regras">
