@@ -102,7 +102,7 @@ const soma = (itens: { quantidade: number; precoUnitCentavos?: number; custoUnit
 export async function movimentos(empresaId: string, de: Date, ate: Date): Promise<Movimento[]> {
   conferirPeriodo(de, ate);
   const db = dbDaEmpresa(empresaId);
-  const [ordens, obras, meses, laudos, manuais, abast, manut] = await Promise.all([
+  const [ordens, obras, meses, laudos, manuais, abast, manut, linhaLaudo, veiculos] = await Promise.all([
     db.ordemServico.findMany({ where: { status: "CONCLUIDA", concluidaEm: { gte: de, lt: ate } }, include: { itens: true } }),
     db.projeto.findMany({ where: { status: "CONCLUIDO", concluidoEm: { gte: de, lt: ate } } }),
     receitaContratos(empresaId, de, ate),
@@ -110,15 +110,15 @@ export async function movimentos(empresaId: string, de: Date, ate: Date): Promis
     db.lancamento.findMany({ where: { competencia: { gte: de, lt: ate }, canceladoEm: null } }),
     db.abastecimento.findMany({ where: { em: { gte: de, lt: ate } } }),
     db.manutencaoVeiculo.findMany({ where: { em: { gte: de, lt: ate } } }),
-  ]);
-  const projetosDasOs = await db.projeto.findMany({ where: { id: { in: ordens.map((o) => o.projetoId).filter((x): x is string => Boolean(x)) } }, select: { id: true, linhaId: true } });
-  const ids = [...new Set([...ordens.map((o) => o.clienteId), ...obras.map((o) => o.clienteId), ...meses.map((m) => m.contrato.clienteId), ...laudos.map((l) => l.clienteId), ...manuais.map((l) => l.clienteId).filter((x): x is string => Boolean(x))])];
-  const tecnicos = [...new Set(ordens.map((o) => o.tecnicoId).filter((x): x is string => Boolean(x)))];
-  const [clientes, custos, linhaLaudo, veiculos] = await Promise.all([
-    db.cliente.findMany({ where: { id: { in: ids } }, select: { id: true, nome: true } }),
-    db.usuario.findMany({ where: { id: { in: tecnicos } }, select: { id: true, custoHoraCentavos: true } }),
     db.linhaServico.findFirst({ where: { tipo: "LAUDO_TECNICO" }, select: { id: true } }),
     db.veiculo.findMany({ select: { id: true, placa: true } }),
+  ]);
+  const ids = [...new Set([...ordens.map((o) => o.clienteId), ...obras.map((o) => o.clienteId), ...meses.map((m) => m.contrato.clienteId), ...laudos.map((l) => l.clienteId), ...manuais.map((l) => l.clienteId).filter((x): x is string => Boolean(x))])];
+  const tecnicos = [...new Set(ordens.map((o) => o.tecnicoId).filter((x): x is string => Boolean(x)))];
+  const [clientes, custos, projetosDasOs] = await Promise.all([
+    db.cliente.findMany({ where: { id: { in: ids } }, select: { id: true, nome: true } }),
+    db.usuario.findMany({ where: { id: { in: tecnicos } }, select: { id: true, custoHoraCentavos: true } }),
+    db.projeto.findMany({ where: { id: { in: ordens.map((o) => o.projetoId).filter((x): x is string => Boolean(x)) } }, select: { id: true, linhaId: true } }),
   ]);
   const nome = (id: string | null) => (id ? clientes.find((c) => c.id === id)?.nome ?? null : null);
   const out: Movimento[] = [];
@@ -160,8 +160,15 @@ export async function movimentos(empresaId: string, de: Date, ate: Date): Promis
  * para a margem não ficar bonita só porque o custo ficou "sem dono".
  */
 export async function resultadoPorLinha(empresaId: string, de: Date, ate: Date, mov?: Movimento[]) {
-  const lista = mov ?? (await movimentos(empresaId, de, ate));
-  const linhas = await dbDaEmpresa(empresaId).linhaServico.findMany({ orderBy: { ordem: "asc" }, select: { id: true, nome: true } });
+  const [lista, linhas] = await Promise.all([mov ?? movimentos(empresaId, de, ate), linhasOrdenadas(empresaId)]);
+  return calcularPorLinha(lista, linhas);
+}
+
+function linhasOrdenadas(empresaId: string) {
+  return dbDaEmpresa(empresaId).linhaServico.findMany({ orderBy: { ordem: "asc" }, select: { id: true, nome: true } });
+}
+
+function calcularPorLinha(lista: Movimento[], linhas: { id: string; nome: string }[]) {
   const receitaTotal = lista.filter((m) => m.tipo === "RECEITA").reduce((s, m) => s + m.valorCentavos, 0);
   const custoGeral = lista.filter((m) => m.tipo === "CUSTO" && !m.linhaId).reduce((s, m) => s + m.valorCentavos, 0);
   const receitaSemLinha = lista.filter((m) => m.tipo === "RECEITA" && !m.linhaId).reduce((s, m) => s + m.valorCentavos, 0);
@@ -181,16 +188,18 @@ export async function resultadoPorLinha(empresaId: string, de: Date, ate: Date, 
 
 export async function resultado(ctx: Contexto, de: Date, ate: Date) {
   exigirPerfil(ctx, ...GEREM);
-  const mov = await movimentos(ctx.empresaId, de, ate);
-  return { movimentos: mov, ...(await resultadoPorLinha(ctx.empresaId, de, ate, mov)) };
+  const [mov, linhas] = await Promise.all([movimentos(ctx.empresaId, de, ate), linhasOrdenadas(ctx.empresaId)]);
+  return { movimentos: mov, ...calcularPorLinha(mov, linhas) };
 }
 
 /** Margem por obra: valor da obra menos material e mão de obra das OS dela (todas, não só do período). */
 export async function margemPorObra(empresaId: string, de: Date, ate: Date) {
   const db = dbDaEmpresa(empresaId);
   const obras = await db.projeto.findMany({ where: { status: { in: ["ATIVO", "CONCLUIDO"] }, OR: [{ concluidoEm: null }, { concluidoEm: { gte: de, lt: ate } }] }, orderBy: { numero: "desc" }, take: 50 });
-  const ordens = await db.ordemServico.findMany({ where: { projetoId: { in: obras.map((o) => o.id) }, status: "CONCLUIDA" }, include: { itens: true } });
-  const custos = await db.usuario.findMany({ where: { id: { in: ordens.map((o) => o.tecnicoId).filter((x): x is string => Boolean(x)) } }, select: { id: true, custoHoraCentavos: true } });
+  const [ordens, custos] = await Promise.all([
+    db.ordemServico.findMany({ where: { projetoId: { in: obras.map((o) => o.id) }, status: "CONCLUIDA" }, include: { itens: true } }),
+    db.usuario.findMany({ where: { custoHoraCentavos: { not: null } }, select: { id: true, custoHoraCentavos: true } }),
+  ]);
   return obras.map((p) => {
     const os = ordens.filter((o) => o.projetoId === p.id);
     const material = os.reduce((s, o) => s + soma(o.itens, "custoUnitCentavos"), 0);
@@ -217,8 +226,7 @@ const reaisCsv = (c: number) => (c / 100).toFixed(2).replace(".", ",");
 /** Planilha (CSV com ; e vírgula decimal, abre direto no Excel em português) para o sistema fiscal/contábil do cliente. */
 export async function exportarCsv(ctx: Contexto, de: Date, ate: Date) {
   exigirPerfil(ctx, ...GEREM);
-  const mov = await movimentos(ctx.empresaId, de, ate);
-  const linhas = await dbDaEmpresa(ctx.empresaId).linhaServico.findMany({ select: { id: true, nome: true } });
+  const [mov, linhas] = await Promise.all([movimentos(ctx.empresaId, de, ate), linhasOrdenadas(ctx.empresaId)]);
   const cab = ["Data", "Tipo", "Origem", "Descrição", "Linha", "Cliente", "Valor (R$)", "Referência"];
   const corpo = mov.map((m) => [
     fmtDataCsv.format(m.data), m.tipo === "RECEITA" ? "Receita" : "Custo", ROTULO_ORIGEM[m.origem], m.descricao,

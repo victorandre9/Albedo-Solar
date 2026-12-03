@@ -6,7 +6,7 @@ function criarCliente() {
   if (!connectionString) {
     throw new Error("DATABASE_URL não configurada. Veja .env.example.");
   }
-  return new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
+  return new PrismaClient({ adapter: new PrismaPg({ connectionString, max: 10, idleTimeoutMillis: 5 * 60_000 }) });
 }
 
 const global = globalThis as unknown as { __albedoPrisma?: PrismaClient };

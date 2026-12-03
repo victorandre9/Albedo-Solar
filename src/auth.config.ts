@@ -11,7 +11,7 @@ function segredo(): string | undefined {
   return base ? createHash("sha256").update(`albedo-auth:${base}`).digest("base64url") : undefined;
 }
 
-const PUBLICAS = ["/entrar", "/api/auth", "/manifest.webmanifest", "/marcas", "/_next", "/proposta", "/sw.js"];
+const PUBLICAS = ["/entrar", "/api/auth", "/api/aquecer", "/manifest.webmanifest", "/marcas", "/_next", "/proposta", "/sw.js"];
 
 export function rotaPublica(caminho: string) {
   return PUBLICAS.some((p) => caminho === p || caminho.startsWith(`${p}/`));

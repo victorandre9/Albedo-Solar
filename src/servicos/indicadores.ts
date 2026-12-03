@@ -8,7 +8,7 @@ import { custosFrota } from "./frota";
 import { carteiraVencimentos } from "./laudos";
 import { diasParadosPorOrgao, listarProcessos } from "./orgaos";
 import { quadroEquipe } from "./pessoas";
-import { espelhoInterno } from "./ponto";
+import { espelhosInternos } from "./ponto";
 import { alertasFerramentas } from "./ferramentas";
 
 const VEEM = ["FINANCEIRO", "GESTOR_COMERCIAL"] as const;
@@ -49,7 +49,15 @@ export async function indicadoresDono(ctx: Contexto, de: Date, ate: Date, agora 
     db.usuario.findMany({ where: { ativo: true, perfis: { has: "TECNICO" } }, select: { id: true, nome: true, custoHoraCentavos: true } }),
     db.ordemServico.findMany({ where: { status: "CONCLUIDA", concluidaEm: { gte: de, lt: ate }, tecnicoId: { not: null } }, select: { tecnicoId: true, iniciadaEm: true, concluidaEm: true, duracaoMin: true } }),
   ]);
-  const resultado = await resultadoPorLinha(empresaId, de, ate, mov);
+  const deIso = hojeIso(de);
+  const ateIso = hojeIso(new Date(ate.getTime() - 1));
+  const [resultado, espelhoPorId, vendedores, clientesOrc, linhas] = await Promise.all([
+    resultadoPorLinha(empresaId, de, ate, mov),
+    espelhosInternos(empresaId, tecnicos.map((t) => t.id), deIso, ateIso),
+    db.usuario.findMany({ where: { id: { in: [...new Set(enviados.map((o) => o.vendedorId))] } }, select: { id: true, nome: true, perfis: true } }),
+    db.cliente.findMany({ where: { id: { in: [...new Set([...enviados, ...aprovados].map((o) => o.clienteId))] } }, select: { id: true, origem: true } }),
+    db.linhaServico.findMany({ select: { id: true, nome: true }, orderBy: { ordem: "asc" } }),
+  ]);
 
   // 1. Chegada no plantão
   const chegadas = chamados.map((c) => ({ min: (c.chegadaEm!.getTime() - c.abertoEm.getTime()) / 60_000, noPrazo: c.chegadaEm! <= c.prazoChegada }));
@@ -60,9 +68,10 @@ export async function indicadoresDono(ctx: Contexto, de: Date, ate: Date, agora 
   };
 
   // 5 e 6. Produtividade e horas extras (ponto é gerencial)
-  const deIso = hojeIso(de);
-  const ateIso = hojeIso(new Date(ate.getTime() - 1));
-  const espelhos = await Promise.all(tecnicos.map((t) => espelhoInterno(empresaId, t.id, deIso, ateIso).then((e) => ({ t, e }))));
+  const espelhos = tecnicos.flatMap((t) => {
+    const e = espelhoPorId.get(t.id);
+    return e ? [{ t, e }] : [];
+  });
   const porTecnico = espelhos.map(({ t, e }) => {
     const emOsMin = osTecnicos.filter((o) => o.tecnicoId === t.id).reduce((s, o) => s + minutosOS(o), 0);
     return { id: t.id, nome: t.nome, trabalhadoMin: e.totais.trabalhadoMin, emOsMin: Math.round(emOsMin), produtividade: taxa(emOsMin, e.totais.trabalhadoMin), extraMin: e.totais.extraMin, extraCentavos: e.totais.extraCentavos, sobreavisoMin: e.totais.sobreavisoMin };
@@ -80,9 +89,6 @@ export async function indicadoresDono(ctx: Contexto, de: Date, ate: Date, agora 
   const caros = frota.mediaPorKmCentavos ? comKm.filter((v) => v.custoPorKmCentavos! > frota.mediaPorKmCentavos! * FATOR_VEICULO_CARO) : [];
 
   // 11. Conversão de orçamento
-  const vendedores = await db.usuario.findMany({ where: { id: { in: [...new Set(enviados.map((o) => o.vendedorId))] } }, select: { id: true, nome: true, perfis: true } });
-  const clientesOrc = await db.cliente.findMany({ where: { id: { in: [...new Set([...enviados, ...aprovados].map((o) => o.clienteId))] } }, select: { id: true, origem: true } });
-  const linhas = await db.linhaServico.findMany({ select: { id: true, nome: true }, orderBy: { ordem: "asc" } });
   const ehAprovado = (s: string) => s === "APROVADO";
   const conv = (lista: typeof enviados) => ({ enviados: lista.length, aprovados: lista.filter((o) => ehAprovado(o.status)).length, taxa: taxa(lista.filter((o) => ehAprovado(o.status)).length, lista.length) });
   const tipoVendedor = (id: string) => (vendedores.find((v) => v.id === id)?.perfis.includes("VENDEDOR_EXTERNO") ? "Externo" : "Interno");

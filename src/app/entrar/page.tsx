@@ -3,6 +3,7 @@ import Image from "next/image";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { carregarContexto } from "@/servicos/autenticacao";
+import { Aquecer } from "@/components/layout/Aquecer";
 import { Marca } from "@/components/layout/Marca";
 import { Campo } from "@/components/ui/campos";
 import { BotaoEnviar, Formulario } from "@/components/ui/formulario";
@@ -20,6 +21,7 @@ export default async function Entrar() {
     const [nome1, nome2] = tema.marca.partes;
     return (
       <div className="relative min-h-dvh overflow-hidden">
+        <Aquecer />
         {/* logo grande translúcida ao fundo (decorativa) */}
         <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 flex items-center justify-center">
           <Image src={tema.marca.logo} alt="" width={900} height={900} className="h-[115vmin] w-[115vmin] max-w-none opacity-[0.12]" priority />
@@ -59,6 +61,7 @@ export default async function Entrar() {
   }
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-6 px-4 py-10">
+      <Aquecer />
       <Marca marca={tema.marca} tamanho={64} />
       <div>
         <h1 className="text-3xl font-extrabold">Entrar</h1>

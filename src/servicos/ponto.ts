@@ -130,35 +130,57 @@ export async function espelho(ctx: Contexto, usuarioId: string, de: string, ate:
 
 /** Espelho sem checagem de perfil (uso interno: indicadores do dono). */
 export async function espelhoInterno(empresaId: string, usuarioId: string, de: string, ate: string) {
-  const ctx = { empresaId };
+  const r = (await espelhosInternos(empresaId, [usuarioId], de, ate)).get(usuarioId);
+  if (!r) throw naoEncontrado("Pessoa");
+  return r;
+}
+
+type Espelho = {
+  nome: string;
+  jornadaDiariaMin: number;
+  dias: { dia: string; marcas: Marca[]; trabalhadoMin: number; extraMin: number; incompleto: boolean }[];
+  totais: { trabalhadoMin: number; extraMin: number; sobreavisoMin: number; acionadoMin: number; extraCentavos: number | null };
+};
+
+/** Espelho de várias pessoas com 5 consultas no total (painel do dono). */
+export async function espelhosInternos(empresaId: string, usuarioIds: string[], de: string, ate: string): Promise<Map<string, Espelho>> {
   const ini = dia(de).ini;
   const fim = dia(ate).fim;
   if (fim <= ini) throw new ErroDominio("INVALIDO", "O fim do período precisa ser depois do início.");
   if (fim.getTime() - ini.getTime() > 62 * 86_400_000) throw new ErroDominio("INVALIDO", "Período de no máximo 62 dias.");
-  const db = dbDaEmpresa(ctx.empresaId);
-  const [marcas, emp, usuario, escalas, chamados] = await Promise.all([
-    marcasEntre(ctx.empresaId, usuarioId, ini, fim),
-    jornadaEmpresa(ctx.empresaId),
-    db.usuario.findFirst({ where: { id: usuarioId }, select: { nome: true, custoHoraCentavos: true } }),
-    db.escalaPlantao.findMany({ where: { tecnicoId: usuarioId, fim: { gt: ini }, inicio: { lt: fim } } }),
-    db.chamado.findMany({ where: { tecnicoId: usuarioId, despachadoEm: { gte: ini, lt: fim }, resolvidoEm: { not: null } }, select: { despachadoEm: true, resolvidoEm: true } }),
+  const saida = new Map<string, Espelho>();
+  if (!usuarioIds.length) return saida;
+  const db = dbDaEmpresa(empresaId);
+  const [todasMarcas, emp, usuarios, escalas, chamados] = await Promise.all([
+    db.marcacaoPonto.findMany({
+      where: { usuarioId: { in: usuarioIds }, anuladaEm: null, em: { gte: new Date(ini.getTime() - JORNADA_MAX_MS), lt: new Date(fim.getTime() + JORNADA_MAX_MS) } },
+      orderBy: { em: "asc" },
+      select: { id: true, tipo: true, em: true, origem: true, usuarioId: true },
+    }),
+    jornadaEmpresa(empresaId),
+    db.usuario.findMany({ where: { id: { in: usuarioIds } }, select: { id: true, nome: true, custoHoraCentavos: true } }),
+    db.escalaPlantao.findMany({ where: { tecnicoId: { in: usuarioIds }, fim: { gt: ini }, inicio: { lt: fim } } }),
+    db.chamado.findMany({ where: { tecnicoId: { in: usuarioIds }, despachadoEm: { gte: ini, lt: fim }, resolvidoEm: { not: null } }, select: { tecnicoId: true, despachadoEm: true, resolvidoEm: true } }),
   ]);
-  if (!usuario) throw naoEncontrado("Pessoa");
-  const dias = jornadas(marcas)
-    .filter((j) => j.dia >= de && j.dia <= ate)
-    .reduce<Record<string, { dia: string; marcas: Marca[]; trabalhadoMin: number }>>((acc, j) => {
-      const d = (acc[j.dia] ??= { dia: j.dia, marcas: [], trabalhadoMin: 0 });
-      d.marcas.push(...j.marcas);
-      d.trabalhadoMin += j.trabalhadoMin;
-      return acc;
-    }, {});
-  const lista = Object.values(dias).map((d) => ({ ...d, extraMin: Math.max(0, d.trabalhadoMin - emp.jornadaDiariaMin), incompleto: d.marcas.length % 2 === 1 }));
-  const trabalhadoMin = lista.reduce((s, d) => s + d.trabalhadoMin, 0);
-  const extraMin = lista.reduce((s, d) => s + d.extraMin, 0);
-  const sobreavisoMin = escalas.reduce((s, e) => s + sobreposicaoMin(e.inicio, e.fim, ini, fim), 0);
-  const acionadoMin = chamados.reduce((s, c) => s + sobreposicaoMin(c.despachadoEm!, c.resolvidoEm!, ini, fim), 0);
-  const extraCentavos = usuario.custoHoraCentavos != null ? Math.round((extraMin / 60) * usuario.custoHoraCentavos * (1 + emp.percHoraExtra / 100)) : null;
-  return { nome: usuario.nome, jornadaDiariaMin: emp.jornadaDiariaMin, dias: lista, totais: { trabalhadoMin, extraMin, sobreavisoMin, acionadoMin, extraCentavos } };
+  for (const usuario of usuarios) {
+    const marcas = todasMarcas.filter((m) => m.usuarioId === usuario.id).map((m) => ({ id: m.id, tipo: m.tipo, em: m.em, origem: m.origem }));
+    const dias = jornadas(marcas)
+      .filter((j) => j.dia >= de && j.dia <= ate)
+      .reduce<Record<string, { dia: string; marcas: Marca[]; trabalhadoMin: number }>>((acc, j) => {
+        const d = (acc[j.dia] ??= { dia: j.dia, marcas: [], trabalhadoMin: 0 });
+        d.marcas.push(...j.marcas);
+        d.trabalhadoMin += j.trabalhadoMin;
+        return acc;
+      }, {});
+    const lista = Object.values(dias).map((d) => ({ ...d, extraMin: Math.max(0, d.trabalhadoMin - emp.jornadaDiariaMin), incompleto: d.marcas.length % 2 === 1 }));
+    const trabalhadoMin = lista.reduce((s, d) => s + d.trabalhadoMin, 0);
+    const extraMin = lista.reduce((s, d) => s + d.extraMin, 0);
+    const sobreavisoMin = escalas.filter((e) => e.tecnicoId === usuario.id).reduce((s, e) => s + sobreposicaoMin(e.inicio, e.fim, ini, fim), 0);
+    const acionadoMin = chamados.filter((c) => c.tecnicoId === usuario.id).reduce((s, c) => s + sobreposicaoMin(c.despachadoEm!, c.resolvidoEm!, ini, fim), 0);
+    const extraCentavos = usuario.custoHoraCentavos != null ? Math.round((extraMin / 60) * usuario.custoHoraCentavos * (1 + emp.percHoraExtra / 100)) : null;
+    saida.set(usuario.id, { nome: usuario.nome, jornadaDiariaMin: emp.jornadaDiariaMin, dias: lista, totais: { trabalhadoMin, extraMin, sobreavisoMin, acionadoMin, extraCentavos } });
+  }
+  return saida;
 }
 
 const pedido = z.discriminatedUnion("acao", [
