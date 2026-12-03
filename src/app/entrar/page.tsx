@@ -6,7 +6,8 @@ import { Marca } from "@/components/layout/Marca";
 import { Campo } from "@/components/ui/campos";
 import { BotaoEnviar, Formulario } from "@/components/ui/formulario";
 import { temaDaEmpresaAtual } from "@/lib/tema/empresa";
-import { entrar } from "@/app/acoes/sessao";
+import { entrar, entrarDemonstracao } from "@/app/acoes/sessao";
+import { modoDemonstracao, PERFIS_DEMONSTRACAO } from "@/lib/demonstracao";
 
 export const metadata: Metadata = { title: "Entrar" };
 
@@ -14,6 +15,30 @@ export default async function Entrar() {
   // Sessão com usuário ainda válido no banco vai direto; inválida fica aqui para novo login.
   if (await carregarContexto((await auth())?.user?.id ?? "")) redirect("/");
   const tema = await temaDaEmpresaAtual();
+  if (modoDemonstracao()) {
+    return (
+      <main className="mx-auto flex min-h-dvh max-w-3xl flex-col justify-center gap-6 px-4 py-10">
+        <Marca marca={tema.marca} tamanho={64} />
+        <div>
+          <h1 className="text-3xl font-extrabold">Demonstração</h1>
+          <p className="mt-1 text-texto-suave">Escolha um tipo de usuário para navegar. Todos os dados são de exemplo.</p>
+        </div>
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {PERFIS_DEMONSTRACAO.map((p) => (
+            <li key={p.chave}>
+              <Formulario acao={entrarDemonstracao} rotulo={`Entrar como ${p.rotulo}`}>
+                <input type="hidden" name="perfil" value={p.chave} />
+                <button type="submit" className="relevo flex min-h-20 w-full flex-col items-start gap-1 rounded-2xl border border-borda bg-superficie p-4 text-left hover:border-borda-forte hover:bg-fundo">
+                  <span className="text-lg font-bold">{p.rotulo}</span>
+                  <span className="text-sm text-texto-suave">{p.descricao}</span>
+                </button>
+              </Formulario>
+            </li>
+          ))}
+        </ul>
+      </main>
+    );
+  }
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-6 px-4 py-10">
       <Marca marca={tema.marca} tamanho={64} />
