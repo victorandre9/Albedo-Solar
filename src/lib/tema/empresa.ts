@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { headers } from "next/headers";
 import { unstable_rethrow } from "next/navigation";
 import { auth } from "@/auth";
@@ -19,25 +20,45 @@ function temaDe(json: unknown): Tema {
   }
 }
 
+// Tema muda raramente: guarda em memória por instância (5 min) para não ir ao banco a cada tela.
+const VALIDADE_MS = 5 * 60 * 1000;
+const memoria = new Map<string, { valor: Tema | null; ate: number }>();
+
+async function lembrar(chave: string, buscar: () => Promise<Tema | null>): Promise<Tema | null> {
+  const agora = Date.now();
+  const m = memoria.get(chave);
+  if (m && m.ate > agora) return m.valor;
+  const valor = await buscar();
+  if (memoria.size > 500) memoria.clear();
+  memoria.set(chave, { valor, ate: agora + VALIDADE_MS });
+  return valor;
+}
+
 /**
  * Tema da empresa atual: pelo domínio próprio (white-label) ou pela sessão.
- * Sem banco configurado, cai no tema padrão.
+ * Sem banco configurado, cai no tema padrão. Uma busca por requisição.
  */
-export async function temaDaEmpresaAtual(): Promise<Tema> {
+export const temaDaEmpresaAtual = cache(async (): Promise<Tema> => {
   if (!process.env.DATABASE_URL) return TEMA_PADRAO;
   try {
     const host = (await headers()).get("host")?.split(":")[0]?.trim().toLowerCase();
     if (host) {
-      const porDominio = await prisma.empresa.findUnique({ where: { dominio: host }, select: { tema: true } });
-      if (porDominio) return temaDe(porDominio.tema);
+      const porDominio = await lembrar(`d:${host}`, async () => {
+        const e = await prisma.empresa.findUnique({ where: { dominio: host }, select: { tema: true } });
+        return e ? temaDe(e.tema) : null;
+      });
+      if (porDominio) return porDominio;
     }
     const empresaId = (await auth())?.user?.empresaId;
     if (!empresaId) return TEMA_PADRAO;
-    const e = await prisma.empresa.findUnique({ where: { id: empresaId }, select: { tema: true } });
-    return temaDe(e?.tema);
+    const tema = await lembrar(`e:${empresaId}`, async () => {
+      const e = await prisma.empresa.findUnique({ where: { id: empresaId }, select: { tema: true } });
+      return temaDe(e?.tema);
+    });
+    return tema ?? TEMA_PADRAO;
   } catch (e) {
     unstable_rethrow(e);
     console.error("Falha ao carregar tema da empresa.", e);
     return TEMA_PADRAO;
   }
-}
+});
