@@ -95,16 +95,16 @@
   color: var(--cor-texto);
   background-color: var(--cor-primaria-suave);
   background-image:
-    radial-gradient(120% 100% at 100% 0%, rgb(255 255 255 / 0.9), transparent 55%),
-    linear-gradient(135deg, var(--grad-primaria-suave));
+    radial-gradient(120% 100% at 100% 0%, rgb(255 255 255 / 0.6), transparent 55%),
+    linear-gradient(135deg, color-mix(in srgb, var(--cor-primaria) 14%, var(--cor-primaria-suave)), color-mix(in srgb, var(--cor-primaria) 30%, var(--cor-primaria-suave)));
 }
 
 @utility vidro-ouro {
   color: var(--cor-texto);
   background-color: var(--cor-destaque-suave);
   background-image:
-    radial-gradient(120% 100% at 100% 0%, rgb(255 255 255 / 0.9), transparent 55%),
-    linear-gradient(135deg, var(--grad-destaque-suave));
+    radial-gradient(120% 100% at 100% 0%, rgb(255 255 255 / 0.6), transparent 55%),
+    linear-gradient(135deg, color-mix(in srgb, var(--cor-destaque) 22%, var(--cor-destaque-suave)), color-mix(in srgb, var(--cor-destaque) 45%, var(--cor-destaque-suave)));
 }
 
 /* Nome da marca em gradiente. Logotipo: isento da regra de contraste (WCAG 1.4.3). */

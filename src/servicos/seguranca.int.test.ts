@@ -4,7 +4,7 @@ import { limparBanco, criarEmpresa } from "@/test/banco";
 import { provisionarEmpresa } from "./empresa";
 import { carregarContexto } from "./autenticacao";
 import { atualizarUsuario, criarUsuario } from "./usuarios";
-import { registrarTentativa, LIMITES_LOGIN } from "@/lib/auth/limite";
+import { registrarTentativa, limparTentativas, LIMITES_LOGIN } from "@/lib/auth/limite";
 import type { Contexto } from "./contexto";
 
 const SENHA = "senha-de-teste-123";
@@ -48,6 +48,13 @@ describe("limite de login no banco", () => {
   it("bloqueia IP que tenta muitos e-mails", async () => {
     for (let i = 0; i < LIMITES_LOGIN.porIp; i++) await registrarTentativa(`u${i}@x.exemplo`, "9.9.9.9");
     expect(await registrarTentativa("outro@x.exemplo", "9.9.9.9")).toBe(false);
+  });
+
+  it("logins certos (trocar de usuário na demonstração) não travam o IP", async () => {
+    for (let i = 0; i < LIMITES_LOGIN.porIp + 10; i++) {
+      expect(await registrarTentativa(`u${i % 8}@x.exemplo`, "8.8.8.8")).toBe(true);
+      await limparTentativas(`u${i % 8}@x.exemplo`, "8.8.8.8");
+    }
   });
 });
 

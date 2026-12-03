@@ -36,7 +36,8 @@ export function ipDe(h: Headers): string {
   return h.get("x-real-ip") ?? h.get("x-forwarded-for")?.split(",").at(-1)?.trim() ?? "desconhecido";
 }
 
-/** Login certo zera a contagem daquela conta naquele IP. */
+/** Login certo zera a contagem daquela conta naquele IP e não conta no limite do IP (troca de usuário não trava). */
 export async function limparTentativas(email: string, ip: string) {
-  await prisma.tentativaLogin.deleteMany({ where: { chave: `conta:${email}|${ip}` } });
+  const ultimaDoIp = await prisma.tentativaLogin.findFirst({ where: { chave: `ip:${ip}` }, orderBy: { criadaEm: "desc" }, select: { id: true } });
+  await prisma.tentativaLogin.deleteMany({ where: { OR: [{ chave: `conta:${email}|${ip}` }, ...(ultimaDoIp ? [{ id: ultimaDoIp.id }] : [])] } });
 }

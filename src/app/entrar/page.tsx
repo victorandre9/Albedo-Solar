@@ -33,7 +33,7 @@ export default async function Entrar() {
                   <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-1/2 rounded-t-3xl bg-linear-to-b from-white/50 to-white/0" />
                   <span aria-hidden="true" className={`absolute inset-y-4 left-0 w-1.5 rounded-r-full ${i % 2 ? "fundo-destaque" : "fundo-marca"}`} />
                   <span className="text-xl font-extrabold">{p.rotulo}</span>
-                  <span className="text-sm text-texto-suave">{p.descricao}</span>
+                  <span className="text-sm text-texto/80">{p.descricao}</span>
                 </button>
               </Formulario>
             </li>
