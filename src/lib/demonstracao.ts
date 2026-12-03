@@ -1,6 +1,6 @@
 /**
  * Modo demonstração (protótipo para o cliente): a tela de login mostra um botão por tipo de usuário.
- * Só liga com MODO_DEMONSTRACAO=1 no ambiente. Desligue ao entregar com logins reais.
+ * Ligado por padrão no protótipo. Para desligar (logins reais), defina MODO_DEMONSTRACAO=0 no ambiente.
  * Só entra nas contas de exemplo abaixo, com a senha do seed (que fica no servidor).
  */
 export const PERFIS_DEMONSTRACAO = [
@@ -14,4 +14,4 @@ export const PERFIS_DEMONSTRACAO = [
   { chave: "financeiro", rotulo: "Financeiro", descricao: "Resultado gerencial, contas e planilha", email: "financeiro@greensol.exemplo" },
 ] as const;
 
-export const modoDemonstracao = () => process.env.MODO_DEMONSTRACAO === "1";
+export const modoDemonstracao = () => process.env.MODO_DEMONSTRACAO !== "0";
