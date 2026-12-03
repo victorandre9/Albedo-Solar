@@ -167,6 +167,12 @@ export async function configurarPessoas(ctx: Contexto, e: z.input<typeof config>
 /** Quadro da equipe de campo: treinamentos, EPI vencendo e aptidão para escala. */
 export async function situacaoEquipe(ctx: Contexto, agora = new Date()) {
   exigirPerfil(ctx, ...GEREM);
+  return quadroEquipe(ctx.empresaId, agora);
+}
+
+/** Quadro sem checagem de perfil (uso interno: indicadores do dono). */
+export async function quadroEquipe(empresaId: string, agora = new Date()) {
+  const ctx = { empresaId };
   const db = dbDaEmpresa(ctx.empresaId);
   const aviso = await db.prazo.findFirst({ where: { chave: "epi.aviso" } });
   const limiteEpi = somarPrazo(agora, aviso ?? { valor: 30, unidade: "DIAS" });

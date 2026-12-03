@@ -1,0 +1,160 @@
+import { dbDaEmpresa } from "@/lib/db";
+import { hojeIso } from "@/lib/datas";
+import { exigirPerfil, type Contexto } from "./contexto";
+import { ErroDominio } from "./erros";
+import { margemPorObra, movimentos, resultadoPorLinha } from "./financeiro";
+import { metricasOS } from "./ordens";
+import { custosFrota } from "./frota";
+import { carteiraVencimentos } from "./laudos";
+import { diasParadosPorOrgao, listarProcessos } from "./orgaos";
+import { quadroEquipe } from "./pessoas";
+import { espelhoInterno } from "./ponto";
+import { alertasFerramentas } from "./ferramentas";
+
+const VEEM = ["FINANCEIRO", "GESTOR_COMERCIAL"] as const;
+const DIA = 86_400_000;
+/** Período máximo do painel (o espelho de ponto aceita até 62 dias). */
+const MAXIMO_DIAS = 62;
+/** Veículo "caro" quando o custo por km passa a média da frota nesta proporção. */
+const FATOR_VEICULO_CARO = 1.3;
+
+
+const taxa = (a: number, b: number) => (b > 0 ? a / b : null);
+
+function agrupar<T>(itens: T[], chave: (t: T) => string) {
+  const m = new Map<string, T[]>();
+  for (const i of itens) m.set(chave(i), [...(m.get(chave(i)) ?? []), i]);
+  return m;
+}
+
+/** Os 15 indicadores do dono, com dados reais do período. */
+export async function indicadoresDono(ctx: Contexto, de: Date, ate: Date, agora = new Date()) {
+  exigirPerfil(ctx, ...VEEM);
+  if (!(ate > de) || ate.getTime() - de.getTime() > MAXIMO_DIAS * DIA) throw new ErroDominio("INVALIDO", `Período de até ${MAXIMO_DIAS} dias.`);
+  const empresaId = ctx.empresaId;
+  const db = dbDaEmpresa(empresaId);
+
+  const [mov, obras, os, frota, carteira, orgaos, equipe, chamados, enviados, leads, aprovados, tecnicos, osTecnicos] = await Promise.all([
+    movimentos(empresaId, de, ate),
+    margemPorObra(empresaId, de, ate),
+    metricasOS(ctx, de, ate),
+    custosFrota(ctx, de, ate),
+    carteiraVencimentos(ctx, agora),
+    diasParadosPorOrgao(ctx, de, ate),
+    quadroEquipe(empresaId, agora),
+    db.chamado.findMany({ where: { chegadaEm: { gte: de, lt: ate } }, select: { abertoEm: true, chegadaEm: true, prazoChegada: true } }),
+    db.orcamento.findMany({ where: { enviadoEm: { gte: de, lt: ate } }, select: { status: true, linhaId: true, vendedorId: true, clienteId: true } }),
+    db.lead.findMany({ where: { criadoEm: { gte: de, lt: ate } }, select: { origem: true, bairro: true } }),
+    db.orcamento.findMany({ where: { aprovadoEm: { gte: de, lt: ate } }, select: { clienteId: true } }),
+    db.usuario.findMany({ where: { ativo: true, perfis: { has: "TECNICO" } }, select: { id: true, nome: true, custoHoraCentavos: true } }),
+    db.ordemServico.findMany({ where: { status: "CONCLUIDA", concluidaEm: { gte: de, lt: ate }, tecnicoId: { not: null } }, select: { tecnicoId: true, iniciadaEm: true, concluidaEm: true, duracaoMin: true } }),
+  ]);
+  const resultado = await resultadoPorLinha(empresaId, de, ate, mov);
+
+  // 1. Chegada no plantão
+  const chegadas = chamados.map((c) => ({ min: (c.chegadaEm!.getTime() - c.abertoEm.getTime()) / 60_000, noPrazo: c.chegadaEm! <= c.prazoChegada }));
+  const plantao = {
+    atendidos: chegadas.length,
+    mediaMin: chegadas.length ? Math.round(chegadas.reduce((s, c) => s + c.min, 0) / chegadas.length) : null,
+    dentroDoPrazo: taxa(chegadas.filter((c) => c.noPrazo).length, chegadas.length),
+  };
+
+  // 5 e 6. Produtividade e horas extras (ponto é gerencial)
+  const deIso = hojeIso(de);
+  const ateIso = hojeIso(new Date(ate.getTime() - 1));
+  const espelhos = await Promise.all(tecnicos.map((t) => espelhoInterno(empresaId, t.id, deIso, ateIso).then((e) => ({ t, e }))));
+  const porTecnico = espelhos.map(({ t, e }) => {
+    const emOsMin = osTecnicos.filter((o) => o.tecnicoId === t.id).reduce((s, o) => s + (o.iniciadaEm ? (o.concluidaEm!.getTime() - o.iniciadaEm.getTime()) / 60_000 : o.duracaoMin), 0);
+    return { id: t.id, nome: t.nome, trabalhadoMin: e.totais.trabalhadoMin, emOsMin: Math.round(emOsMin), produtividade: taxa(emOsMin, e.totais.trabalhadoMin), extraMin: e.totais.extraMin, extraCentavos: e.totais.extraCentavos, sobreavisoMin: e.totais.sobreavisoMin };
+  });
+  const trabalhadoTotal = porTecnico.reduce((s, t) => s + t.trabalhadoMin, 0);
+  const horasExtras = {
+    minutos: porTecnico.reduce((s, t) => s + t.extraMin, 0),
+    centavos: porTecnico.reduce((s, t) => s + (t.extraCentavos ?? 0), 0),
+    semCustoHora: porTecnico.filter((t) => t.extraMin > 0 && t.extraCentavos === null).map((t) => t.nome),
+    maior: ([...porTecnico].sort((a, b) => b.extraMin - a.extraMin)[0] as (typeof porTecnico)[number] | undefined) ?? null,
+  };
+
+  // 7 e 8. Frota
+  const comKm = frota.veiculos.filter((v) => v.custoPorKmCentavos !== null);
+  const caros = frota.mediaPorKmCentavos ? comKm.filter((v) => v.custoPorKmCentavos! > frota.mediaPorKmCentavos! * FATOR_VEICULO_CARO) : [];
+
+  // 11. Conversão de orçamento
+  const vendedores = await db.usuario.findMany({ where: { id: { in: [...new Set(enviados.map((o) => o.vendedorId))] } }, select: { id: true, nome: true, perfis: true } });
+  const clientesOrc = await db.cliente.findMany({ where: { id: { in: [...new Set([...enviados, ...aprovados].map((o) => o.clienteId))] } }, select: { id: true, origem: true } });
+  const linhas = await db.linhaServico.findMany({ select: { id: true, nome: true }, orderBy: { ordem: "asc" } });
+  const ehAprovado = (s: string) => s === "APROVADO";
+  const conv = (lista: typeof enviados) => ({ enviados: lista.length, aprovados: lista.filter((o) => ehAprovado(o.status)).length, taxa: taxa(lista.filter((o) => ehAprovado(o.status)).length, lista.length) });
+  const tipoVendedor = (id: string) => (vendedores.find((v) => v.id === id)?.perfis.includes("VENDEDOR_EXTERNO") ? "Externo" : "Interno");
+  const origemCliente = (id: string) => clientesOrc.find((c) => c.id === id)?.origem ?? "SEM_ORIGEM";
+  const conversao = {
+    geral: conv(enviados),
+    porLinha: [...agrupar(enviados, (o) => o.linhaId ?? "")].map(([id, l]) => ({ nome: linhas.find((x) => x.id === id)?.nome ?? "Sem linha", ...conv(l) })),
+    porOrigem: [...agrupar(enviados, (o) => origemCliente(o.clienteId))].map(([origem, l]) => ({ nome: origem, ...conv(l) })),
+    porVendedor: [...agrupar(enviados, (o) => o.vendedorId)].map(([id, l]) => ({ nome: vendedores.find((v) => v.id === id)?.nome ?? "—", tipo: tipoVendedor(id), ...conv(l) })).sort((a, b) => a.tipo.localeCompare(b.tipo) || b.enviados - a.enviados),
+    porTipoVendedor: [...agrupar(enviados, (o) => tipoVendedor(o.vendedorId))].map(([tipo, l]) => ({ nome: tipo, ...conv(l) })),
+  };
+
+  // 13. Origem dos clientes
+  const contar = (xs: string[]) => [...agrupar(xs, (x) => x)].map(([nome, l]) => ({ nome, quantidade: l.length })).sort((a, b) => b.quantidade - a.quantidade);
+  const origem = {
+    leadsPorCanal: contar(leads.map((l) => l.origem)),
+    leadsPorBairro: contar(leads.map((l) => l.bairro?.trim() || "Sem bairro")).slice(0, 10),
+    vendasPorCanal: contar(aprovados.map((o) => origemCliente(o.clienteId))),
+  };
+
+  // 15. Equipe em dia com segurança
+  const emDia = equipe.filter((t) => t.apto && t.epiVencendo.length === 0 && t.treinamentoVencendo.every((x) => x.validoAte > agora));
+  const seguranca = { emDia: emDia.length, total: equipe.length, taxa: taxa(emDia.length, equipe.length), pendentes: equipe.filter((t) => !emDia.includes(t)).map((t) => ({ nome: t.nome, faltando: t.faltando, epiVencendo: t.epiVencendo.length })) };
+
+  const laudos = {
+    vencidos: carteira.vencidos.length,
+    ate30: carteira.ate30.length,
+    ate60: carteira.ate60.length,
+    ate90: carteira.ate90.length,
+    valorEmRiscoCentavos: carteira.valorEmRisco,
+  };
+
+  return {
+    plantao, // 1
+    primeiraVisita: { taxa: os.concluidas ? os.primeiraVisita : null, concluidas: os.concluidas }, // 2
+    receitaPorLinha: resultado, // 3 (e 12: ticket médio por linha)
+    margemPorObra: obras, // 4
+    produtividade: { taxa: taxa(porTecnico.reduce((s, t) => s + t.emOsMin, 0), trabalhadoTotal), porTecnico }, // 5
+    horasExtras, // 6
+    frota: { mediaPorKmCentavos: frota.mediaPorKmCentavos, veiculos: frota.veiculos }, // 7
+    veiculosCaros: caros, // 8
+    retrabalho: { taxa: os.concluidas ? os.retrabalho : null, retornos: os.retornos }, // 9
+    laudos, // 10
+    conversao, // 11
+    origem, // 13
+    orgaos, // 14
+    seguranca, // 15
+  };
+}
+
+/** "Decida hoje": o que pede ação agora, com link. Só itens reais (lista vazia quando está tudo em dia). */
+export async function decidaHoje(ctx: Contexto, agora = new Date()) {
+  exigirPerfil(ctx, ...VEEM);
+  const db = dbDaEmpresa(ctx.empresaId);
+  const tresDias = new Date(agora.getTime() - 3 * DIA);
+  const [carteira, processos, semRetorno, osAtrasadas, ferr, contas] = await Promise.all([
+    carteiraVencimentos(ctx, agora),
+    listarProcessos(ctx, { abertos: true }, agora),
+    db.orcamento.count({ where: { status: "ENVIADO", enviadoEm: { lt: tresDias } } }),
+    db.ordemServico.count({ where: { status: "AGENDADA", agendadaPara: { lt: new Date(agora.getTime() - DIA) } } }),
+    alertasFerramentas(ctx, agora),
+    db.lancamento.count({ where: { pagoEm: null, canceladoEm: null, vencimento: { lt: agora } } }),
+  ]);
+  const itens: { destaque: string; texto: string; href: string }[] = [];
+  const n60 = carteira.vencidos.length + carteira.ate30.length + carteira.ate60.length;
+  if (n60) itens.push({ destaque: `${n60} laudo${n60 > 1 ? "s" : ""} de clientes`, texto: "vencidos ou vencendo em 60 dias", href: "/laudos/vencimentos" });
+  const atrasados = processos.filter((p) => p.atrasado);
+  if (atrasados.length) itens.push({ destaque: `${atrasados.length} processo${atrasados.length > 1 ? "s" : ""} em órgão`, texto: "com prazo de resposta estourado", href: "/orgaos" });
+  if (semRetorno) itens.push({ destaque: `${semRetorno} orçamento${semRetorno > 1 ? "s" : ""}`, texto: "enviados há mais de 3 dias sem resposta", href: "/comercial" });
+  if (osAtrasadas) itens.push({ destaque: `${osAtrasadas} OS`, texto: "agendadas para antes de ontem e não iniciadas", href: "/ordens-de-servico" });
+  const cal = ferr.calibracaoVencendo.length;
+  if (cal) itens.push({ destaque: `${cal} instrumento${cal > 1 ? "s" : ""}`, texto: "com calibração vencendo", href: "/ferramentas" });
+  if (contas) itens.push({ destaque: `${contas} conta${contas > 1 ? "s" : ""}`, texto: "vencida(s) sem baixa no financeiro", href: "/financeiro" });
+  return itens;
+}

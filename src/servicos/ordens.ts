@@ -36,7 +36,7 @@ async function conferirTecnico(db: ReturnType<typeof dbDaEmpresa>, tecnicoId?: s
 export async function criarOSInterna(
   tx: Prisma.TransactionClient,
   empresaId: string,
-  dados: z.output<typeof nova> & { chamadoId?: string; osOrigemId?: string; criadoPorId: string },
+  dados: z.output<typeof nova> & { chamadoId?: string; osOrigemId?: string; contratoId?: string; criadoPorId: string },
 ) {
   const { proximoNumeroOS } = await tx.empresa.update({ where: { id: empresaId }, data: { proximoNumeroOS: { increment: 1 } }, select: { proximoNumeroOS: true } });
   return tx.ordemServico.create({ data: { ...dados, empresaId, numero: proximoNumeroOS - 1 } });

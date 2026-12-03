@@ -138,7 +138,7 @@ Next.js (App Router, Cache Components) + TypeScript + Tailwind v4 + Prisma + Pos
 | 6 | Operação de campo: frota, estoque no veículo, ferramentas, ponto, EPI, NR | **Feita** (ponto gerencial; escala exige treinamento só se a empresa marcar) |
 | 7 | Projetos e obras + concessionária e órgãos | **Feita** |
 | 8 | Laudos e ART com carteira de vencimentos | **Feita** (registro da ART continua no site do CREA; aqui é controle) |
-| 9 | Contratos, financeiro gerencial com exportação, 15 indicadores | — |
+| 9 | Contratos, financeiro gerencial com exportação, 15 indicadores | **Feita** (OS de contrato criadas ao abrir Contratos/OS; exportação CSV) |
 
 Cada fase: uma por vez, com aprovação, testes e revisão.
 

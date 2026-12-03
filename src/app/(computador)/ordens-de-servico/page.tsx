@@ -3,6 +3,7 @@ import Link from "next/link";
 import { BotaoLink, CabecalhoPagina, Cartao, Indicador, Selo } from "@/components/ui/primitivos";
 import { exigirModulo } from "@/lib/sessao";
 import { agendaEquipe, metricasOS } from "@/servicos/ordens";
+import { gerarOsDevidas } from "@/servicos/contratos";
 import { fmtHora, hojeIso } from "@/lib/datas";
 import { agoraMs } from "@/lib/tempo";
 import { STATUS_OS, TIPO_OS } from "@/lib/rotulos-os";
@@ -11,6 +12,8 @@ export const metadata: Metadata = { title: "Ordens de serviço" };
 
 export default async function Agenda({ searchParams }: PageProps<"/ordens-de-servico">) {
   const ctx = await exigirModulo("ordens-de-servico");
+  // Visitas de contrato entram na agenda sozinhas (prazo de antecedência configurável).
+  await gerarOsDevidas(ctx, new Date(agoraMs()));
   const agora = new Date(agoraMs());
   const pedido = String((await searchParams).dia ?? "");
   const dia = /^\d{4}-\d{2}-\d{2}$/.test(pedido) ? pedido : hojeIso(agora);

@@ -1,10 +1,19 @@
 import type { Metadata } from "next";
 import { PainelDono } from "@/components/telas/PainelDono";
 import { exigirModulo } from "@/lib/sessao";
+import { podeAcessarModulo } from "@/lib/permissoes";
+import { lerPeriodo } from "@/lib/periodo";
+import { agoraMs } from "@/lib/tempo";
+import { decidaHoje, indicadoresDono } from "@/servicos/indicadores";
 
 export const metadata: Metadata = { title: "Painel" };
 
-export default async function Pagina() {
-  await exigirModulo("painel");
-  return <PainelDono />;
+export default async function Pagina({ searchParams }: PageProps<"/painel">) {
+  const ctx = await exigirModulo("painel");
+  const agora = new Date(agoraMs());
+  const sp = await searchParams;
+  // O painel trabalha com atalhos de até ~1 mês (o espelho de ponto limita a 62 dias).
+  const p = lerPeriodo({ p: sp.p }, agora);
+  const [dados, decida] = await Promise.all([indicadoresDono(ctx, p.de, p.ate, agora), decidaHoje(ctx, agora)]);
+  return <PainelDono dados={dados} decida={decida} periodo={p} exportar={podeAcessarModulo(ctx.perfis, "financeiro") ? `/financeiro/exportar?p=${p.chave}` : undefined} />;
 }

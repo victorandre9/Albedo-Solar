@@ -77,6 +77,7 @@ model Empresa {
   proximoNumeroOS        Int        @default(1)
   proximoNumeroProjeto   Int        @default(1)
   proximoNumeroLaudo     Int        @default(1)
+  proximoNumeroContrato  Int        @default(1)
   /// Jornada diária para calcular horas extras (minutos). Ponto é gerencial.
   jornadaDiariaMin       Int        @default(480)
   /// Adicional da hora extra em % (gerencial; o oficial é com o contador).
@@ -816,6 +817,8 @@ model OrdemServico {
   osOrigemId      String?
   /// Obra/projeto a que esta OS pertence (diário de obra).
   projetoId       String?
+  /// Contrato de manutenção que gerou esta OS (visita programada).
+  contratoId      String?
   iniciadaEm      DateTime?
   concluidaEm     DateTime?
   relatorio       String?
@@ -1435,4 +1438,69 @@ model Art {
 
   @@unique([empresaId, numero])
   @@index([empresaId, status])
+}
+
+enum StatusContrato {
+  ATIVO
+  SUSPENSO
+  ENCERRADO
+}
+
+/// Contrato de manutenção recorrente: gera as OS das visitas programadas.
+model Contrato {
+  id                  String         @id @default(cuid())
+  empresaId           String
+  numero              Int
+  clienteId           String
+  imovelId            String?
+  linhaId             String?
+  titulo              String
+  /// O que se faz em cada visita (vira a descrição da OS).
+  escopo              String
+  valorMensalCentavos Int            @default(0)
+  /// De quantos em quantos meses há visita programada.
+  intervaloMeses      Int            @default(1)
+  duracaoVisitaMin    Int            @default(120)
+  tecnicoId           String?
+  inicio              DateTime
+  fim                 DateTime?
+  /// Data da próxima visita programada (a OS é criada com antecedência configurável).
+  proximaVisita       DateTime
+  status              StatusContrato @default(ATIVO)
+  encerradoEm         DateTime?
+  motivo              String?
+  criadoPorId         String
+  criadoEm            DateTime       @default(now())
+
+  @@unique([empresaId, numero])
+  @@index([empresaId, status, proximaVisita])
+}
+
+enum TipoLancamento {
+  RECEITA
+  DESPESA
+}
+
+/// Lançamento gerencial manual (o que não nasce de OS, obra, contrato ou frota). Não é fiscal.
+model Lancamento {
+  id            String         @id @default(cuid())
+  empresaId     String
+  tipo          TipoLancamento
+  categoria     String
+  descricao     String
+  valorCentavos Int
+  /// Mês/dia de competência (para o resultado do período).
+  competencia   DateTime
+  vencimento    DateTime?
+  pagoEm        DateTime?
+  linhaId       String?
+  clienteId     String?
+  /// Referência a documento do sistema fiscal do cliente (só texto).
+  referencia    String?
+  criadoPorId   String
+  criadoEm      DateTime       @default(now())
+  canceladoEm   DateTime?
+
+  @@index([empresaId, competencia])
+  @@index([empresaId, tipo, pagoEm])
 }

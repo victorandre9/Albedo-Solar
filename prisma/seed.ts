@@ -185,6 +185,28 @@ async function main() {
     await prisma.empresa.update({ where: { id: empresa.id }, data: { proximoNumeroLaudo: clientes.length + 1 } });
     console.log("Laudos de exemplo criados.");
   }
+
+  if ((await prisma.contrato.count({ where: { empresaId: empresa.id } })) === 0) {
+    const cliente = await prisma.cliente.findFirst({ where: { empresaId: empresa.id }, orderBy: { criadoEm: "asc" } });
+    const linha = await prisma.linhaServico.findFirst({ where: { empresaId: empresa.id, tipo: "COMERCIAL" } });
+    const donoId = (await prisma.usuario.findFirstOrThrow({ where: { empresaId: empresa.id, perfis: { has: "DONO" } } })).id;
+    if (cliente) {
+      const hoje = new Date();
+      const inicio = new Date(Date.UTC(hoje.getUTCFullYear(), hoje.getUTCMonth() - 2, 1, 12));
+      const proxima = new Date(Date.UTC(hoje.getUTCFullYear(), hoje.getUTCMonth(), hoje.getUTCDate() + 5, 12));
+      await prisma.contrato.create({ data: {
+        empresaId: empresa.id, numero: 1, clienteId: cliente.id, linhaId: linha?.id, titulo: "Manutenção mensal (exemplo)",
+        escopo: "Revisão do quadro geral, reaperto, termografia visual e iluminação (exemplo).", valorMensalCentavos: 90000,
+        intervaloMeses: 1, inicio, proximaVisita: proxima, criadoPorId: donoId,
+      } });
+      await prisma.empresa.update({ where: { id: empresa.id }, data: { proximoNumeroContrato: 2 } });
+      await prisma.lancamento.create({ data: {
+        empresaId: empresa.id, tipo: "DESPESA", categoria: "Aluguel e escritório", descricao: "Aluguel do galpão (exemplo)", valorCentavos: 350000,
+        competencia: new Date(Date.UTC(hoje.getUTCFullYear(), hoje.getUTCMonth(), 5, 12)), vencimento: new Date(Date.UTC(hoje.getUTCFullYear(), hoje.getUTCMonth(), 10, 12)), criadoPorId: donoId,
+      } });
+      console.log("Contrato e lançamento de exemplo criados.");
+    }
+  }
 }
 
 /** Catálogo e clientes de EXEMPLO (só se a empresa ainda não tiver nenhum). Preços fictícios. */

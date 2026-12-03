@@ -125,6 +125,12 @@ const sobreposicaoMin = (a0: Date, a1: Date, b0: Date, b1: Date) => Math.max(0, 
 /** Espelho do período: dias, extras e plantão separado (sobreaviso e acionamento). */
 export async function espelho(ctx: Contexto, usuarioId: string, de: string, ate: string) {
   exigirVer(ctx, usuarioId);
+  return espelhoInterno(ctx.empresaId, usuarioId, de, ate);
+}
+
+/** Espelho sem checagem de perfil (uso interno: indicadores do dono). */
+export async function espelhoInterno(empresaId: string, usuarioId: string, de: string, ate: string) {
+  const ctx = { empresaId };
   const ini = dia(de).ini;
   const fim = dia(ate).fim;
   if (fim <= ini) throw new ErroDominio("INVALIDO", "O fim do período precisa ser depois do início.");
