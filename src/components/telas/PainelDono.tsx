@@ -35,7 +35,7 @@ function Barra({ valor }: { valor: number | null }) {
 }
 
 function Tabela({ id, cabecalho, linhas, minimo = 520 }: { id: string; cabecalho: string[]; linhas: (string | ReactNode)[][]; minimo?: number }) {
-  if (linhas.length === 0) return <p className="text-texto-suave">Nada no período.</p>;
+  if (linhas.length === 0) return <p className="text-texto-suave">Nenhum registro no período.</p>;
   return (
     <div className="overflow-x-auto" tabIndex={0} role="region" aria-labelledby={id}>
       <table className="w-full text-sm" style={{ minWidth: minimo }}>
@@ -63,7 +63,7 @@ export function PainelDono({ dados: d, decida, periodo, exportar }: { dados: Dad
     <>
       <CabecalhoPagina
         sobretitulo={periodo.rotulo}
-        titulo="Onde está o dinheiro"
+        titulo="Visão financeira"
         acoes={exportar ? <BotaoLink href={exportar}>Exportar planilha</BotaoLink> : undefined}
       />
       <nav aria-label="Período" className="flex flex-wrap gap-2">
@@ -96,7 +96,7 @@ export function PainelDono({ dados: d, decida, periodo, exportar }: { dados: Dad
             <Indicador rotulo="Veículo com manutenção cara" valor={caro ? caro.modelo : "Nenhum"} detalhe={caro ? `${caro.placa} · ${centavosKm(caro.custoPorKmCentavos)} (média ${centavosKm(d.frota.mediaPorKmCentavos)})` : "Todos perto da média"} tom={caro ? "destaque" : undefined} />
             <Indicador rotulo="Equipe em dia com segurança" valor={`${d.seguranca.emDia} de ${d.seguranca.total}`} detalhe={d.seguranca.pendentes.length ? `Pendente: ${d.seguranca.pendentes.map((p) => p.nome).slice(0, 3).join(", ")}` : "NR e EPI válidos"} tom={d.seguranca.pendentes.length ? "destaque" : "secundaria"} />
             <Indicador rotulo="Laudos de clientes vencendo" valor={`${d.laudos.ate30 + d.laudos.ate60 + d.laudos.ate90}`} detalhe={`30/60/90 dias: ${d.laudos.ate30}/${d.laudos.ate60}/${d.laudos.ate90} · ${formatarCentavos(d.laudos.valorEmRiscoCentavos)} em renovação`} />
-            <Indicador rotulo="Parado em órgão externo" valor={orgaoTop ? `${orgaoTop.diasOrgao} dias` : "—"} detalhe={orgaoTop ? `${ORGAO[orgaoTop.orgao] ?? orgaoTop.orgao} · nossas pendências ${orgaoTop.diasNossos} d` : "Sem processos no período"} />
+            <Indicador rotulo="Parado em órgão externo" valor={orgaoTop ? `${orgaoTop.diasOrgao} dias` : "—"} detalhe={orgaoTop ? `${ORGAO[orgaoTop.orgao] ?? orgaoTop.orgao} · pendências internas ${orgaoTop.diasNossos} d` : "Sem processos no período"} />
             <Indicador rotulo="Canal que mais traz cliente" valor={d.origem.leadsPorCanal[0] ? ORIGEM[d.origem.leadsPorCanal[0].nome] ?? d.origem.leadsPorCanal[0].nome : "—"} detalhe={d.origem.leadsPorCanal[0] ? `${d.origem.leadsPorCanal[0].quantidade} leads no período` : "Sem leads no período"} />
           </div>
         </Cartao>
@@ -141,7 +141,7 @@ export function PainelDono({ dados: d, decida, periodo, exportar }: { dados: Dad
           {d.origem.leadsPorBairro.length > 0 && <p className="mt-2 text-sm text-texto-suave">Bairros: {d.origem.leadsPorBairro.slice(0, 6).map((b) => `${b.nome} (${b.quantidade})`).join(" · ")}</p>}
         </Cartao>
         <Cartao titulo="Dias parados em órgão externo" idTitulo="orgaos">
-          <Tabela id="orgaos" minimo={360} cabecalho={["Órgão", "Processos", "Esperando o órgão", "Pendência nossa"]}
+          <Tabela id="orgaos" minimo={360} cabecalho={["Órgão", "Processos", "Aguardando o órgão", "Pendência interna"]}
             linhas={d.orgaos.map((o) => [ORGAO[o.orgao] ?? o.orgao, String(o.processos), `${o.diasOrgao} d`, `${o.diasNossos} d`])} />
         </Cartao>
         <Cartao titulo="Custo por km por veículo" idTitulo="frota">

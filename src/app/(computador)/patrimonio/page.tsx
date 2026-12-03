@@ -25,7 +25,7 @@ export default async function Patrimonio() {
       <section aria-label="Resumo" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Indicador rotulo="Bens ativos" valor={String(ativos.length)} detalhe="Sem os baixados" />
         <Indicador rotulo="Valor de aquisição" valor={formatarCentavos(ativos.reduce((s, b) => s + (b.valorAquisicaoCentavos ?? 0), 0))} detalhe="Referência gerencial" />
-        <Indicador rotulo="Baixas aguardando o dono" valor={String(pendentes)} detalhe="Só o dono aprova" tom={pendentes ? "destaque" : undefined} />
+        <Indicador rotulo="Baixas aguardando a diretoria" valor={String(pendentes)} detalhe="Aprovação exclusiva da diretoria" tom={pendentes ? "destaque" : undefined} />
       </section>
       <div className="grid gap-4 xl:grid-cols-5">
         <Cartao titulo="Bens" idTitulo="bens" className="xl:col-span-3">

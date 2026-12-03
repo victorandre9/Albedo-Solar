@@ -13,7 +13,7 @@ export async function respostaProposta(_: EstadoAcao, f: FormData): Promise<Esta
   const ip = ipDe(await headers());
   const porIp = await limitar(`proposta-ip:${ip}`, 20);
   const porToken = await limitar(`proposta-token:${token.slice(0, 16)}`, 15);
-  if (!porIp || !porToken) return { erro: "Muitas tentativas. Tente de novo em alguns minutos." };
+  if (!porIp || !porToken) return { erro: "Muitas tentativas. Tente novamente em alguns minutos." };
   try {
     if (f.get("acao") === "recusar") await recusarPorLink(token, String(f.get("motivo") ?? ""));
     else await aprovarPorLink(token, { opcaoId: String(f.get("opcaoId") ?? ""), nome: String(f.get("nome") ?? "") });

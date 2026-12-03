@@ -52,7 +52,7 @@ export default async function Pessoas() {
           )}
         </Cartao>
         <Cartao titulo="Correções de ponto" idTitulo="correcoes" className="xl:col-span-2">
-          <p className="mb-2 text-xs text-texto-suave">Ponto gerencial, não oficial. Nada é apagado: anular deixa registro.</p>
+          <p className="mb-2 text-xs text-texto-suave">Ponto gerencial, sem valor oficial. Nenhum registro é apagado: a anulação fica registrada.</p>
           {correcoes.length === 0 ? <p className="text-texto-suave">Nada pendente.</p> : (
             <ul className="divide-y divide-borda text-sm">
               {correcoes.map((c) => (

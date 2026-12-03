@@ -26,7 +26,7 @@ export default async function Escala() {
       <AbasAtendimento atual="/atendimento/escala" />
       <div className="grid gap-4 xl:grid-cols-5">
         <Cartao titulo="Próximos 14 dias" idTitulo="escala" className="xl:col-span-3">
-          {escala.length === 0 ? <p className="text-texto-suave">Ninguém escalado.</p> : (
+          {escala.length === 0 ? <p className="text-texto-suave">Nenhum técnico escalado.</p> : (
             <ul className="divide-y divide-borda">
               {escala.map((e) => {
                 const agoraNele = e.inicio <= agora && e.fim > agora;
@@ -60,7 +60,6 @@ export default async function Escala() {
               <div className="col-span-2"><Campo rotulo="Observação" nome="observacao" /></div>
               <div><BotaoEnviar>Incluir</BotaoEnviar></div>
             </Formulario>
-            <p className="mt-3 text-xs text-texto-suave">Bloqueio de escala por NR-10/NR-35 vencida entra na Fase 6.</p>
           </Cartao>
         )}
       </div>

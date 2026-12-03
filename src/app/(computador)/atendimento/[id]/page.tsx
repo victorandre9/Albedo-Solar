@@ -60,7 +60,7 @@ export default async function Chamado({ params }: PageProps<"/atendimento/[id]">
         <div className="flex flex-col gap-4">
           {aberto && (
             <Cartao titulo="Despachar" idTitulo="despacho">
-              <p className="mb-2 text-sm text-texto-suave">De plantão primeiro, depois livres e mais perto (pela última posição do app).</p>
+              <p className="mb-2 text-sm text-texto-suave">Ordem: técnicos de plantão, depois os disponíveis mais próximos (pela última posição registrada no app).</p>
               <ul className="flex flex-col gap-2">
                 {tecnicos.map((t) => (
                   <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-borda p-3">

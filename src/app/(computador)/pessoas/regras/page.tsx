@@ -27,7 +27,7 @@ export default async function Regras() {
           <div className="col-span-2">
             <Marcacoes rotulo="Exigir para escala de plantão e despacho" nome="treinamentosEscala" marcadas={e.treinamentosEscala}
               opcoes={[{ valor: "NR10", rotulo: "NR-10 válida" }, { valor: "NR35", rotulo: "NR-35 válida" }]} />
-            <p className="mt-1 text-xs text-texto-suave">Sem nada marcado, a escala não é bloqueada. Prazos de reciclagem ficam em Configurações › Prazos.</p>
+            <p className="mt-1 text-xs text-texto-suave">Sem opções marcadas, a escala não é bloqueada. Prazos de reciclagem ficam em Configurações › Prazos.</p>
           </div>
           <div><BotaoEnviar>Salvar</BotaoEnviar></div>
         </Formulario>

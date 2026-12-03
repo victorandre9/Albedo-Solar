@@ -8,7 +8,7 @@ const esquema = z.object({
   nome: z.string().trim().min(2, "Informe o nome da empresa."),
   slug: z.string().trim().toLowerCase().regex(/^[a-z0-9-]{2,40}$/, "Identificador: letras minúsculas, números e hífen."),
   dono: z.object({
-    nome: z.string().trim().min(2, "Informe o nome do dono."),
+    nome: z.string().trim().min(2, "Informe o nome do responsável."),
     email: z.string().trim().toLowerCase().email("E-mail inválido."),
     senha: z.string().min(10, "A senha precisa de pelo menos 10 caracteres."),
   }),

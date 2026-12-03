@@ -31,14 +31,14 @@ export default async function HojeTecnico() {
       <main className="flex flex-col gap-2.5 px-3.5 py-3">
         {chamado ? <CartaoChamadoTecnico c={chamado} agora={agora} /> : (
           <section className="relevo rounded-[18px] border border-borda bg-superficie px-4 py-3.5">
-            <p className="font-semibold">Nenhum chamado com você agora.</p>
+            <p className="font-semibold">Nenhum chamado atribuído a você no momento.</p>
             <p className="text-sm text-texto-suave">{meuPlantao ? `Plantão ${dePlantao ? "até" : "começa às"} ${fmtHora.format(dePlantao ? meuPlantao.fim : meuPlantao.inicio)}.` : "Você não está na escala de plantão nas próximas 24 h."}</p>
           </section>
         )}
         <Link href="/tecnico/veiculo" className="relevo flex items-center justify-between gap-3 rounded-[18px] border border-borda bg-superficie px-4 py-3.5">
           <span>
             <span className="block font-semibold">{veiculo ? `${veiculo.veiculo.modelo} ${veiculo.veiculo.placa}` : "Sem veículo"}</span>
-            <span className="block text-[13px] text-texto-suave">{veiculo ? `Checklist ok · saiu com ${veiculo.uso.kmInicio.toLocaleString("pt-BR")} km` : "Faça o checklist antes de sair"}</span>
+            <span className="block text-[13px] text-texto-suave">{veiculo ? `Checklist aprovado · saída com ${veiculo.uso.kmInicio.toLocaleString("pt-BR")} km` : "Realize o checklist antes da saída"}</span>
           </span>
           <Selo tom={veiculo ? "primaria" : "destaque"}>{veiculo ? "Com você" : "Checklist"}</Selo>
         </Link>
@@ -58,9 +58,6 @@ export default async function HojeTecnico() {
             </li>
           ))}
         </ol>
-        <section className="rounded-[18px] border border-dashed border-borda-forte bg-superficie px-4 py-3.5 text-sm text-texto-suave">
-          Ponto, EPI e treinamentos chegam na próxima etapa da Fase 6.
-        </section>
       </main>
     </>
   );

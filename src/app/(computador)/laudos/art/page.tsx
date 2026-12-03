@@ -25,11 +25,11 @@ export default async function Arts({ searchParams }: PageProps<"/laudos/art">) {
     <>
       <CabecalhoPagina sobretitulo="Laudos e ART" titulo="Controle de ART" />
       <AbasLaudos atual="/laudos/art" />
-      <p className="text-sm text-texto-suave">O registro é feito no site do CREA. Aqui fica o controle: número, vínculo e baixa.</p>
+      <p className="text-sm text-texto-suave">O registro é feito no site do CREA. Aqui é feito o controle: número, vínculo e baixa.</p>
       <div className="grid gap-4 xl:grid-cols-5">
         <div className="flex flex-col gap-4 xl:col-span-3">
           <Cartao titulo="Sem ART" idTitulo="pendentes">
-            {pend.laudos.length + pend.projetos.length === 0 ? <p className="text-texto-suave">Tudo com ART.</p> : (
+            {pend.laudos.length + pend.projetos.length === 0 ? <p className="text-texto-suave">Todos os serviços possuem ART.</p> : (
               <ul className="divide-y divide-borda text-sm">
                 {pend.projetos.map((p) => <li key={p.id} className="py-2"><Link className="underline" href={`/projetos/${p.id}`}>Obra #{p.numero} · {p.titulo}</Link></li>)}
                 {pend.laudos.map((l) => <li key={l.id} className="py-2"><Link className="underline" href={`/laudos/art?laudoId=${l.id}`}>Laudo nº {l.numero} · {l.titulo}</Link></li>)}

@@ -73,11 +73,11 @@ export default async function Financeiro({ searchParams }: PageProps<"/financeir
                 ))}
               </tbody>
             </table>
-            {r.porLinha.length === 0 && <p className="py-2 text-texto-suave">Nada no período.</p>}
+            {r.porLinha.length === 0 && <p className="py-2 text-texto-suave">Nenhum registro no período.</p>}
           </div>
           <p className="mt-2 text-xs text-texto-suave">Custos sem linha (frota, aluguel…) são rateados pela receita de cada linha.</p>
         </Cartao>
-        <Cartao titulo="De onde veio e para onde foi" idTitulo="origens">
+        <Cartao titulo="Origem e destino dos valores" idTitulo="origens">
           <ul className="divide-y divide-borda">
             {porOrigem.map((o) => (
               <li key={`${o.tipo}${o.origem}`} className="flex min-h-11 items-center justify-between gap-2">
@@ -86,12 +86,12 @@ export default async function Financeiro({ searchParams }: PageProps<"/financeir
               </li>
             ))}
           </ul>
-          {porOrigem.length === 0 && <p className="text-texto-suave">Nada no período.</p>}
+          {porOrigem.length === 0 && <p className="text-texto-suave">Nenhum registro no período.</p>}
         </Cartao>
       </div>
       <div className="grid gap-4 xl:grid-cols-5">
         <Cartao titulo="Lançamentos manuais do período" idTitulo="lancamentos" className="xl:col-span-3">
-          <p className="mb-2 text-sm text-texto-suave">Só o que não nasce no sistema (aluguel, folha, marketing…). OS, obras, contratos e frota entram sozinhos.</p>
+          <p className="mb-2 text-sm text-texto-suave">Apenas valores não gerados pelo sistema (aluguel, folha, marketing…). OS, obras, contratos e frota são lançados automaticamente.</p>
           {abertas.length > 0 && (
             <>
               <h3 className="mt-2 font-semibold">Em aberto</h3>
@@ -146,7 +146,7 @@ export default async function Financeiro({ searchParams }: PageProps<"/financeir
             <Campo rotulo="Vencimento" nome="vencimento" type="date" />
             <Campo rotulo="Pago em" nome="pagoEm" type="date" />
             <Selecao rotulo="Linha" nome="linhaId" vazio="Geral (rateia)" opcoes={linhas.map((l) => ({ valor: l.id, rotulo: l.nome }))} />
-            <Campo rotulo="Referência" nome="referencia" ajuda="Nº no seu sistema fiscal" />
+            <Campo rotulo="Referência" nome="referencia" ajuda="Nº no sistema fiscal" />
             <div className="col-span-2"><BotaoEnviar>Lançar</BotaoEnviar></div>
           </Formulario>
         </Cartao>

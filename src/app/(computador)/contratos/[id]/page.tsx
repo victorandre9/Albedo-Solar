@@ -53,8 +53,8 @@ export default async function Contrato({ params }: PageProps<"/contratos/[id]">)
             )}
           </Cartao>
           {gere && c.status !== "ENCERRADO" && (
-            <Cartao titulo="Mudar situação" idTitulo="situacao">
-              <Formulario acao={acaoContrato} className="flex flex-col gap-3" rotulo="Mudar situação">
+            <Cartao titulo="Alterar situação" idTitulo="situacao">
+              <Formulario acao={acaoContrato} className="flex flex-col gap-3" rotulo="Alterar situação">
                 <input type="hidden" name="id" value={c.id} />
                 <Campo rotulo="Motivo" nome="motivo" ajuda="Obrigatório para suspender ou encerrar" />
                 <div className="flex flex-wrap gap-2">

@@ -17,5 +17,5 @@ export function EnviaPosicao({ acao, ativo }: { acao: (lat: number, lng: number,
     return () => clearInterval(id);
   }, [acao, ativo]);
   if (!ativo) return null;
-  return <p className="px-4 pt-2 text-xs text-texto-suave">Sua localização é enviada a cada 3 minutos só enquanto você está de plantão ou em chamado, para o despacho.</p>;
+  return <p className="px-4 pt-2 text-xs text-texto-suave">Sua localização é enviada a cada 3 minutos apenas durante o plantão ou em atendimento, para fins de despacho.</p>;
 }

@@ -10,12 +10,14 @@ export function ShellCelular({
   abas,
   rotulo,
   acaoSair,
+  rotuloSair = "Sair",
   usuarioId,
   children,
 }: {
   abas: ItemMenu[];
   rotulo: string;
   acaoSair?: () => Promise<void>;
+  rotuloSair?: string;
   usuarioId: string;
   children: ReactNode;
 }) {
@@ -27,7 +29,7 @@ export function ShellCelular({
         {children}
         {acaoSair && (
           <div className="px-4 pt-2 pb-6 text-center">
-            <BotaoSair acao={acaoSair} className="min-h-11 px-4 text-sm text-texto-suave underline" />
+            <BotaoSair acao={acaoSair} rotulo={rotuloSair} className="min-h-11 px-4 text-sm text-texto-suave underline" />
           </div>
         )}
       </div>

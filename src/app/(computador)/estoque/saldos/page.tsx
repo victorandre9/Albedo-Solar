@@ -70,7 +70,7 @@ export default async function Saldos() {
               <Campo rotulo="Quantidade" nome="quantidade" idCampo="e-qtd" inputMode="decimal" />
               <Selecao rotulo="Local" nome="localId" idCampo="e-local" opcoes={opLocais} defaultValue={alm.id} />
               <Campo rotulo="Custo unitário (R$)" nome="custo" idCampo="e-custo" inputMode="decimal" />
-              <Campo rotulo="Nº da nota (referência)" nome="nota" idCampo="e-nota" ajuda="Só referência: o Albedo não lê nem emite nota." />
+              <Campo rotulo="Nº da nota (referência)" nome="nota" idCampo="e-nota" ajuda="Apenas para referência: o sistema não lê nem emite notas fiscais." />
               <div><BotaoEnviar>Registrar entrada</BotaoEnviar></div>
             </Formulario>
           </Cartao>

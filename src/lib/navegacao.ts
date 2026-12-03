@@ -23,7 +23,7 @@ function item(slug: string, rotulo: string, icone: NomeIcone, fase: Fase, descri
 export const MENU_COMPUTADOR: { grupo?: string; itens: ItemMenu[] }[] = [
   {
     itens: [
-      item("painel", "Painel", "painel", 0, "Onde está o dinheiro e o que decidir hoje."),
+      item("painel", "Painel", "painel", 0, "Indicadores financeiros e decisões prioritárias do dia."),
       item("atendimento", "Atendimento 24h", "plantao", 4, "Novo chamado, fila com cronômetro de 30 min, despacho e escala de plantão."),
       item("comercial", "Comercial", "comercial", 0, "Leads, orçamentos, carteiras, metas e comissão."),
       item("ordens-de-servico", "Ordens de serviço", "os", 5, "Agenda da equipe, OS com fotos, materiais, assinatura e garantia."),
@@ -37,7 +37,7 @@ export const MENU_COMPUTADOR: { grupo?: string; itens: ItemMenu[] }[] = [
   {
     grupo: "Operação de campo",
     itens: [
-      item("estoque", "Estoque e produtos", "estoque", 2, "Catálogo de serviços e produtos; saldo no almoxarifado e no veículo na Fase 6."),
+      item("estoque", "Estoque e produtos", "estoque", 2, "Catálogo de serviços e produtos, com saldos no almoxarifado e nos veículos."),
       item("frota", "Frota", "frota", 6, "Checklist de saída, km, abastecimento e custo por km."),
       item("ferramentas", "Ferramentas", "ferramentas", 6, "Ferramentas e instrumentos com QR e calibração."),
       item("pessoas", "Pessoas (ponto, EPI, NR)", "pessoas", 6, "Ponto gerencial, horas extras, EPI e treinamentos NR-10/NR-35."),
@@ -65,8 +65,8 @@ export function moduloPorSlug(slug: string): ItemMenu | undefined {
 }
 
 export const ABAS_TECNICO: ItemMenu[] = [
-  item("hoje", "Hoje", "hoje", 0, "Passos do dia.", "/tecnico"),
-  item("chamado", "Chamado", "chamado", 4, "Chamado atual: aceitar, a caminho, cheguei, resolver, assinar.", "/tecnico/chamado"),
+  item("hoje", "Hoje", "hoje", 0, "Atividades do dia.", "/tecnico"),
+  item("chamado", "Chamado", "chamado", 4, "Chamado em andamento: aceite, deslocamento, chegada, resolução e assinatura.", "/tecnico/chamado"),
   item("ponto", "Ponto", "ponto", 6, "Entrada, saída e intervalo (controle gerencial).", "/tecnico/ponto"),
   item("veiculo", "Veículo", "veiculo", 6, "Checklist de saída, km, abastecimento e estoque do veículo.", "/tecnico/veiculo"),
   item("mais", "Mais", "mais", 6, "Kit e estoque do veículo, laudo, treinamentos e EPI.", "/tecnico/mais"),
@@ -75,7 +75,7 @@ export const ABAS_TECNICO: ItemMenu[] = [
 export const ABAS_VENDEDOR_EXTERNO: ItemMenu[] = [
   item("hoje", "Hoje", "hoje", 0, "Visitas do dia com rota e check-in.", "/vendedor"),
   item("clientes", "Clientes", "clientes", 3, "Sua carteira de clientes.", "/vendedor/clientes"),
-  item("novo", "Novo negócio", "novo", 3, "Lead novo com foto da conta de luz.", "/vendedor/novo"),
+  item("novo", "Novo negócio", "novo", 3, "Cadastro de novo cliente e agendamento de visita.", "/vendedor/novo"),
   item("propostas", "Propostas", "propostas", 3, "Orçamentos e propostas no celular.", "/vendedor/propostas"),
   item("comissao", "Minha comissão", "comissao", 3, "Extrato por marco: contrato, pagamento e conclusão.", "/vendedor/comissao"),
 ];

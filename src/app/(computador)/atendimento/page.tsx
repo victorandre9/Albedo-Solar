@@ -26,7 +26,7 @@ export default async function Fila() {
       <AbasAtendimento atual="/atendimento" />
       <section aria-label="Resumo" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Indicador rotulo="Chamados abertos" valor={String(fila.length)} detalhe={`${fila.filter((c) => c.status === "ABERTO").length} sem técnico`} tom={fila.some((c) => c.status === "ABERTO") ? "destaque" : undefined} />
-        <Indicador rotulo="De plantão agora" valor={String(deEscala.length)} detalhe={deEscala.map((t) => `${t.nome}${t.ocupado ? " (ocupado)" : ""}`).join(", ") || "Ninguém na escala"} />
+        <Indicador rotulo="De plantão agora" valor={String(deEscala.length)} detalhe={deEscala.map((t) => `${t.nome}${t.ocupado ? " (ocupado)" : ""}`).join(", ") || "Nenhum técnico na escala"} />
         <Indicador rotulo="Chegada média (30 dias)" valor={m.chegadaMediaMin != null ? `${m.chegadaMediaMin} min` : "—"} detalhe={m.dentroDoPrazo != null ? `${Math.round(m.dentroDoPrazo * 100)}% dentro da promessa` : "Sem chamados atendidos"} tom="primaria" />
       </section>
       <Cartao titulo="Fila" idTitulo="fila">

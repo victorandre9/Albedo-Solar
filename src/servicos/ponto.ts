@@ -64,10 +64,10 @@ export async function marcarPonto(ctx: Contexto, e: z.input<typeof gps>, agora =
   return prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${"ponto:" + ctx.usuarioId}))`;
     const u = await tx.marcacaoPonto.findFirst({ where: { empresaId: ctx.empresaId, usuarioId: ctx.usuarioId, anuladaEm: null }, orderBy: { em: "desc" } });
-    if (u && agora.getTime() - u.em.getTime() < 60_000) throw new ErroDominio("INVALIDO", "Você acabou de marcar. Espere um minuto para a próxima.");
+    if (u && agora.getTime() - u.em.getTime() < 60_000) throw new ErroDominio("INVALIDO", "Marcação registrada há instantes. Aguarde um minuto para a próxima.");
     const opcoes: Tipo[] = !u || agora.getTime() - u.em.getTime() > JORNADA_MAX_MS ? ["ENTRADA"] : SEGUINTES[u.tipo];
     const tipo = d.tipo ?? opcoes[0];
-    if (!opcoes.includes(tipo)) throw new ErroDominio("INVALIDO", "Essa marcação não segue a anterior. Peça correção se esqueceu alguma.");
+    if (!opcoes.includes(tipo)) throw new ErroDominio("INVALIDO", "Esta marcação não segue a sequência da anterior. Solicite correção caso tenha esquecido alguma.");
     return tx.marcacaoPonto.create({
       data: { empresaId: ctx.empresaId, usuarioId: ctx.usuarioId, tipo, em: agora, latitude: d.latitude, longitude: d.longitude, precisaoM: d.precisaoM },
     });

@@ -44,7 +44,7 @@ export function ExecucaoOS({ os }: { os: DadosExecucao }) {
       Promise.all([pendentes(os.usuarioId), recusados(os.usuarioId)])
         .then(([p, r]) => {
           if (r.some((x) => x.osId === os.id)) {
-            setMsg({ tipo: "erro", texto: "Algum registro desta OS não foi aceito. Veja o aviso no topo e refaça." });
+            setMsg({ tipo: "erro", texto: "Um registro desta OS não foi aceito. Consulte o aviso no topo da tela e refaça." });
             return;
           }
           if (!p.some((x) => x.osId === os.id)) {
@@ -63,7 +63,7 @@ export function ExecucaoOS({ os }: { os: DadosExecucao }) {
       return;
     }
     aplicar(r === "na-fila");
-    setMsg({ tipo: "ok", texto: r === "na-fila" ? `${ok} Guardado no aparelho; vai quando tiver sinal.` : ok });
+    setMsg({ tipo: "ok", texto: r === "na-fila" ? `${ok} Salvo no aparelho; será enviado quando houver conexão.` : ok });
   }
 
   const acao = (fn: () => Promise<void>) => iniciar(fn);

@@ -59,7 +59,7 @@ export function BotaoGps({
         if (permitirSemGps) {
           setAviso("Sem GPS: registrado sem localização.");
           mandar();
-        } else setAviso("Não consegui a localização. Libere o GPS para este site e tente de novo.");
+        } else setAviso("Não foi possível obter a localização. Permita o acesso ao GPS para este site e tente novamente.");
       },
       { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 },
     );
@@ -74,7 +74,7 @@ export function BotaoGps({
         aria-busy={pendente || buscando}
         className={`flex min-h-12 w-full items-center justify-center gap-2 rounded-xl text-base font-bold disabled:opacity-60 ${secundario ? "border border-borda-forte bg-superficie text-texto" : "fundo-acao text-sobre-acao"}`}
       >
-        {buscando ? "Pegando localização…" : pendente ? "Registrando…" : children}
+        {buscando ? "Obtendo localização…" : pendente ? "Registrando…" : children}
       </button>
       {aviso && <p role="alert" className="mt-2 rounded-lg bg-perigo-suave px-3 py-2 text-sm text-perigo">{aviso}</p>}
       <Mensagem key={estado.quando} estado={estado} />

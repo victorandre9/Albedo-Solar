@@ -16,7 +16,7 @@ export default async function EtiquetasFerramentas() {
     <>
       <div className="print:hidden"><CabecalhoPagina sobretitulo="Ferramentas" titulo="Etiquetas QR" /></div>
       <AbasFerramentas atual="/ferramentas/etiquetas" />
-      <p className="text-sm text-texto-suave print:hidden">Imprima (Ctrl+P) e cole em cada item. O QR abre o item no celular de quem estiver logado.</p>
+      <p className="text-sm text-texto-suave print:hidden">Imprima (Ctrl+P) e fixe em cada item. O QR Code abre o item no celular do usuário conectado.</p>
       <Etiquetas base={base} marca={empresa?.nome ?? ""} itens={lista.map((f) => ({ codigo: f.codigo, nome: f.nome, detalhe: f.numeroSerie ?? undefined }))} />
     </>
   );

@@ -46,7 +46,7 @@ export default async function Veiculo({ params }: PageProps<"/frota/[id]">) {
               <div className="min-w-60 flex-1"><Campo rotulo="O que foi resolvido" nome="motivo" nomeErro="_" /></div>
               <BotaoEnviar>Liberar</BotaoEnviar>
             </Formulario>
-          ) : <p className="text-sm text-texto-suave">Só o engenheiro ou o dono libera. Ou o técnico faz novo checklist aprovado.</p>}
+          ) : <p className="text-sm text-texto-suave">A liberação é feita pelo engenheiro ou pela diretoria, ou por um novo checklist aprovado do técnico.</p>}
         </Cartao>
       )}
       <div className="grid gap-4 xl:grid-cols-2">

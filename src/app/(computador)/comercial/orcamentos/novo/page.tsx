@@ -14,8 +14,8 @@ import { novoOrcamento } from "../acoes";
 export const metadata: Metadata = { title: "Novo orçamento" };
 
 const NIVEIS = [
-  { nivel: "BASICA", nome: "Básica", dica: "Resolve o problema com o mínimo." },
-  { nivel: "RECOMENDADA", nome: "Recomendada", dica: "O que a equipe indica." },
+  { nivel: "BASICA", nome: "Básica", dica: "Solução essencial para o problema." },
+  { nivel: "RECOMENDADA", nome: "Recomendada", dica: "Opção recomendada pela equipe." },
   { nivel: "COMPLETA", nome: "Completa", dica: "Inclui melhorias e prevenção." },
 ] as const;
 

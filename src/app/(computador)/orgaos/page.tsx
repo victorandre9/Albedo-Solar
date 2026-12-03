@@ -41,7 +41,7 @@ export default async function Orgaos() {
                     </span>
                     <span className="flex gap-1">
                       {p.atrasado && <Selo tom="perigo">Atrasado</Selo>}
-                      {p.status === "EXIGENCIA" && <Selo tom="destaque">Depende de nós</Selo>}
+                      {p.status === "EXIGENCIA" && <Selo tom="destaque">Pendência interna</Selo>}
                     </span>
                   </Link>
                 </li>
@@ -50,7 +50,7 @@ export default async function Orgaos() {
           )}
         </Cartao>
         <Cartao titulo="Processo avulso" idTitulo="novo" className="xl:col-span-2">
-          <p className="mb-2 text-sm text-texto-suave">Processo de obra: abra pela página da obra.</p>
+          <p className="mb-2 text-sm text-texto-suave">Processos de obra são abertos pela página da obra.</p>
           <Formulario acao={novoProcesso} className="grid grid-cols-2 gap-3" rotulo="Abrir processo avulso">
             <div className="col-span-2"><Selecao rotulo="Cliente" nome="clienteId" vazio="Escolha" opcoes={clientes.itens.map((c) => ({ valor: c.id, rotulo: c.nome }))} /></div>
             <Selecao rotulo="Órgão" nome="orgao" opcoes={ORGAOS.map((o) => ({ valor: o.valor, rotulo: o.rotulo }))} />

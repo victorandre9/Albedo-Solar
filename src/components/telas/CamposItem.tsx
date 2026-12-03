@@ -19,7 +19,7 @@ export function CamposItem({ i = {}, linhas, tipo }: { i?: Item; linhas: { id: s
       {servico && (
         <>
           <div className="sm:col-span-3"><Campo rotulo="Tempo padrão (minutos)" nome="tempoPadraoMin" type="number" min={0} defaultValue={i.tempoPadraoMin ?? ""} /></div>
-          <div className="sm:col-span-3"><Campo rotulo="Garantia (dias)" nome="garantiaDias" type="number" min={0} defaultValue={i.garantiaDias ?? ""} ajuda="Vazio usa a garantia padrão da empresa." /></div>
+          <div className="sm:col-span-3"><Campo rotulo="Garantia (dias)" nome="garantiaDias" type="number" min={0} defaultValue={i.garantiaDias ?? ""} ajuda="Em branco: usa a garantia padrão da empresa." /></div>
         </>
       )}
       <div className="sm:col-span-6"><AreaTexto rotulo="Descrição" nome="descricao" defaultValue={i.descricao ?? ""} /></div>

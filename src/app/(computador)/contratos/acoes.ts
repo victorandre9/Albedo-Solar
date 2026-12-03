@@ -40,5 +40,5 @@ export async function gerarAgora() {
     if (!podeAcessarModulo(ctx.perfis, "contratos")) throw new ErroDominio("PROIBIDO", "Sem acesso a contratos.");
     n = await gerarOsDevidas(ctx);
   }, { revalidar: ["/contratos", "/ordens-de-servico"] });
-  return r.erro ? r : { ...r, ok: n ? `${n} OS criada(s).` : "Nenhuma visita na janela agora." };
+  return r.erro ? r : { ...r, ok: n ? `${n} OS criada(s).` : "Nenhuma visita prevista para o período." };
 }

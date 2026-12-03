@@ -16,7 +16,7 @@ export default async function EtiquetasPatrimonio() {
     <>
       <div className="print:hidden"><CabecalhoPagina sobretitulo="Patrimônio" titulo="Etiquetas QR" /></div>
       <AbasPatrimonio atual="/patrimonio/etiquetas" />
-      <p className="text-sm text-texto-suave print:hidden">Imprima (Ctrl+P) e cole em cada bem.</p>
+      <p className="text-sm text-texto-suave print:hidden">Imprima (Ctrl+P) e fixe em cada bem.</p>
       <Etiquetas base={base} marca={empresa?.nome ?? ""} itens={lista.filter((b) => b.situacao !== "BAIXADO").map((b) => ({ codigo: b.codigo, nome: b.nome, detalhe: b.categoria ?? undefined }))} />
     </>
   );

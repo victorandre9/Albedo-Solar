@@ -157,7 +157,7 @@ export async function despachar(ctx: Contexto, id: string, tecnicoId: string, ag
   if (c.status !== "ABERTO" && c.status !== "DESPACHADO") throw new ErroDominio("INVALIDO", "Chamado já está em atendimento.");
   if (c.osId) {
     const os = await db.ordemServico.findFirst({ where: { id: c.osId }, select: { status: true } });
-    if (os && os.status !== "AGENDADA") throw new ErroDominio("INVALIDO", "A OS deste chamado já começou: não dá para trocar o técnico.");
+    if (os && os.status !== "AGENDADA") throw new ErroDominio("INVALIDO", "A OS deste chamado já foi iniciada; não é possível trocar o técnico.");
   }
   const t = await db.usuario.findFirst({ where: { id: tecnicoId, ativo: true, perfis: { has: "TECNICO" } }, select: { id: true } });
   if (!t) throw new ErroDominio("INVALIDO", "Escolha um técnico ativo.");
@@ -168,7 +168,7 @@ export async function despachar(ctx: Contexto, id: string, tecnicoId: string, ag
       where: { id, empresaId: ctx.empresaId, status: { in: ["ABERTO", "DESPACHADO"] }, osId: c.osId },
       data: { tecnicoId, status: "DESPACHADO", despachadoEm: agora },
     });
-    if (r.count === 0) throw new ErroDominio("INVALIDO", "O chamado mudou enquanto você despachava. Confira e tente de novo.");
+    if (r.count === 0) throw new ErroDominio("INVALIDO", "O chamado foi alterado durante o despacho. Confira e tente novamente.");
     let osId = c.osId;
     if (!osId) {
       // Atendimento de plantão precisa de cliente para virar OS; sem cadastro, a OS fica para depois.
@@ -189,7 +189,7 @@ export async function despachar(ctx: Contexto, id: string, tecnicoId: string, ag
 /** Atualiza só se o chamado ainda é do técnico e está no estado esperado (evita sobrescrever cancelamento ou redespacho). */
 async function transicao(ctx: Contexto, id: string, de: ("DESPACHADO" | "A_CAMINHO" | "NO_LOCAL")[], data: Record<string, unknown>) {
   const r = await prisma.chamado.updateMany({ where: { id, empresaId: ctx.empresaId, tecnicoId: ctx.usuarioId, status: { in: de } }, data });
-  if (r.count === 0) throw new ErroDominio("INVALIDO", "O chamado mudou. Atualize a tela.");
+  if (r.count === 0) throw new ErroDominio("INVALIDO", "O chamado foi alterado. Atualize a tela.");
 }
 
 async function doTecnico(ctx: Contexto, id: string) {
@@ -211,7 +211,7 @@ export async function aceitarChamado(ctx: Contexto, id: string, agora = new Date
 /** Devolve o chamado à fila (técnico não pode ir). */
 export async function devolverChamado(ctx: Contexto, id: string) {
   const c = await doTecnico(ctx, id);
-  if (c.status !== "DESPACHADO" && c.status !== "A_CAMINHO") throw new ErroDominio("INVALIDO", "Não dá para devolver agora.");
+  if (c.status !== "DESPACHADO" && c.status !== "A_CAMINHO") throw new ErroDominio("INVALIDO", "Não é possível devolver o chamado neste momento.");
   await transicao(ctx, id, ["DESPACHADO", "A_CAMINHO"], { status: "ABERTO", tecnicoId: null, despachadoEm: null, aCaminhoEm: null });
 }
 
@@ -228,7 +228,7 @@ export async function cheguei(ctx: Contexto, id: string, posicao: z.input<typeof
 export async function resolverChamado(ctx: Contexto, id: string, solucao: string, agora = new Date(), semAssinatura?: string) {
   const c = await doTecnico(ctx, id);
   if (c.status !== "NO_LOCAL") throw new ErroDominio("INVALIDO", "Registre a chegada antes de resolver.");
-  const s = validar(z.string().trim().min(3, "Conte o que foi feito.").max(2000), solucao);
+  const s = validar(z.string().trim().min(3, "Descreva o serviço realizado.").max(2000), solucao);
   const os = c.osId ? await prisma.ordemServico.findFirst({ where: { id: c.osId, empresaId: ctx.empresaId }, select: { status: true, assinaturaId: true } }) : null;
   const osAberta = os && (os.status === "AGENDADA" || os.status === "EM_EXECUCAO");
   // Mesma regra da OS: assinatura do cliente ou o motivo de não ter.
@@ -238,7 +238,7 @@ export async function resolverChamado(ctx: Contexto, id: string, solucao: string
   const relatorio = osAberta && !os.assinaturaId ? `${s}\n(Sem assinatura: ${semAssinatura!.trim()})` : s;
   await prisma.$transaction(async (tx) => {
     const r = await tx.chamado.updateMany({ where: { id, empresaId: ctx.empresaId, tecnicoId: ctx.usuarioId, status: "NO_LOCAL" }, data: { status: "RESOLVIDO", resolvidoEm: agora, solucao: s } });
-    if (r.count === 0) throw new ErroDominio("INVALIDO", "O chamado mudou. Atualize a tela.");
+    if (r.count === 0) throw new ErroDominio("INVALIDO", "O chamado foi alterado. Atualize a tela.");
     if (c.osId && osAberta) await concluirInterno(ctx.empresaId, c.osId, relatorio, agora, tx);
   });
 }

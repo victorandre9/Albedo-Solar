@@ -41,5 +41,5 @@ export const PRAZOS_PADRAO: { chave: string; rotulo: string; valor: number; unid
   { chave: "orcamento.validade", rotulo: "Validade padrão do orçamento", valor: 15, unidade: "DIAS", nota: "Regra comercial." },
   { chave: "garantia.servico", rotulo: "Garantia padrão de serviço", valor: 90, unidade: "DIAS", nota: "Regra comercial; ajuste por serviço no catálogo." },
   { chave: "contrato.os.antecedencia", rotulo: "Criar OS do contrato com antecedência de", valor: 7, unidade: "DIAS", nota: "Visita programada aparece na agenda antes." },
-  { chave: "retrabalho.janela", rotulo: "Janela para contar retrabalho", valor: 30, unidade: "DIAS", nota: "Indicador do dono." },
+  { chave: "retrabalho.janela", rotulo: "Janela para contar retrabalho", valor: 30, unidade: "DIAS", nota: "Indicador da diretoria." },
 ];

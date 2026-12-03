@@ -232,6 +232,6 @@ export async function exportarCsv(ctx: Contexto, de: Date, ate: Date) {
     fmtDataCsv.format(m.data), m.tipo === "RECEITA" ? "Receita" : "Custo", ROTULO_ORIGEM[m.origem], m.descricao,
     linhas.find((l) => l.id === m.linhaId)?.nome ?? "", m.cliente ?? "", reaisCsv(m.valorCentavos), m.referencia ?? "",
   ]);
-  const nota = ["Relatório gerencial do Albedo. Não é documento fiscal."];
+  const nota = ["Relatório gerencial. Não é documento fiscal."];
   return "﻿" + [nota, cab, ...corpo].map((l) => l.map((c, i) => (i === 6 ? c : celula(c))).join(";")).join("\r\n") + "\r\n";
 }

@@ -29,7 +29,7 @@ export async function acaoPessoa(_: EstadoAcao, f: FormData) {
       }
       if (acao === "anular") return void (await pedirCorrecao(ctx, { acao: "ANULAR", marcacaoId: texto(f, "marcacaoId") ?? "", justificativa: textoCru(f, "justificativa") ?? "" }));
     },
-    { revalidar: ["/pessoas", `/pessoas/${usuarioId}`], ok: acao === "incluir" || acao === "anular" ? "Correção pedida. Outra pessoa da gestão aprova." : "Salvo.", dados: f },
+    { revalidar: ["/pessoas", `/pessoas/${usuarioId}`], ok: acao === "incluir" || acao === "anular" ? "Correção solicitada. A aprovação cabe a outro gestor." : "Salvo.", dados: f },
   );
 }
 

@@ -30,7 +30,7 @@ export default async function Usuario({ params }: PageProps<"/configuracoes/usua
                 <Campo rotulo="Telefone" nome="telefone" type="tel" defaultValue={u.telefone ?? ""} />
                 <Campo rotulo="Região" nome="regiao" defaultValue={u.regiao ?? ""} />
                 <Marcacoes rotulo="Perfis" nome="perfis" opcoes={OPCOES} marcadas={u.perfis} />
-                <Selecao rotulo="Situação" nome="ativo" defaultValue={u.ativo ? "sim" : "nao"} opcoes={[{ valor: "sim", rotulo: "Ativo" }, { valor: "nao", rotulo: "Inativo (não consegue entrar)" }]} />
+                <Selecao rotulo="Situação" nome="ativo" defaultValue={u.ativo ? "sim" : "nao"} opcoes={[{ valor: "sim", rotulo: "Ativo" }, { valor: "nao", rotulo: "Inativo (acesso bloqueado)" }]} />
                 <BotaoEnviar>Salvar</BotaoEnviar>
               </>
           </Formulario>

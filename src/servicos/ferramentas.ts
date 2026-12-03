@@ -27,7 +27,7 @@ export async function cadastrarFerramenta(ctx: Contexto, e: z.input<typeof nova>
       if (!ehViolacaoUnica(err)) throw err;
     }
   }
-  throw new ErroDominio("INVALIDO", "Não foi possível gerar o código. Tente de novo.");
+  throw new ErroDominio("INVALIDO", "Não foi possível gerar o código. Tente novamente.");
 }
 
 /** Resolve o código da etiqueta (ferramenta ou bem do patrimônio). */
@@ -71,7 +71,7 @@ export async function retirarFerramenta(ctx: Contexto, id: string, e: { assinatu
   if (e.assinaturaId && !(await arquivoDaEmpresa(ctx, e.assinaturaId))) throw new ErroDominio("INVALIDO", "Assinatura não encontrada.");
   await prisma.$transaction(async (tx) => {
     const r = await tx.ferramenta.updateMany({ where: { id, empresaId: ctx.empresaId, responsavelId: null, estado: "BOM" }, data: { responsavelId: ctx.usuarioId } });
-    if (r.count === 0) throw new ErroDominio("INVALIDO", "Outra pessoa acabou de retirar.");
+    if (r.count === 0) throw new ErroDominio("INVALIDO", "Esta ferramenta acabou de ser retirada por outra pessoa.");
     await tx.cautelaFerramenta.create({ data: { empresaId: ctx.empresaId, ferramentaId: id, tecnicoId: ctx.usuarioId, retiradaEm: agora, assinaturaId: e.assinaturaId } });
   });
 }

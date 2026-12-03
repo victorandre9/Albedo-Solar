@@ -12,7 +12,7 @@ export class ErroDominio extends Error {
   }
 }
 
-export const proibido = (msg = "Você não tem permissão para isso.") => new ErroDominio("PROIBIDO", msg);
+export const proibido = (msg = "Você não tem permissão para esta ação.") => new ErroDominio("PROIBIDO", msg);
 export const naoEncontrado = (o = "Registro") => new ErroDominio("NAO_ENCONTRADO", `${o} não encontrado.`);
 export const conflito = (msg: string) => new ErroDominio("CONFLITO", msg);
 

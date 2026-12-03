@@ -66,11 +66,11 @@ export default async function Proposta({ params }: PageProps<"/proposta/[token]"
       </div>
       {aberta && (
         <details className="rounded-2xl border border-borda bg-superficie p-4">
-          <summary className="min-h-11 cursor-pointer font-semibold">Não quero nenhuma opção</summary>
+          <summary className="min-h-11 cursor-pointer font-semibold">Recusar todas as opções</summary>
           <Formulario acao={respostaProposta} className="mt-3 flex flex-col gap-2" rotulo="Recusar proposta">
             <input type="hidden" name="token" value={token} />
             <input type="hidden" name="acao" value="recusar" />
-            <Campo rotulo="Conte o motivo (opcional)" nome="motivo" />
+            <Campo rotulo="Informe o motivo (opcional)" nome="motivo" />
             <div><BotaoEnviar variante="contorno">Recusar proposta</BotaoEnviar></div>
           </Formulario>
         </details>

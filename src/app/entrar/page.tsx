@@ -65,7 +65,7 @@ export default async function Entrar() {
       <Marca marca={tema.marca} tamanho={64} />
       <div>
         <h1 className="text-3xl font-extrabold">Entrar</h1>
-        <p className="mt-1 text-texto-suave">Use o e-mail e a senha que o dono da empresa cadastrou.</p>
+        <p className="mt-1 text-texto-suave">Use o e-mail e a senha cadastrados pela empresa.</p>
       </div>
       <Formulario acao={entrar} className="relevo flex flex-col gap-4 rounded-2xl border border-borda bg-superficie p-5" rotulo="Entrar">
         <Campo rotulo="E-mail" nome="email" type="email" autoComplete="username" required inputMode="email" />

@@ -82,7 +82,7 @@ export default async function Contratos({ searchParams }: PageProps<"/contratos"
               <Selecao rotulo="Linha" nome="linhaId" vazio="Sem linha" opcoes={(linhasContrato.length ? linhasContrato : linhas).map((l) => ({ valor: l.id, rotulo: l.nome }))} />
               <Selecao rotulo="Técnico" nome="tecnicoId" vazio="Definir na agenda" opcoes={equipe.filter((u) => u.perfis.includes("TECNICO")).map((u) => ({ valor: u.id, rotulo: u.nome }))} />
               <Campo rotulo="Início" nome="inicio" type="date" />
-              <Campo rotulo="Primeira visita" nome="primeiraVisita" type="date" ajuda="Vazio: no início" />
+              <Campo rotulo="Primeira visita" nome="primeiraVisita" type="date" ajuda="Em branco: usa a data de início." />
               <Campo rotulo="Fim (opcional)" nome="fim" type="date" />
               <Campo rotulo="Duração da visita (min)" nome="duracaoVisitaMin" inputMode="numeric" defaultValue="120" />
               <div className="col-span-2"><BotaoEnviar>Criar contrato</BotaoEnviar></div>

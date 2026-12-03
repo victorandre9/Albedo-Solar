@@ -47,7 +47,7 @@ export default async function Item({ params }: PageProps<"/estoque/[id]">) {
         </Cartao>
         {item.tipo === "SERVICO" && (
           <Cartao titulo="Materiais padrão do serviço" idTitulo="materiais" className="xl:col-span-2">
-            <p className="mb-3 text-sm text-texto-suave">Kit que sai do estoque do veículo quando o serviço é feito. Linhas vazias são ignoradas.</p>
+            <p className="mb-3 text-sm text-texto-suave">Kit baixado do estoque do veículo quando o serviço é executado. Linhas em branco são ignoradas.</p>
             {produtos.length === 0 ? (
               <p className="text-sm">Cadastre produtos para montar o kit.</p>
             ) : (

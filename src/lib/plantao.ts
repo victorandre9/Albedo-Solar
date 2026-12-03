@@ -9,12 +9,12 @@ export type RespostasTriagem = Partial<{
 }>;
 
 export const PERGUNTAS_TRIAGEM: { chave: keyof RespostasTriagem; texto: string }[] = [
-  { chave: "faisca", texto: "Tem faísca, fumaça ou fogo?" },
+  { chave: "faisca", texto: "Há faísca, fumaça ou fogo?" },
   { chave: "cheiroQueimado", texto: "Cheiro de queimado?" },
-  { chave: "choque", texto: "Alguém levou choque ou tem parte energizada exposta?" },
+  { chave: "choque", texto: "Alguém sofreu choque ou há parte energizada exposta?" },
   { chave: "fioExposto", texto: "Fio partido ou exposto?" },
   { chave: "semLuzRua", texto: "A rua ou os vizinhos também estão sem luz?" },
-  { chave: "semLuzImovel", texto: "Está sem luz só no imóvel?" },
+  { chave: "semLuzImovel", texto: "A falta de energia ocorre apenas no imóvel?" },
   { chave: "disjuntorDesarmando", texto: "Disjuntor desarmando?" },
 ];
 

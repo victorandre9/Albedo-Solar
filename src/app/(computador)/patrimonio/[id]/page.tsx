@@ -41,7 +41,7 @@ export default async function Bem({ params }: PageProps<"/patrimonio/[id]">) {
               <Formulario acao={acaoBem} rotulo="Recusar baixa">{oculto("recusar")}<BotaoEnviar variante="contorno">Recusar</BotaoEnviar></Formulario>
             </div>
           )}
-          {b.situacao === "BAIXA_SOLICITADA" && !dono && <p className="mt-4 text-sm text-texto-suave">Aguardando aprovação do dono.</p>}
+          {b.situacao === "BAIXA_SOLICITADA" && !dono && <p className="mt-4 text-sm text-texto-suave">Aguardando aprovação da diretoria.</p>}
         </Cartao>
         <Cartao titulo="Histórico" idTitulo="historico">
           <ol className="divide-y divide-borda text-sm">
@@ -77,7 +77,7 @@ export default async function Bem({ params }: PageProps<"/patrimonio/[id]">) {
                 {oculto("baixa")}
                 <Selecao rotulo="Motivo" nome="motivo" opcoes={[{ valor: "VENDA", rotulo: "Venda" }, { valor: "PERDA", rotulo: "Perda ou roubo" }, { valor: "SUCATA", rotulo: "Sucata / sem conserto" }]} />
                 <div className="col-span-2"><Campo rotulo="Explique" nome="detalhe" /></div>
-                <div className="flex items-end"><BotaoEnviar variante="contorno">Pedir baixa ao dono</BotaoEnviar></div>
+                <div className="flex items-end"><BotaoEnviar variante="contorno">Solicitar baixa à diretoria</BotaoEnviar></div>
               </Formulario>
             </Cartao>
           </>

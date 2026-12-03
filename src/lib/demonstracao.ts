@@ -4,7 +4,7 @@
  * Só entra nas contas de exemplo abaixo, com a senha do seed (que fica no servidor).
  */
 export const PERFIS_DEMONSTRACAO = [
-  { chave: "dono", rotulo: "Diretoria", descricao: "Painel, financeiro e tudo da empresa", email: "dono@greensol.exemplo" },
+  { chave: "dono", rotulo: "Diretoria", descricao: "Painel, financeiro e visão completa da empresa", email: "dono@greensol.exemplo" },
   { chave: "gestor", rotulo: "Gestor comercial", descricao: "Leads, orçamentos, metas e equipe de vendas", email: "gestor@greensol.exemplo" },
   { chave: "interno", rotulo: "Vendedor interno", descricao: "Atende leads e monta orçamentos", email: "ana@greensol.exemplo" },
   { chave: "externo", rotulo: "Vendedor externo", descricao: "Celular: visitas, carteira e comissão", email: "carlos@greensol.exemplo" },

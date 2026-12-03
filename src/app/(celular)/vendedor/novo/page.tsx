@@ -19,10 +19,9 @@ export default async function NovoNegocio() {
           <Campo rotulo="Nome" nome="nome" required autoComplete="off" />
           <Campo rotulo="WhatsApp" nome="whatsapp" type="tel" inputMode="tel" />
           <Campo rotulo="Bairro" nome="bairro" />
-          <Selecao rotulo="Interesse" nome="linhaId" vazio="Ainda não sei" opcoes={linhas.map((l) => ({ valor: l.id, rotulo: l.nome }))} />
+          <Selecao rotulo="Interesse" nome="linhaId" vazio="Não definido" opcoes={linhas.map((l) => ({ valor: l.id, rotulo: l.nome }))} />
           <AreaTexto rotulo="Anotações (consumo, conta de luz, telhado…)" nome="mensagem" />
-          <p className="text-xs text-texto-suave">Foto da conta de luz chega junto com o envio de fotos das ordens de serviço (Fase 5).</p>
-          <BotaoEnviar className="w-full">Salvar e agendar visita</BotaoEnviar>
+                    <BotaoEnviar className="w-full">Salvar e agendar visita</BotaoEnviar>
         </Formulario>
       </main>
     </>

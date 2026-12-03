@@ -11,7 +11,7 @@ import { salvarEmpresa, trocarLinha } from "./acoes";
 export const metadata: Metadata = { title: "Configurações" };
 
 const MODOS = [
-  { valor: "EXTERNO_DONO_INTERNO_APOIA", rotulo: "Externo é dono, interno apoia vários externos" },
+  { valor: "EXTERNO_DONO_INTERNO_APOIA", rotulo: "Vendedor externo é o responsável; o interno apoia vários externos" },
   { valor: "SEPARADAS", rotulo: "Carteiras separadas (sem apoio)" },
   { valor: "COMPARTILHADA", rotulo: "Carteira compartilhada com divisão de comissão" },
 ];
@@ -49,7 +49,7 @@ export default async function Configuracoes() {
       </Cartao>
 
       <Cartao titulo="Linhas de serviço" idTitulo="linhas">
-        <p className="mb-3 text-sm text-texto-suave">Ative só as linhas que a empresa faz. As desativadas somem de orçamentos, funis e relatórios.</p>
+        <p className="mb-3 text-sm text-texto-suave">Ative apenas as linhas atendidas pela empresa. Linhas desativadas não aparecem em orçamentos, funis e relatórios.</p>
         <ul className="divide-y divide-borda">
           {linhas.map((l) => (
             <li key={l.id} className="flex flex-wrap items-center justify-between gap-3 py-3">

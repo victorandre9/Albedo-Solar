@@ -21,18 +21,18 @@ export default async function ChamadoAtual() {
     <>
       <CabecalhoCelular linha="Plantão" titulo="Chamado" />
       <main className="flex flex-col gap-2.5 px-3.5 py-3">
-        {!c ? <p className="text-texto-suave">Nenhum chamado com você agora.</p> : (
+        {!c ? <p className="text-texto-suave">Nenhum chamado atribuído a você no momento.</p> : (
           <CartaoChamadoTecnico c={c} agora={agora}>
             <div className="mt-2 flex flex-col gap-2">
               {c.status === "DESPACHADO" && (
                 <>
                   <Formulario acao={acaoChamadoTecnico}>
                     <input type="hidden" name="id" value={c.id} /><input type="hidden" name="acao" value="aceitar" />
-                    <BotaoEnviar className="min-h-12 w-full text-base">Aceitar e ir</BotaoEnviar>
+                    <BotaoEnviar className="min-h-12 w-full text-base">Aceitar chamado</BotaoEnviar>
                   </Formulario>
                   <Formulario acao={acaoChamadoTecnico}>
                     <input type="hidden" name="id" value={c.id} /><input type="hidden" name="acao" value="devolver" />
-                    <BotaoEnviar variante="contorno" className="w-full">Não consigo ir (devolver)</BotaoEnviar>
+                    <BotaoEnviar variante="contorno" className="w-full">Recusar e devolver</BotaoEnviar>
                   </Formulario>
                 </>
               )}
@@ -45,7 +45,7 @@ export default async function ChamadoAtual() {
                 <Formulario acao={acaoChamadoTecnico} className="flex flex-col gap-2" rotulo="Resolver chamado">
                   <input type="hidden" name="id" value={c.id} /><input type="hidden" name="acao" value="resolver" />
                   <AreaTexto rotulo="O que foi feito" nome="solucao" nomeErro="_" rows={3} />
-                  <Campo rotulo="Sem assinatura do cliente? Explique" nome="semAssinatura" ajuda="Deixe vazio se já colheu a assinatura na OS." />
+                  <Campo rotulo="Sem assinatura do cliente? Informe o motivo" nome="semAssinatura" ajuda="Deixe em branco se a assinatura já foi coletada na OS." />
                   <BotaoEnviar className="min-h-12 w-full text-base">Resolvido</BotaoEnviar>
                   {c.osId && <Link href={`/tecnico/os/${c.osId}`} className="flex min-h-12 items-center justify-center rounded-xl border border-borda-forte bg-superficie font-semibold">Fotos, materiais e assinatura</Link>}
                 </Formulario>

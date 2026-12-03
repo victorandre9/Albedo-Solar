@@ -139,7 +139,7 @@ async function minhaOS(ctx: Contexto, id: string, status?: ("AGENDADA" | "EM_EXE
 export async function iniciarOS(ctx: Contexto, id: string, agora = new Date()) {
   await minhaOS(ctx, id, ["AGENDADA"]);
   const r = await prisma.ordemServico.updateMany({ where: { id, empresaId: ctx.empresaId, tecnicoId: ctx.usuarioId, status: "AGENDADA" }, data: { status: "EM_EXECUCAO", iniciadaEm: agora } });
-  if (r.count === 0) throw new ErroDominio("INVALIDO", "A OS mudou. Atualize a tela.");
+  if (r.count === 0) throw new ErroDominio("INVALIDO", "A OS foi alterada. Atualize a tela.");
 }
 
 /** Dentro da transação: trava a OS e confere que ainda está em execução com este técnico. */

@@ -10,7 +10,7 @@ import { limitar } from "@/lib/auth/limite";
  */
 export async function POST(req: Request) {
   const ctx = await carregarContexto((await auth())?.user?.id ?? "");
-  if (!ctx) return Response.json({ erro: "Entre de novo para enviar." }, { status: 401 });
+  if (!ctx) return Response.json({ erro: "Faça login novamente para enviar." }, { status: 401 });
   // Corpo grande demais é recusado antes de ler (foto comprimida tem bem menos que isso).
   if (Number(req.headers.get("content-length") ?? 0) > 1_500_000) return Response.json({ erro: "Envio grande demais." }, { status: 413 });
   if (!(await limitar(`campo:${ctx.usuarioId}`, 400))) return Response.json({ erro: "Muitos envios. Aguarde alguns minutos." }, { status: 429 });
@@ -26,6 +26,6 @@ export async function POST(req: Request) {
   } catch (e) {
     if (e instanceof ErroDominio) return Response.json({ erro: e.message }, { status: e.codigo === "NAO_ENCONTRADO" ? 404 : 422 });
     console.error(e);
-    return Response.json({ erro: "Falha ao salvar. Vai tentar de novo." }, { status: 500 });
+    return Response.json({ erro: "Falha ao salvar. Uma nova tentativa será feita automaticamente." }, { status: 500 });
   }
 }

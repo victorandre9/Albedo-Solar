@@ -62,14 +62,14 @@ export default async function Lead({ params }: PageProps<"/comercial/leads/[id]"
               <Formulario acao={acaoLead} className="flex flex-col gap-3" rotulo="Converter em cliente">
                 <input type="hidden" name="id" value={l.id} /><input type="hidden" name="acao" value="converter" />
                 {temPerfil(ctx.perfis, "DONO", "GESTOR_COMERCIAL") ? (
-                  <Selecao rotulo="Dono da carteira" nome="donoId" idCampo="conv-dono" vazio="Sem dono por enquanto" opcoes={vendedores.map((v) => ({ valor: v.id, rotulo: v.nome }))} defaultValue={l.responsavelId ?? ""} ajuda="Recebe a comissão das vendas deste cliente." />
+                  <Selecao rotulo="Responsável pela carteira" nome="donoId" idCampo="conv-dono" vazio="Definir depois" opcoes={vendedores.map((v) => ({ valor: v.id, rotulo: v.nome }))} defaultValue={l.responsavelId ?? ""} ajuda="Recebe a comissão das vendas deste cliente." />
                 ) : (
-                  <p className="text-sm text-texto-suave">O cliente entra na carteira de {l.responsavel?.nome ?? "quem atendeu"}. Para outro dono, peça à gestão.</p>
+                  <p className="text-sm text-texto-suave">O cliente entra na carteira de {l.responsavel?.nome ?? "quem atendeu"}. Para alterar o responsável, solicite à gestão.</p>
                 )}
                 <div><BotaoEnviar>Converter</BotaoEnviar></div>
               </Formulario>
             </Cartao>
-            <Cartao titulo="Passar para outro vendedor" idTitulo="passar">
+            <Cartao titulo="Transferir para outro vendedor" idTitulo="passar">
               <Formulario acao={acaoLead} className="flex flex-col gap-3" rotulo="Passar lead">
                 <input type="hidden" name="id" value={l.id} /><input type="hidden" name="acao" value="passar" />
                 <Selecao rotulo="Para quem" nome="paraId" idCampo="passar-para" vazio="Próximo da regra de distribuição" opcoes={vendedores.filter((v) => v.id !== l.responsavelId).map((v) => ({ valor: v.id, rotulo: v.nome }))} />

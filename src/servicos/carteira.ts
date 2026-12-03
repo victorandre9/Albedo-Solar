@@ -62,7 +62,7 @@ const carteira = z.object({
     .optional(),
 });
 
-/** Dono da carteira e apoios de um cliente. Percentuais (modo compartilhado) somam no máximo 100. */
+/** Responsável pela carteira e apoios de um cliente. Percentuais (modo compartilhado) somam no máximo 100. */
 export async function definirCarteiraCliente(ctx: Contexto, clienteId: string, entrada: z.input<typeof carteira>) {
   exigirPerfil(ctx, "GESTOR_COMERCIAL");
   const d = validar(carteira, entrada);

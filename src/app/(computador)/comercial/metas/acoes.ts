@@ -36,7 +36,7 @@ export async function pagar(_: EstadoAcao, f: FormData) {
     valor = await pagarComissoes(ctx, texto(f, "vendedorId") ?? "");
   }, { revalidar: ["/comercial/metas"] });
   if (r.erro) return r;
-  return { ...r, ok: valor > 0 ? `Pago: R$ ${(valor / 100).toFixed(2).replace(".", ",")}.` : "Nada a pagar (saldo zero ou negativo)." };
+  return { ...r, ok: valor > 0 ? `Pago: R$ ${(valor / 100).toFixed(2).replace(".", ",")}.` : "Não há valores a pagar (saldo zero ou negativo)." };
 }
 
 export async function marcoVenda(_: EstadoAcao, f: FormData) {

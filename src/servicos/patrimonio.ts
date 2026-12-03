@@ -30,7 +30,7 @@ export async function cadastrarBem(ctx: Contexto, e: z.input<typeof novo>) {
       if (!ehViolacaoUnica(err)) throw err;
     }
   }
-  throw new ErroDominio("INVALIDO", "Não foi possível gerar o código. Tente de novo.");
+  throw new ErroDominio("INVALIDO", "Não foi possível gerar o código. Tente novamente.");
 }
 
 async function ativo(ctx: Contexto, id: string) {

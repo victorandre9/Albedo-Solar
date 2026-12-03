@@ -195,7 +195,7 @@ export async function converterLead(ctx: Contexto, id: string, entrada: z.input<
       where: { id: donoId, ativo: true, perfis: { hasSome: ["VENDEDOR_INTERNO", "VENDEDOR_EXTERNO", "GESTOR_COMERCIAL", "DONO"] } },
       select: { id: true },
     });
-    if (!ok) throw new ErroDominio("INVALIDO", "O dono da carteira precisa ser um vendedor ativo.");
+    if (!ok) throw new ErroDominio("INVALIDO", "O responsável pela carteira precisa ser um vendedor ativo.");
   }
   if (d.clienteId && !(await db.cliente.findFirst({ where: { AND: [{ id: d.clienteId }, await filtroCarteira(ctx)] }, select: { id: true } }))) {
     throw naoEncontrado("Cliente");

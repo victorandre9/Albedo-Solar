@@ -62,7 +62,7 @@ export async function atualizarUsuario(ctx: Contexto, id: string, entrada: z.inp
   exigirDono(ctx);
   const d = validar(alteracao, entrada);
   if (id === ctx.usuarioId && (d.ativo === false || (d.perfis && !d.perfis.includes("DONO")))) {
-    throw new ErroDominio("INVALIDO", "Você não pode tirar o próprio acesso de dono.");
+    throw new ErroDominio("INVALIDO", "Você não pode remover o próprio acesso de diretoria.");
   }
   const db = dbDaEmpresa(ctx.empresaId);
   const existe = await db.usuario.findFirst({ where: { id }, select: { id: true } });

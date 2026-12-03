@@ -44,7 +44,7 @@ export default async function Projetos({ searchParams }: PageProps<"/projetos">)
       )}
       <div className="grid gap-4 xl:grid-cols-5">
         <Cartao titulo="Obras" idTitulo="obras" className="xl:col-span-3">
-          {lista.length === 0 ? <p className="text-texto-suave">Nenhuma obra aqui. Orçamento aprovado de solar, padrão ou projeto abre a obra sozinho.</p> : (
+          {lista.length === 0 ? <p className="text-texto-suave">Nenhuma obra cadastrada. Orçamentos aprovados de solar, padrão de entrada ou projeto geram a obra automaticamente.</p> : (
             <ul className="divide-y divide-borda">
               {lista.map((p) => (
                 <li key={p.id}>

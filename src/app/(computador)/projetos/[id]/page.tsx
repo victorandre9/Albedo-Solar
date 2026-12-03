@@ -110,7 +110,7 @@ export default async function Projeto({ params }: PageProps<"/projetos/[id]">) {
               {p.ordens.map((o) => (
                 <li key={o.id}><Link href={`/ordens-de-servico/${o.id}`} className="flex min-h-11 items-center justify-between gap-2 py-2"><span>OS #{o.numero} · {o.titulo}</span><span className="text-texto-suave">{o.agendadaPara ? fmtData.format(o.agendadaPara) : ""}</span></Link></li>
               ))}
-              {p.ordens.length === 0 && <li className="text-texto-suave">Nenhuma OS. Use “Agendar OS da obra”.</li>}
+              {p.ordens.length === 0 && <li className="text-texto-suave">Nenhuma OS cadastrada. Use “Agendar OS da obra”.</li>}
             </ul>
           </Cartao>
         </div>

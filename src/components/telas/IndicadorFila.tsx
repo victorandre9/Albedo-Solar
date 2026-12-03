@@ -50,7 +50,7 @@ export function IndicadorFila({ usuarioId }: { usuarioId: string }) {
       {(!online || n > 0) && (
         <p role="status" className="sticky top-0 z-20 flex items-center gap-2 bg-destaque-suave px-4 py-2 text-sm font-semibold text-destaque-texto">
           {online ? <RefreshCw aria-hidden="true" size={16} /> : <CloudOff aria-hidden="true" size={16} />}
-          {online ? `Enviando ${n} ${n === 1 ? "registro" : "registros"} guardados…` : `Sem sinal${n ? `: ${n} ${n === 1 ? "registro guardado" : "registros guardados"} no aparelho` : ". O que você registrar fica guardado e vai quando o sinal voltar."}`}
+          {online ? `Enviando ${n} ${n === 1 ? "registro" : "registros"} guardados…` : `Sem sinal${n ? `: ${n} ${n === 1 ? "registro guardado" : "registros guardados"} no aparelho` : ". Os registros ficam salvos no aparelho e serão enviados quando a conexão voltar."}`}
         </p>
       )}
       {ruins.length > 0 && (

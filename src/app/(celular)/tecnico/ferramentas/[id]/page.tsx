@@ -30,7 +30,7 @@ export default async function FerramentaTecnico({ params }: PageProps<"/tecnico/
           {comigo ? (
             <Formulario acao={acaoCautela} className="grid gap-3" rotulo="Devolver ferramenta">
               {oculto("devolver")}
-              <Selecao rotulo="Como está voltando" nome="estado" opcoes={[{ valor: "BOM", rotulo: "Em bom estado" }, { valor: "AVARIADO", rotulo: "Com avaria" }, { valor: "PERDIDO", rotulo: "Perdi / sumiu" }]} />
+              <Selecao rotulo="Estado na devolução" nome="estado" opcoes={[{ valor: "BOM", rotulo: "Em bom estado" }, { valor: "AVARIADO", rotulo: "Com avaria" }, { valor: "PERDIDO", rotulo: "Perdi / sumiu" }]} />
               <Campo rotulo="O que aconteceu" nome="ocorrencia" ajuda="Obrigatório se avariada ou perdida." />
               <BotaoEnviar>Devolver</BotaoEnviar>
             </Formulario>
@@ -42,7 +42,7 @@ export default async function FerramentaTecnico({ params }: PageProps<"/tecnico/
             <Formulario acao={acaoCautela} className="grid gap-3" rotulo="Retirar ferramenta">
               {oculto("retirar")}
               <p className="text-sm">Ao retirar, você fica responsável até devolver.</p>
-              <BotaoEnviar>Retirar para mim</BotaoEnviar>
+              <BotaoEnviar>Registrar retirada</BotaoEnviar>
             </Formulario>
           )}
         </section>

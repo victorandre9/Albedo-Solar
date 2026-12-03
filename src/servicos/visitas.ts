@@ -61,7 +61,7 @@ export async function fazerCheckin(ctx: Contexto, id: string, entrada: z.input<t
 export async function concluirVisita(ctx: Contexto, id: string, resultado: string, agora = new Date()) {
   const v = await minha(ctx, id);
   if (v.status !== "AGENDADA") throw new ErroDominio("INVALIDO", "Visita já encerrada.");
-  const r = validar(z.string().trim().min(2, "Conte o resultado da visita.").max(1000), resultado);
+  const r = validar(z.string().trim().min(2, "Informe o resultado da visita.").max(1000), resultado);
   await prisma.visita.update({ where: { id }, data: { status: "FEITA", checkoutEm: agora, resultado: r, checkinEm: v.checkinEm ?? agora } });
 }
 

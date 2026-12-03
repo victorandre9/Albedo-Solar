@@ -22,7 +22,7 @@ export default async function MaisTecnico() {
       <main className="flex flex-col gap-3 px-3.5 py-3">
         <section aria-labelledby="minhas" className="relevo rounded-[18px] border border-borda bg-superficie px-4 py-3.5">
           <h2 id="minhas" className="mb-2 font-semibold">Ferramentas com você</h2>
-          {ferramentas.length === 0 ? <p className="text-sm text-texto-suave">Nenhuma. Leia o QR da etiqueta para retirar.</p> : (
+          {ferramentas.length === 0 ? <p className="text-sm text-texto-suave">Nenhuma ferramenta. Para retirar, leia o QR Code da etiqueta.</p> : (
             <ul className="divide-y divide-borda">
               {ferramentas.map((f) => (
                 <li key={f.id}>
@@ -46,7 +46,7 @@ export default async function MaisTecnico() {
         </section>
         <section aria-labelledby="treinos" className="relevo rounded-[18px] border border-borda bg-superficie px-4 py-3.5">
           <h2 id="treinos" className="mb-2 font-semibold">Treinamentos</h2>
-          {ultimos.length === 0 ? <p className="text-sm text-texto-suave">Nenhum registrado. Fale com o responsável.</p> : (
+          {ultimos.length === 0 ? <p className="text-sm text-texto-suave">Nenhum registro. Procure o responsável.</p> : (
             <ul className="divide-y divide-borda text-sm">
               {ultimos.map((t) => (
                 <li key={t.id} className="flex min-h-11 items-center justify-between gap-2 py-2">

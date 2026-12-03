@@ -32,7 +32,7 @@ export default async function Ponto() {
           {outras.map((o) => (
             <BotaoGps key={o} acao={marcar} campos={{ tipo: o }} permitirSemGps secundario>{NOMES[o]}</BotaoGps>
           ))}
-          <p className="text-xs text-texto-suave">A localização vai junto, se o aparelho permitir. Precisa de internet.</p>
+          <p className="text-xs text-texto-suave">A localização é registrada se o aparelho permitir. Requer conexão com a internet.</p>
         </section>
         <section aria-labelledby="hoje" className="relevo rounded-[18px] border border-borda bg-superficie px-4 py-3.5">
           <h2 id="hoje" className="mb-1 font-semibold">Hoje</h2>
@@ -44,13 +44,13 @@ export default async function Ponto() {
           {dia.extraMin > 0 && <p className="mt-2 text-sm">Hora extra hoje: <strong>{horas(dia.extraMin)}</strong></p>}
         </section>
         <section aria-labelledby="corrigir" className="relevo rounded-[18px] border border-borda bg-superficie px-4 py-3.5">
-          <h2 id="corrigir" className="mb-2 font-semibold">Esqueceu de marcar?</h2>
-          <Formulario acao={pedir} className="grid grid-cols-2 gap-3" rotulo="Pedir correção">
+          <h2 id="corrigir" className="mb-2 font-semibold">Esqueceu uma marcação?</h2>
+          <Formulario acao={pedir} className="grid grid-cols-2 gap-3" rotulo="Solicitar correção">
             <div className="col-span-2"><Selecao rotulo="Marcação" nome="tipo" opcoes={(Object.keys(NOMES) as Tipo[]).map((t) => ({ valor: t, rotulo: NOMES[t] }))} /></div>
             <Campo rotulo="Dia" nome="dia" type="date" defaultValue={hoje} nomeErro="em" />
             <Campo rotulo="Hora" nome="hora" type="time" />
             <div className="col-span-2"><Campo rotulo="Motivo" nome="justificativa" /></div>
-            <div className="col-span-2"><BotaoEnviar variante="contorno">Pedir correção</BotaoEnviar></div>
+            <div className="col-span-2"><BotaoEnviar variante="contorno">Solicitar correção</BotaoEnviar></div>
           </Formulario>
           {correcoes.length > 0 && (
             <ul className="mt-3 divide-y divide-borda text-sm">

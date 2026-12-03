@@ -95,7 +95,7 @@ export async function pagarComissoes(ctx: Contexto, vendedorId: string, agora = 
       where: { id: { in: abertas.map((p) => p.id) }, status: { in: ["LIBERADA", "ESTORNO"] } },
       data: { status: "PAGA", pagaEm: agora },
     });
-    if (r.count !== abertas.length) throw new ErroDominio("INVALIDO", "As comissões mudaram durante o pagamento. Confira e tente de novo.");
+    if (r.count !== abertas.length) throw new ErroDominio("INVALIDO", "As comissões mudaram durante o pagamento. Confira e tente novamente.");
     return saldo;
   });
 }

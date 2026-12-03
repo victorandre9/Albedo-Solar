@@ -18,11 +18,14 @@ export function MenuLateral({
   grupos,
   usuario,
   acaoSair,
+  rotuloSair = "Sair",
 }: {
   marca: Tema["marca"];
   grupos: GrupoMenu[];
   usuario?: { nome: string; papel: string };
   acaoSair?: () => Promise<void>;
+  /** "Trocar usuário" na demonstração; também fica visível no topo do celular. */
+  rotuloSair?: string;
 }) {
   const rota = usePathname();
   const [aberto, setAberto] = useState(false);
@@ -33,9 +36,13 @@ export function MenuLateral({
         <Link href="/painel" className="flex min-h-11 items-center rounded-lg">
           <Marca marca={marca} />
         </Link>
+        <div className="flex items-center gap-2 lg:hidden">
+        {acaoSair && rotuloSair !== "Sair" && (
+          <BotaoSair acao={acaoSair} rotulo={rotuloSair} className="flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold whitespace-nowrap text-primaria-texto underline" />
+        )}
         <button
           type="button"
-          className="flex min-h-11 items-center gap-2 rounded-lg border border-borda-forte px-3 font-semibold lg:hidden"
+          className="flex min-h-11 items-center gap-2 rounded-lg border border-borda-forte px-3 font-semibold"
           aria-expanded={aberto}
           aria-controls="menu-principal"
           onClick={() => setAberto((v) => !v)}
@@ -43,6 +50,7 @@ export function MenuLateral({
           {aberto ? <X aria-hidden="true" size={18} /> : <Menu aria-hidden="true" size={18} />}
           Menu
         </button>
+        </div>
       </div>
       <nav
         id="menu-principal"
@@ -86,7 +94,7 @@ export function MenuLateral({
             <p className="text-xs text-texto-suave">{usuario.papel}</p>
             {acaoSair && (
               <div className="mt-2">
-                <BotaoSair acao={acaoSair} comIcone className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm text-texto-suave hover:bg-fundo" />
+                <BotaoSair acao={acaoSair} rotulo={rotuloSair} comIcone className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm text-texto-suave hover:bg-fundo" />
               </div>
             )}
           </div>

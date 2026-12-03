@@ -17,7 +17,7 @@ export function CamposCliente({ c = {} }: { c?: Cliente }) {
       <div className="sm:col-span-2"><Campo rotulo="WhatsApp" nome="whatsapp" type="tel" defaultValue={c.whatsapp ? formatarTelefone(c.whatsapp) : ""} /></div>
       <div className="sm:col-span-2"><Campo rotulo="Telefone" nome="telefone" type="tel" defaultValue={c.telefone ? formatarTelefone(c.telefone) : ""} /></div>
       <div className="sm:col-span-3"><Campo rotulo="E-mail" nome="email" type="email" defaultValue={c.email ?? ""} /></div>
-      <div className="sm:col-span-3"><Selecao rotulo="Como chegou até nós" nome="origem" vazio="Não informado" opcoes={opcoes(ORIGEM)} defaultValue={c.origem ?? ""} /></div>
+      <div className="sm:col-span-3"><Selecao rotulo="Como conheceu a empresa" nome="origem" vazio="Não informado" opcoes={opcoes(ORIGEM)} defaultValue={c.origem ?? ""} /></div>
       <div className="sm:col-span-6"><AreaTexto rotulo="Observações" nome="observacoes" defaultValue={c.observacoes ?? ""} /></div>
     </div>
   );

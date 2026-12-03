@@ -123,7 +123,7 @@ export async function mudarStatusContrato(ctx: Contexto, id: string, e: z.input<
       encerradoEm: d.status === "ENCERRADO" ? agora : null,
     },
   });
-  if (r.count === 0) throw new ErroDominio("CONFLITO", "Contrato mudou agora há pouco. Confira e tente de novo.");
+  if (r.count === 0) throw new ErroDominio("CONFLITO", "O contrato foi alterado há pouco. Confira e tente novamente.");
 }
 
 export async function listarContratos(ctx: Contexto, f: { status?: "ATIVO" | "SUSPENSO" | "ENCERRADO" } = {}) {

@@ -41,7 +41,7 @@ export default async function Catalogo({ searchParams }: PageProps<"/estoque">) 
       </form>
       <Cartao>
         {itens.length === 0 ? (
-          <p className="text-texto-suave">Nenhum item. {podeEditarCatalogo(ctx.perfis) && "Cadastre o primeiro pelo botão acima."}</p>
+          <p className="text-texto-suave">Nenhum item. {podeEditarCatalogo(ctx.perfis) && "Cadastre o primeiro item pelo botão acima."}</p>
         ) : (
           <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Itens do catálogo">
             <table className="w-full min-w-[560px] text-sm">

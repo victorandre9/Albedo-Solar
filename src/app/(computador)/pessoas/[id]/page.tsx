@@ -62,7 +62,7 @@ export default async function Pessoa({ params, searchParams }: PageProps<"/pesso
                               {oculto("anular")}<input type="hidden" name="marcacaoId" value={m.id} />
                               <span className="text-xs">{NOMES[m.tipo]}</span>
                               <Campo rotulo="Motivo para anular" nome="justificativa" idCampo={`j-${m.id}`} />
-                              <BotaoEnviar variante="contorno">Pedir anulação</BotaoEnviar>
+                              <BotaoEnviar variante="contorno">Solicitar anulação</BotaoEnviar>
                             </Formulario>
                           </details>
                         ))}
@@ -73,7 +73,7 @@ export default async function Pessoa({ params, searchParams }: PageProps<"/pesso
                   ))}
                 </tbody>
               </table>
-              <p className="mt-2 text-xs text-texto-suave">* incluída por correção aprovada. Clique na hora para pedir anulação.</p>
+              <p className="mt-2 text-xs text-texto-suave">* incluída por correção aprovada. Clique no horário para solicitar a anulação.</p>
             </div>
           )}
           <Formulario acao={acaoPessoa} className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-5" rotulo="Incluir marcação esquecida">
@@ -82,7 +82,7 @@ export default async function Pessoa({ params, searchParams }: PageProps<"/pesso
             <Campo rotulo="Dia" nome="dia" type="date" defaultValue={hoje} nomeErro="em" />
             <Campo rotulo="Hora" nome="hora" type="time" />
             <Campo rotulo="Motivo" nome="justificativa" />
-            <div className="flex items-end"><BotaoEnviar variante="contorno">Pedir inclusão</BotaoEnviar></div>
+            <div className="flex items-end"><BotaoEnviar variante="contorno">Solicitar inclusão</BotaoEnviar></div>
           </Formulario>
         </Cartao>
         <Cartao titulo="Treinamentos" idTitulo="treinamentos">
@@ -100,7 +100,7 @@ export default async function Pessoa({ params, searchParams }: PageProps<"/pesso
             <Selecao rotulo="Treinamento" nome="tipo" opcoes={TREINAMENTOS.map((t) => ({ valor: t.valor, rotulo: t.rotulo }))} />
             <Campo rotulo="Qual (se outro)" nome="descricao" />
             <Campo rotulo="Realizado em" nome="realizadoEm" type="date" />
-            <Campo rotulo="Válido até" nome="validoAte" type="date" ajuda="Vazio = prazo de reciclagem da empresa." />
+            <Campo rotulo="Válido até" nome="validoAte" type="date" ajuda="Em branco: usa o prazo de reciclagem da empresa." />
             <Campo rotulo="Entidade" nome="entidade" />
             <div className="flex items-end"><BotaoEnviar variante="contorno">Registrar</BotaoEnviar></div>
           </Formulario>

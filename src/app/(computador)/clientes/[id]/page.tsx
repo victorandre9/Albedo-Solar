@@ -96,11 +96,11 @@ export default async function FichaCliente({ params }: PageProps<"/clientes/[id]
         </div>
         <div className="flex min-w-0 flex-col gap-4 xl:col-span-2">
         <Cartao titulo="Carteira" idTitulo="carteira">
-          <p className="text-sm">Dono: <b>{c.dono?.nome ?? "sem dono"}</b>{c.apoios.length > 0 && <> · Apoio: {c.apoios.map((a) => `${a.usuario.nome}${a.percentual != null ? ` (${a.percentual}%)` : ""}`).join(", ")}</>}</p>
+          <p className="text-sm">Responsável: <b>{c.dono?.nome ?? "sem responsável"}</b>{c.apoios.length > 0 && <> · Apoio: {c.apoios.map((a) => `${a.usuario.nome}${a.percentual != null ? ` (${a.percentual}%)` : ""}`).join(", ")}</>}</p>
           {gestao && empresa && (
             <Formulario acao={salvarCarteira} className="mt-3 flex flex-col gap-3" rotulo="Carteira do cliente">
               <input type="hidden" name="clienteId" value={c.id} />
-              <Selecao rotulo="Dono da carteira" nome="donoId" idCampo="carteira-dono" vazio="Sem dono" opcoes={vendedores.map((v) => ({ valor: v.id, rotulo: v.nome }))} defaultValue={c.donoId ?? ""} ajuda="Recebe a comissão." />
+              <Selecao rotulo="Responsável pela carteira" nome="donoId" idCampo="carteira-dono" vazio="Sem responsável" opcoes={vendedores.map((v) => ({ valor: v.id, rotulo: v.nome }))} defaultValue={c.donoId ?? ""} ajuda="Recebe a comissão." />
               {linhasApoio.map((a, n) => (
                 <div key={n} className="grid grid-cols-[1fr_6rem] gap-2">
                   <Selecao rotulo={`Apoio ${n + 1}`} nome="apoioId" idCampo={`apoio-${n}`} vazio="—" opcoes={vendedores.map((v) => ({ valor: v.id, rotulo: v.nome }))} defaultValue={a?.usuarioId ?? ""} />

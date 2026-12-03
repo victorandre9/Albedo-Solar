@@ -13,7 +13,7 @@ export const PERFIS = [
 export type Perfil = (typeof PERFIS)[number];
 
 export const ROTULO_PERFIL: Record<Perfil, string> = {
-  DONO: "Dono",
+  DONO: "Diretoria",
   GESTOR_COMERCIAL: "Gestor comercial",
   VENDEDOR_INTERNO: "Vendedor interno",
   VENDEDOR_EXTERNO: "Vendedor externo",

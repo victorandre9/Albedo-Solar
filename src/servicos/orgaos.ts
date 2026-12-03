@@ -20,7 +20,7 @@ const novo = z.object({
   projetoId: z.string().min(1).optional(),
   clienteId: z.string().min(1).optional(),
   orgao: z.enum(["CEMIG", "PREFEITURA", "BOMBEIROS", "CREA", "OUTRO"]),
-  tipo: z.string().trim().min(2, "Diga o que foi pedido.").max(120),
+  tipo: z.string().trim().min(2, "Informe o que foi solicitado.").max(120),
   protocolo: z.string().trim().max(60).optional(),
 }).refine((d) => d.projetoId || d.clienteId, { message: "Escolha a obra ou o cliente.", path: ["clienteId"] });
 

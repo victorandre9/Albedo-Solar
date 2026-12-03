@@ -23,7 +23,7 @@ export default async function Veiculo({ searchParams }: PageProps<"/tecnico/veic
     const escolhido = livres.find((v) => v.id === pedido) ?? livres[0];
     return (
       <>
-        <CabecalhoCelular linha="Antes de sair" titulo="Checklist do veículo" />
+        <CabecalhoCelular linha="Antes da saída" titulo="Checklist do veículo" />
         <main className="flex flex-col gap-3 px-3.5 py-3">
           {livres.length === 0 ? <p className="text-texto-suave">Nenhum veículo livre.</p> : (
             <>
@@ -50,7 +50,7 @@ export default async function Veiculo({ searchParams }: PageProps<"/tecnico/veic
                     <input id={`o-${i.id}`} name={`o.${i.id}`} placeholder="Observação (opcional)" className="mt-2 block min-h-11 w-full rounded-xl border border-borda bg-superficie px-3 text-sm" />
                   </fieldset>
                 ))}
-                <BotaoEnviar className="min-h-12 w-full text-base">Enviar checklist e sair</BotaoEnviar>
+                <BotaoEnviar className="min-h-12 w-full text-base">Enviar checklist e liberar saída</BotaoEnviar>
               </Formulario>
             </>
           )}
@@ -67,7 +67,7 @@ export default async function Veiculo({ searchParams }: PageProps<"/tecnico/veic
   const saldos = (local?.saldos ?? []).filter((s) => s.quantidade !== 0 || s.minimo > 0);
   return (
     <>
-      <CabecalhoCelular linha={`Saiu às ${fmtHora.format(uso.inicio)} com ${uso.kmInicio.toLocaleString("pt-BR")} km`} titulo={`${veiculo.modelo} ${veiculo.placa}`} />
+      <CabecalhoCelular linha={`Saída às ${fmtHora.format(uso.inicio)} com ${uso.kmInicio.toLocaleString("pt-BR")} km`} titulo={`${veiculo.modelo} ${veiculo.placa}`} />
       <main className="flex flex-col gap-3 px-3.5 py-3">
         <section aria-labelledby="estoque" className={CARTAO}>
           <h2 id="estoque" className="font-bold">Estoque do veículo</h2>

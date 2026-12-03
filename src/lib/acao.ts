@@ -33,7 +33,7 @@ export async function executar(
     const valores = opcoes.dados ? valoresDe(opcoes.dados) : undefined;
     if (e instanceof ErroDominio) return { erro: e.message, campos: e.campos, quando: Date.now(), valores };
     console.error(e);
-    return { erro: "Não foi possível salvar. Tente de novo.", quando: Date.now(), valores };
+    return { erro: "Não foi possível salvar. Tente novamente.", quando: Date.now(), valores };
   }
   for (const caminho of opcoes.revalidar ?? []) revalidatePath(caminho);
   return { ok: opcoes.ok ?? "Salvo.", quando: Date.now() };

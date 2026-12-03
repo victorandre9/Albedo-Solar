@@ -102,7 +102,7 @@ export async function salvarInspecao(ctx: Contexto, id: string, e: z.input<typeo
   const db = dbDaEmpresa(ctx.empresaId);
   const l = await db.laudo.findFirst({ where: { id } });
   if (!l) throw naoEncontrado("Laudo");
-  if (l.status !== "RASCUNHO") throw new ErroDominio("INVALIDO", "Laudo emitido não muda. Faça um novo.");
+  if (l.status !== "RASCUNHO") throw new ErroDominio("INVALIDO", "Laudo emitido não pode ser alterado. Emita um novo laudo.");
   const modelo = await modeloLaudo(ctx, l.tipo);
   const checklist: Resposta[] = d.checklist.map((r) => {
     const m = modelo.find((x) => x.id === r.itemId);
@@ -116,7 +116,7 @@ export async function salvarInspecao(ctx: Contexto, id: string, e: z.input<typeo
     where: { id, status: "RASCUNHO" },
     data: { checklist, medicoes: d.medicoes, conclusao: d.conclusao, parecer: d.parecer, recomendacoes: d.recomendacoes, ...(d.fotoIds ? { fotoIds: d.fotoIds } : {}) },
   });
-  if (r.count === 0) throw new ErroDominio("INVALIDO", "Laudo emitido não muda. Faça um novo.");
+  if (r.count === 0) throw new ErroDominio("INVALIDO", "Laudo emitido não pode ser alterado. Emita um novo laudo.");
 }
 
 /** Emite: exige conclusão e parecer; instrumentos usados precisam estar calibrados na data da inspeção. */
@@ -139,7 +139,7 @@ export async function emitirLaudo(ctx: Contexto, id: string, agora = new Date())
   const validoAte = somarPrazo(l.dataInspecao, pz ?? { valor: 12, unidade: "MESES" });
   // só emite se a inspeção não mudou desde a validação acima
   const r = await db.laudo.updateMany({ where: { id, status: "RASCUNHO", medicoes: { equals: l.medicoes as Prisma.InputJsonValue } }, data: { status: "EMITIDO", emitidoEm: agora, validoAte, responsavelId: ctx.usuarioId } });
-  if (r.count === 0) throw new ErroDominio("CONFLITO", "Laudo mudou ou já foi emitido. Confira e tente de novo.");
+  if (r.count === 0) throw new ErroDominio("CONFLITO", "O laudo foi alterado ou já foi emitido. Confira e tente novamente.");
 }
 
 export async function cancelarLaudo(ctx: Contexto, id: string) {
@@ -203,7 +203,7 @@ export async function gerarRenovacao(ctx: Contexto, id: string) {
     await db.orcamento.updateMany({ where: { id: orc.id, status: "RASCUNHO" }, data: { status: "CANCELADO" } });
     const vencedor = await db.laudo.findFirst({ where: { id }, select: { propostaRenovacaoId: true } });
     const atual = vencedor?.propostaRenovacaoId ? await db.orcamento.findFirst({ where: { id: vencedor.propostaRenovacaoId } }) : null;
-    if (!atual) throw new ErroDominio("CONFLITO", "Tente de novo.");
+    if (!atual) throw new ErroDominio("CONFLITO", "Tente novamente.");
     return atual;
   }
   return orc;

@@ -31,7 +31,7 @@ export default async function EquipeComercial() {
       <AbasComercial atual="/comercial/equipe" perfis={ctx.perfis} />
       <Cartao titulo="Distribuição de leads" idTitulo="dist">
         <Formulario acao={salvarDistribuicao} className="flex flex-wrap items-end gap-3" rotulo="Regra de distribuição">
-          <div className="min-w-64 flex-1"><Selecao rotulo="Regra" nome="modo" opcoes={MODOS} defaultValue={empresa.modoDistribuicao} ajuda={`Sem resposta em ${empresa.minutosRespostaLead} min, o lead passa para o próximo (ajuste em Configurações).`} /></div>
+          <div className="min-w-64 flex-1"><Selecao rotulo="Regra" nome="modo" opcoes={MODOS} defaultValue={empresa.modoDistribuicao} ajuda={`Sem resposta em ${empresa.minutosRespostaLead} min, o lead é repassado ao próximo vendedor (ajuste em Configurações).`} /></div>
           <BotaoEnviar>Salvar regra</BotaoEnviar>
         </Formulario>
       </Cartao>
@@ -42,7 +42,7 @@ export default async function EquipeComercial() {
             <Formulario acao={salvarVendedor} className="flex flex-col gap-3" rotulo={`Configuração de ${v.nome}`}>
               <input type="hidden" name="id" value={v.id} />
               <Selecao rotulo="Recebe leads automaticamente" nome="recebeLeads" idCampo={`rl-${v.id}`} defaultValue={v.recebeLeads ? "sim" : "nao"} opcoes={[{ valor: "sim", rotulo: "Sim" }, { valor: "nao", rotulo: "Não" }]} />
-              <AreaTexto rotulo="Bairros da região" nome="bairros" idCampo={`b-${v.id}`} rows={2} defaultValue={v.bairros.join(", ")} ajuda="Separe por vírgula." />
+              <AreaTexto rotulo="Bairros da região" nome="bairros" idCampo={`b-${v.id}`} rows={2} defaultValue={v.bairros.join(", ")} ajuda="Separe por vírgulas." />
               <Marcacoes rotulo="Linhas que vende (vazio = todas)" nome="linhasVenda" opcoes={opLinhas} marcadas={v.linhasVenda} />
               {v.perfis.includes("VENDEDOR_INTERNO") && externos.length > 0 && (
                 <>

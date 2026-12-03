@@ -32,7 +32,7 @@ export default async function Orcamento({ params }: PageProps<"/comercial/orcame
   const veMargem = temPerfil(ctx.perfis, "DONO", "GESTOR_COMERCIAL", "FINANCEIRO");
   const link = `${base}/proposta/${o.tokenPublico}`;
   const zap = linkWhatsapp(o.cliente.whatsapp);
-  const msg = encodeURIComponent(`Olá! Segue a proposta #${o.numero} (${o.titulo}). Você pode ver as opções e aprovar por aqui: ${link}`);
+  const msg = encodeURIComponent(`Olá! Segue a proposta #${o.numero} (${o.titulo}). Para consultar as opções e aprovar, acesse: ${link}`);
   const aberto = o.status === "ENVIADO" || o.status === "RASCUNHO";
   return (
     <>

@@ -29,7 +29,7 @@ export default async function NovoChamado({ searchParams }: PageProps<"/atendime
         {tel && <p className="mt-2 text-sm">{cli ? <>Cliente encontrado: <b>{cli.nome}</b></> : "Telefone não cadastrado: preencha o endereço."}</p>}
       </Cartao>
       <Formulario acao={novoChamado} className="flex flex-col gap-4" rotulo="Novo chamado">
-        <Cartao titulo="2. Onde e o quê" idTitulo="dados">
+        <Cartao titulo="2. Local e ocorrência" idTitulo="dados">
           <div className="grid gap-3 sm:grid-cols-2">
             <Campo rotulo="Nome de quem ligou" nome="nomeContato" defaultValue={cli?.nome ?? ""} />
             <Campo rotulo="Telefone" nome="telefone" type="tel" defaultValue={tel ? formatarTelefone(tel) : ""} />
@@ -42,11 +42,11 @@ export default async function NovoChamado({ searchParams }: PageProps<"/atendime
                 <Campo rotulo="Bairro" nome="bairro" />
               </>
             )}
-            <div className="sm:col-span-2"><AreaTexto rotulo="O que está acontecendo" nome="sintoma" placeholder="Ex.: disjuntor desarmando, curto, sem luz" /></div>
+            <div className="sm:col-span-2"><AreaTexto rotulo="Descrição da ocorrência" nome="sintoma" placeholder="Ex.: disjuntor desarmando, curto, sem luz" /></div>
           </div>
         </Cartao>
         <Cartao titulo="3. Triagem de risco" idTitulo="triagem">
-          <p className="mb-3 text-sm text-texto-suave">A urgência é calculada pelas respostas. Rua toda sem luz é caso da concessionária.</p>
+          <p className="mb-3 text-sm text-texto-suave">A urgência é calculada pelas respostas. Falta de energia em toda a rua é responsabilidade da concessionária.</p>
           <fieldset className="grid gap-2 sm:grid-cols-2">
             <legend className="sr-only">Perguntas de risco</legend>
             {PERGUNTAS_TRIAGEM.map((p) => (
