@@ -69,6 +69,12 @@ model Empresa {
   minutosPromessaPlantao Int              @default(30)
   /// Faixa (em %) em torno do esperado até hoje que conta como "no ritmo" nas metas.
   toleranciaRitmoPct     Int              @default(10)
+  /// Meta de chamados com chegada dentro da promessa (em %).
+  metaChegadaNoPrazoPct  Int              @default(90)
+  /// Meta de tempo entre abrir o chamado e despachar o técnico (minutos).
+  minutosMetaDespacho    Int              @default(5)
+  /// Atraso tolerado no início de uma OS agendada para contar como pontual (minutos).
+  toleranciaAtrasoMin    Int              @default(15)
   /// Como leads novos são distribuídos entre vendedores.
   modoDistribuicao       ModoDistribuicao @default(RODIZIO)
   /// Posição do rodízio (próximo vendedor).

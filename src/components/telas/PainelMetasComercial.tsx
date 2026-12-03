@@ -8,12 +8,22 @@ const pct = (x: number | null) => (x == null ? "—" : `${Math.round(x * 100)}%`
 const minutos = (m: number | null) => (m == null ? "—" : m < 60 ? `${Math.round(m)} min` : `${(m / 60).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} h`);
 
 export function RitmoDoMes({ dias }: { dias: DiasUteis }) {
+  const f = dias.total ? dias.decorridos / dias.total : 0;
   return (
-    <p className="text-sm text-texto-suave">
-      {dias.decorridos} de {dias.total} dias úteis decorridos · {dias.restantes} restantes. A marca na barra indica o esperado até hoje.
-    </p>
+    <div className="relevo flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl border border-borda bg-superficie px-4 py-3">
+      <div className="flex min-w-48 flex-1 items-center gap-3">
+        <span className="text-[12px] font-bold tracking-wide text-texto-suave uppercase">Mês</span>
+        <div className="h-1.5 flex-1 rounded-full bg-fundo" role="img" aria-label={`${Math.round(f * 100)}% do mês decorrido`}>
+          <div className="h-full rounded-full bg-secundaria" style={{ width: `${f * 100}%` }} />
+        </div>
+      </div>
+      <p className="numeros text-sm"><b>{dias.decorridos}</b> <span className="text-texto-suave">de {dias.total} dias úteis</span> · <b>{dias.restantes}</b> <span className="text-texto-suave">restantes</span></p>
+      <p className="flex items-center gap-1.5 text-xs text-texto-suave"><span aria-hidden="true" className="size-2.5 rounded-full border-2 border-superficie bg-texto ring-1 ring-borda" /> esperado até hoje</p>
+    </div>
   );
 }
+
+const iniciais = (nome: string) => nome.replace(/\(.*?\)/g, "").trim().split(/\s+/).slice(0, 2).map((x) => x[0]).join("").toUpperCase();
 
 /** Dashboard do vendedor (externo ou interno). */
 export function PainelVendedor({ d, dias }: { d: DesempenhoVendedor; dias: DiasUteis }) {
@@ -24,10 +34,10 @@ export function PainelVendedor({ d, dias }: { d: DesempenhoVendedor; dias: DiasU
         {d.cartoes.map((c) => <CartaoMetaVisual key={c.indicador} titulo={c.titulo} progresso={c.progresso} dinheiro={c.dinheiro} />)}
       </GradeMetas>
       <GradeMetas>
-        <CartaoNumero titulo="Taxa de fechamento" valor={pct(d.taxaFechamento)} detalhe="Propostas enviadas no mês que viraram venda" />
+        <CartaoNumero titulo="Taxa de fechamento" valor={pct(d.taxaFechamento)} detalhe="Propostas enviadas no mês que viraram venda" pct={d.taxaFechamento} />
         {d.tipo === "INTERNO" && (
           <>
-            <CartaoNumero titulo="Comparecimento" valor={pct(d.comparecimento)} detalhe="Visitas agendadas por você que aconteceram" />
+            <CartaoNumero titulo="Comparecimento" valor={pct(d.comparecimento)} detalhe="Visitas agendadas por você que aconteceram" pct={d.comparecimento} />
             <CartaoNumero titulo="Tempo de resposta ao lead" valor={minutos(d.respostaLeadMin)} detalhe={d.respostaNoPrazo == null ? "Sem leads respondidos no mês" : `${pct(d.respostaNoPrazo)} dentro do prazo`} />
           </>
         )}
@@ -66,7 +76,7 @@ export function PainelGestorComercial({ p }: { p: Painel }) {
         <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Metas por vendedor">
           <table className="w-full min-w-[860px] text-sm">
             <thead>
-              <tr className="text-left text-texto-suave">
+              <tr className="text-left text-[11px] tracking-wide text-texto-suave uppercase">
                 <th className="py-2 font-medium">Vendedor</th>
                 <th className="font-medium">Faturamento</th>
                 <th className="font-medium">Visitas</th>
@@ -80,8 +90,13 @@ export function PainelGestorComercial({ p }: { p: Painel }) {
               {p.vendedores.map((v) => (
                 <tr key={v.id} className="border-t border-borda align-top">
                   <th scope="row" className="py-3 pr-3 text-left font-semibold">
-                    <Link className="hover:underline" href={`/comercial/desempenho?mes=${p.mes}&v=${v.id}`}>{v.nome}</Link>
-                    <span className="block text-xs font-normal text-texto-suave">{v.tipo === "EXTERNO" ? "Externo" : "Interno"}</span>
+                    <span className="flex items-center gap-2.5">
+                      <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-primaria-suave text-xs font-bold text-primaria-texto">{iniciais(v.nome)}</span>
+                      <span>
+                        <Link className="hover:underline" href={`/comercial/desempenho?mes=${p.mes}&v=${v.id}`}>{v.nome}</Link>
+                        <span className="block text-xs font-normal text-texto-suave">{v.tipo === "EXTERNO" ? "Externo" : "Interno"}</span>
+                      </span>
+                    </span>
                   </th>
                   {colunas.map((i) => {
                     const c = v.cartoes.find((x) => x.indicador === i);
@@ -92,7 +107,7 @@ export function PainelGestorComercial({ p }: { p: Painel }) {
                         <span className="font-semibold">{formatarValor(c.progresso.realizado, c.dinheiro)}</span>
                         <span className="text-xs text-texto-suave">{c.progresso.meta ? ` / ${formatarValor(c.progresso.meta, c.dinheiro)}` : " · sem meta"}</span>
                         <div className="mt-1.5"><BarraMeta progresso={c.progresso} rotulo={`${c.titulo} de ${v.nome}`} fina /></div>
-                        {c.progresso.meta > 0 && <span className="mt-1 block text-xs text-texto-suave">{s.rotulo}</span>}
+                        {c.progresso.meta > 0 && <span className="mt-1 flex items-center gap-1.5 text-xs text-texto-suave"><span aria-hidden="true" className={`size-1.5 rounded-full ${s.barra}`} />{s.rotulo}</span>}
                       </td>
                     );
                   })}
