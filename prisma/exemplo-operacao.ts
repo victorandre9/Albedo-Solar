@@ -78,10 +78,15 @@ export async function operacaoDeExemplo(empresaId: string, dominio: string, agor
 
   const mesAtual = hojeIso(agora).slice(0, 7);
   const [a, m] = mesAtual.split("-").map(Number);
-  const mesAnt = m === 1 ? `${a - 1}-12` : `${a}-${String(m - 1).padStart(2, "0")}`;
-  for (const mes of [mesAnt, mesAtual]) {
+  // Três meses: dois fechados e o atual (histórico para as séries da diretoria).
+  const meses = [2, 1, 0].map((k) => {
+    const d = new Date(Date.UTC(a, m - 1 - k, 1));
+    return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+  });
+  const fimDoMes = (mes: string) => new Date(Math.min(agora.getTime(), em(`${mes}-28`, "12:00").getTime() + 5 * DIA));
+  for (const mes of meses) {
     if ((await prisma.metaIndicador.count({ where: { empresaId, mes, indicador: "OS_CONCLUIDAS" } })) > 0) continue;
-    await gerarMes(mes, mes === mesAtual ? agora : new Date(em(`${mes}-28`, "12:00").getTime() + 5 * DIA), mes === mesAtual);
+    await gerarMes(mes, mes === mesAtual ? agora : fimDoMes(mes), mes === mesAtual);
     console.log(`Dados de operação de exemplo de ${mes} criados.`);
   }
   await carteiraProcessosEObras();

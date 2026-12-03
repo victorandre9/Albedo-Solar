@@ -54,7 +54,7 @@ function Tabela({ id, cabecalho, linhas, minimo = 520 }: { id: string; cabecalho
   );
 }
 
-export function PainelDono({ dados: d, decida, periodo, exportar }: { dados: DadosPainel; decida: ItensDecida; periodo: { chave: string; rotulo: string }; exportar?: string }) {
+export function PainelDono({ dados: d, decida, periodo, exportar, abas }: { dados: DadosPainel; decida: ItensDecida; periodo: { chave: string; rotulo: string }; exportar?: string; abas?: ReactNode }) {
   const r = d.receitaPorLinha;
   const convLinha = (nome: string) => d.conversao.porLinha.find((c) => c.nome === nome)?.taxa ?? null;
   const orgaoTop = [...d.orgaos].sort((a, b) => b.diasOrgao - a.diasOrgao)[0];
@@ -66,6 +66,7 @@ export function PainelDono({ dados: d, decida, periodo, exportar }: { dados: Dad
         titulo="Visão financeira"
         acoes={exportar ? <BotaoLink href={exportar}>Exportar planilha</BotaoLink> : undefined}
       />
+      {abas}
       <nav aria-label="Período" className="flex flex-wrap gap-2">
         {PERIODOS.map((x) => (
           <Link key={x.v} href={`/painel?p=${x.v}`} aria-current={periodo.chave === x.v ? "page" : undefined}

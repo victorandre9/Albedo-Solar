@@ -28,8 +28,9 @@ describe("permissões por perfil", () => {
     expect(rotaInicial(["VENDEDOR_EXTERNO"])).toBe("/vendedor");
     expect(rotaInicial(["VENDEDOR_INTERNO"])).toBe("/comercial");
     expect(rotaInicial(["ATENDENTE"])).toBe("/atendimento");
-    expect(rotaInicial(["DONO"])).toBe("/painel");
-    expect(rotaInicial(["DONO", "TECNICO"])).toBe("/painel");
+    expect(rotaInicial(["DONO"])).toBe("/painel/executivo");
+    expect(rotaInicial(["GESTOR_COMERCIAL"])).toBe("/painel");
+    expect(rotaInicial(["DONO", "TECNICO"])).toBe("/painel/executivo");
   });
 
   it("menu mostra só módulos permitidos", () => {

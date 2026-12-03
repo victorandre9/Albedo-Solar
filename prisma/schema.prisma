@@ -680,6 +680,36 @@ model Meta {
   @@index([empresaId, mes])
 }
 
+/// Metas gerais da empresa (definidas pela diretoria): financeiras e tetos de desperdício.
+enum IndicadorEmpresa {
+  /// Receita gerencial do mês (centavos, quanto mais melhor)
+  RECEITA
+  /// Margem do mês (%, quanto mais melhor)
+  MARGEM
+  /// Receita recorrente de contratos (centavos, quanto mais melhor)
+  RECORRENTE
+  /// Teto de custos e despesas do mês (centavos)
+  DESPESAS
+  /// Teto de desperdício: retrabalho, perdas de estoque e frota evitável (centavos)
+  DESPERDICIO
+  /// Teto de retrabalho (% das OS concluídas que voltaram em garantia)
+  RETRABALHO
+  /// Teto de combustível (centavos)
+  COMBUSTIVEL
+}
+
+model MetaEmpresa {
+  id           String           @id @default(cuid())
+  empresaId    String
+  /// Mês no formato AAAA-MM.
+  mes          String
+  indicador    IndicadorEmpresa
+  valor        Int
+  atualizadoEm DateTime         @updatedAt
+
+  @@unique([empresaId, mes, indicador])
+}
+
 enum StatusVisita {
   AGENDADA
   FEITA

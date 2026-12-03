@@ -12,6 +12,7 @@ import type { Perfil } from "@/lib/perfis";
 import { PRAZOS_PADRAO } from "@/lib/catalogo";
 import { comercialDeExemplo } from "./exemplo-comercial";
 import { operacaoDeExemplo } from "./exemplo-operacao";
+import { financeiroDeExemplo } from "./exemplo-financeiro";
 
 const DOMINIO = "greensol.exemplo";
 
@@ -219,6 +220,7 @@ async function main() {
   }
 
   await operacaoDeExemplo(empresa.id, DOMINIO);
+  await financeiroDeExemplo(empresa.id, DOMINIO);
 }
 
 /** Catálogo e clientes de EXEMPLO (só se a empresa ainda não tiver nenhum). Preços fictícios. */

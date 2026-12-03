@@ -7,6 +7,8 @@ import { exigirModulo } from "@/lib/sessao";
 import { temPerfil } from "@/lib/permissoes";
 import { agoraMs } from "@/lib/tempo";
 import { desempenhoVendedor, painelComercial } from "@/servicos/desempenho";
+import { placar } from "@/servicos/placar";
+import { PlacarArea } from "@/components/telas/PlacarMetas";
 
 export const metadata: Metadata = { title: "Desempenho comercial" };
 
@@ -37,12 +39,13 @@ export default async function Desempenho({ searchParams }: PageProps<"/comercial
   );
 
   if (gestao && !vendedor) {
-    const p = await painelComercial(ctx, mes, agora);
+    const [p, pl] = await Promise.all([painelComercial(ctx, mes, agora), placar(ctx, mes, ["COMERCIAL"], agora)]);
     return (
       <>
         <CabecalhoPagina sobretitulo={`Comercial · ${nomeMes(mes)}`} titulo="Desempenho da equipe" acoes={filtro} />
         <AbasComercial atual="/comercial/desempenho" perfis={ctx.perfis} />
         <PainelGestorComercial p={p} />
+        <PlacarArea p={pl} area="COMERCIAL" link={false} />
         <p className="text-sm text-texto-suave">As metas são definidas em <Link className="font-semibold underline" href={`/comercial/metas?mes=${mes}`}>Metas e comissão</Link>.</p>
       </>
     );

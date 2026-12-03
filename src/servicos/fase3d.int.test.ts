@@ -1,3 +1,4 @@
+import { hojeIso } from "@/lib/datas";
 import { beforeEach, describe, expect, it } from "vitest";
 import { limparBanco } from "@/test/banco";
 import { provisionarEmpresa } from "./empresa";
@@ -8,7 +9,8 @@ import { agendarVisita, visitasDoDia, fazerCheckin, concluirVisita, relatorioVis
 import type { Contexto } from "./contexto";
 
 const SENHA = "senha-de-teste-123";
-const dia = "2026-12-03";
+// Data futura relativa: agendar no passado é recusado, então a data fixa quebrava o teste com o tempo.
+const dia = hojeIso(new Date(Date.now() + 2 * 86_400_000));
 const as = (h: string) => new Date(`${dia}T${h}:00-03:00`);
 
 async function cenario() {

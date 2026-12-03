@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { Selo } from "@/components/ui/primitivos";
-import type { DesempenhoVendedor, TotalIndicador } from "@/servicos/desempenho";
+import type { DesempenhoVendedor, painelComercial } from "@/servicos/desempenho";
 import type { DiasUteis } from "@/lib/metas-calculo";
-import { BarraMeta, CartaoMetaVisual, CartaoNumero, DestaqueMeta, SITUACAO, faixaPct, formatarValor } from "./Metas";
+import { BarraMeta, CartaoMetaVisual, CartaoNumero, DestaqueMeta, GradeMetas, SITUACAO, faixaPct, formatarValor } from "./Metas";
+import { formatarCentavos } from "@/lib/dinheiro";
 
 const pct = (x: number | null) => (x == null ? "—" : `${Math.round(x * 100)}%`);
 const minutos = (m: number | null) => (m == null ? "—" : m < 60 ? `${Math.round(m)} min` : `${(m / 60).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} h`);
@@ -48,14 +49,7 @@ export function PainelVendedor({ d, dias }: { d: DesempenhoVendedor; dias: DiasU
   );
 }
 
-type Painel = {
-  mes: string;
-  dias: DiasUteis;
-  empresa: TotalIndicador[];
-  vendedores: DesempenhoVendedor[];
-  funil: { nome: string; quantidade: number; conversao: number | null }[];
-  perdas: { leads: { motivo: string; quantidade: number }[]; orcamentos: { motivo: string; quantidade: number }[] };
-};
+type Painel = Awaited<ReturnType<typeof painelComercial>>;
 
 export function Titulo({ id, children, detalhe }: { id: string; children: React.ReactNode; detalhe?: string }) {
   return (
@@ -106,6 +100,16 @@ export function PainelGestorComercial({ p }: { p: Painel }) {
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           {outros.map((e) => <CartaoMetaVisual key={e.indicador} titulo={e.titulo} progresso={e.progresso} dinheiro={e.dinheiro} />)}
         </div>
+      </section>
+
+      <section aria-labelledby="saude-funil" className="flex flex-col gap-4">
+        <Titulo id="saude-funil" detalhe="Valor que ainda pode virar venda e a velocidade do fechamento">Saúde das vendas</Titulo>
+        <GradeMetas>
+          <CartaoNumero titulo="Propostas em aberto" valor={formatarCentavos(p.saude.valorAbertoCentavos)} detalhe={`${p.saude.propostasAbertas} aguardando o cliente · ${p.saude.paradasMais7Dias} há mais de 7 dias`} />
+          <CartaoNumero titulo="Ticket médio" valor={p.saude.ticketMedioCentavos == null ? "—" : formatarCentavos(p.saude.ticketMedioCentavos)} detalhe="Faturamento ÷ vendas fechadas no mês" />
+          <CartaoNumero titulo="Ciclo de venda" valor={p.saude.cicloVendaDias == null ? "—" : `${Math.round(p.saude.cicloVendaDias)} dias`} detalhe="Mediana da criação do orçamento ao aceite" />
+          <CartaoNumero titulo="Proposta → venda" valor={p.saude.conversao == null ? "—" : `${Math.round(p.saude.conversao * 100)}%`} detalhe="Vendas fechadas ÷ propostas enviadas no mês" pct={p.saude.conversao} />
+        </GradeMetas>
       </section>
 
       <section aria-labelledby="por-vendedor" className="relevo overflow-hidden rounded-3xl border border-borda bg-superficie">

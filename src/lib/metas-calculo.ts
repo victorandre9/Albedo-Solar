@@ -66,3 +66,52 @@ export function mediana(xs: number[]): number | null {
   const m = Math.floor(o.length / 2);
   return o.length % 2 ? o[m] : (o[m - 1] + o[m]) / 2;
 }
+
+/** Os n meses terminando em "AAAA-MM" (inclusive), do mais antigo ao mais novo. */
+export function mesesAte(mes: string, n: number): string[] {
+  const [a, m] = mes.split("-").map(Number);
+  return Array.from({ length: n }, (_, i) => {
+    const d = new Date(Date.UTC(a, m - 1 - (n - 1 - i), 1));
+    return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+  });
+}
+
+export type Sentido = "MAIOR" | "MENOR";
+export type TomLeitura = "secundaria" | "primaria" | "destaque" | "perigo" | "neutro";
+export type Leitura = {
+  meta: number | null;
+  realizado: number | null;
+  /** onde deveria estar hoje (meta) ou até onde pode ir hoje (teto) */
+  esperado: number | null;
+  /** realizado ÷ meta */
+  pct: number | null;
+  tom: TomLeitura;
+  situacao: string;
+};
+
+/**
+ * Lê um indicador contra a meta.
+ * MAIOR (vender, faturar): cor pela faixa do atingido (até 35% vermelho, até 70% amarelo, até 99% verde, 100%+ azul).
+ * MENOR (teto de custo e desperdício): compara com o limite proporcional ao mês; bem abaixo é azul, estourado é vermelho.
+ * acumula: o valor cresce ao longo do mês (somas); percentuais não acumulam.
+ */
+export function lerIndicador({ meta, realizado, sentido, acumula, fracaoMes }: { meta: number | null; realizado: number | null; sentido: Sentido; acumula: boolean; fracaoMes: number }): Leitura {
+  const f = Math.max(0, Math.min(1, fracaoMes));
+  if (meta == null || meta <= 0) return { meta: null, realizado, esperado: null, pct: null, tom: "neutro", situacao: "Sem meta" };
+  const esperado = acumula ? Math.round(meta * f * 10_000) / 10_000 : meta;
+  if (realizado == null) return { meta, realizado, esperado, pct: null, tom: "neutro", situacao: "Sem dados" };
+  const pct = realizado / meta;
+  if (sentido === "MAIOR") {
+    const tom: TomLeitura = pct >= 1 ? "secundaria" : pct >= 0.7 ? "primaria" : pct >= 0.35 ? "destaque" : "perigo";
+    let situacao: string;
+    if (pct >= 1) situacao = "Meta batida";
+    else if (f >= 1) situacao = "Meta não atingida";
+    else if (!esperado || realizado >= esperado) situacao = "No ritmo";
+    else situacao = realizado / esperado >= 0.9 ? "Pouco abaixo" : "Abaixo do ritmo";
+    return { meta, realizado, esperado, pct, tom, situacao };
+  }
+  const uso = esperado > 0 ? realizado / esperado : realizado > 0 ? Infinity : 0;
+  const tom: TomLeitura = uso <= 0.8 ? "secundaria" : uso <= 1 ? "primaria" : uso <= 1.15 ? "destaque" : "perigo";
+  const situacao = uso <= 1 ? "Dentro do teto" : uso <= 1.15 ? "No limite" : "Acima do teto";
+  return { meta, realizado, esperado, pct, tom, situacao };
+}

@@ -1,0 +1,192 @@
+import Link from "next/link";
+import { Selo } from "@/components/ui/primitivos";
+import { formatarCentavos } from "@/lib/dinheiro";
+import { lerIndicador, type TomLeitura } from "@/lib/metas-calculo";
+import { ROTULO_AREA, type Area, type ItemPlacar, type placar, type Unidade } from "@/servicos/placar";
+import { nomeMes } from "./PainelOperacao";
+
+type Placar = Awaited<ReturnType<typeof placar>>;
+
+const BARRA: Record<TomLeitura, string> = { secundaria: "bg-secundaria", primaria: "bg-primaria", destaque: "bg-destaque", perigo: "bg-perigo", neutro: "bg-texto-suave/40" };
+const mesCurto = (m: string) => nomeMes(m).split(" ")[0].slice(0, 3);
+
+/** Valor na unidade do indicador; `curto` abrevia milhares de reais (para rótulos de gráfico). */
+export function formatarUnidade(v: number | null, u: Unidade, curto = false) {
+  if (v == null) return "—";
+  if (u === "PCT") return `${(v * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`;
+  if (u === "QTD") return Math.round(v).toLocaleString("pt-BR");
+  if (curto && Math.abs(v) >= 100_000) return `R$ ${(v / 100_000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mil`;
+  return formatarCentavos(Math.round(v));
+}
+
+/** Leitura de cada mês da série (meses fechados contam inteiros). */
+function leituras(item: ItemPlacar) {
+  return item.serie.map((s, i) =>
+    i === item.serie.length - 1 ? item.atual : lerIndicador({ meta: s.meta, realizado: s.realizado, sentido: item.sentido, acumula: item.acumula, fracaoMes: 1 }),
+  );
+}
+
+/** Colunas do realizado mês a mês com a linha tracejada da meta (ou do teto). */
+function GraficoSerie({ item }: { item: ItemPlacar }) {
+  const ls = leituras(item);
+  const maior = Math.max(1e-9, ...item.serie.flatMap((s) => [Math.abs(s.realizado ?? 0), s.meta ?? 0])) * 1.08;
+  const altura = (v: number | null) => `${Math.max(0, Math.min(100, ((v ?? 0) / maior) * 100))}%`;
+  const ultimo = item.serie.length - 1;
+  const palavraMeta = item.sentido === "MENOR" ? "teto" : "meta";
+  return (
+    <div className="flex flex-col gap-1">
+      <ul className="flex h-28 items-end gap-3 border-b border-borda">
+        {item.serie.map((s, i) => (
+          <li key={s.mes} role="img" className="relative flex h-full flex-1 flex-col justify-end"
+            aria-label={`${nomeMes(s.mes)}: ${formatarUnidade(s.realizado, item.unidade)}${s.meta != null ? `, ${palavraMeta} ${formatarUnidade(s.meta, item.unidade)}` : ", sem meta"}${i === ultimo ? " (mês em andamento)" : ""}`}>
+            <span className="numeros mb-1 text-center text-[10.5px] leading-none font-bold">{formatarUnidade(s.realizado, item.unidade, true)}</span>
+            <div className={`mx-auto w-full max-w-12 rounded-t-md ${BARRA[ls[i].tom]} ${i === ultimo ? "" : "opacity-80"}`} style={{ height: altura(s.realizado), minHeight: s.realizado ? 3 : 0 }} />
+            {s.meta != null && <span aria-hidden="true" className="absolute inset-x-0 border-t-2 border-dashed border-texto/70" style={{ bottom: altura(s.meta) }} />}
+          </li>
+        ))}
+      </ul>
+      <ul className="flex gap-3 text-center text-[11px] font-semibold text-texto-suave" aria-hidden="true">
+        {item.serie.map((s, i) => <li key={s.mes} className="flex-1">{mesCurto(s.mes)}{i === ultimo ? " (atual)" : ""}</li>)}
+      </ul>
+    </div>
+  );
+}
+
+export function CartaoPlacar({ item }: { item: ItemPlacar }) {
+  const a = item.atual;
+  const palavraMeta = item.sentido === "MENOR" ? "Teto" : "Meta";
+  const esperadoTexto = a.esperado != null && item.acumula && a.esperado !== a.meta
+    ? `${item.sentido === "MENOR" ? "Limite até hoje" : "Esperado até hoje"}: ${formatarUnidade(a.esperado, item.unidade)}`
+    : null;
+  return (
+    <article className="relevo flex min-w-0 flex-col gap-3 rounded-3xl border border-borda bg-superficie p-4">
+      <header className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h4 className="text-[12px] font-bold tracking-wide text-texto-suave uppercase">{item.rotulo}</h4>
+          <p className="text-[11.5px] text-texto-suave">{item.detalhe}</p>
+        </div>
+        <Selo tom={a.tom}>{a.situacao}</Selo>
+      </header>
+      <div className="flex items-baseline justify-between gap-2">
+        <p className="numeros font-titulo text-[24px] leading-tight font-extrabold tracking-tight">{formatarUnidade(a.realizado, item.unidade)}</p>
+        <p className="numeros text-right text-[12.5px] text-texto-suave">
+          {a.meta != null ? <>{palavraMeta} <b className="text-texto">{formatarUnidade(a.meta, item.unidade)}</b>{a.pct != null && <> · {Math.round(a.pct * 100)}%</>}</> : "Sem meta no mês"}
+        </p>
+      </div>
+      {a.meta != null && (
+        <div className="relative h-2 w-full rounded-full bg-fundo shadow-[inset_0_1px_2px_rgb(0_0_0/0.08)]" aria-hidden="true">
+          <div className={`h-full rounded-full ${BARRA[a.tom]}`} style={{ width: `${Math.max((a.pct ?? 0) > 0 ? 3 : 0, Math.min(100, (a.pct ?? 0) * 100))}%` }} />
+          {esperadoTexto && <span className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-superficie bg-texto" style={{ left: `${Math.min(100, ((a.esperado ?? 0) / a.meta) * 100)}%` }} />}
+        </div>
+      )}
+      {esperadoTexto && <p className="numeros -mt-1 text-[11.5px] text-texto-suave">● {esperadoTexto}</p>}
+      <GraficoSerie item={item} />
+    </article>
+  );
+}
+
+/** Contagem por situação: quantas metas estão bem, em atenção e fora. */
+export function ResumoPlacar({ p }: { p: Placar }) {
+  const com = p.itens.filter((i) => i.atual.meta != null && i.atual.realizado != null);
+  const bem = com.filter((i) => i.atual.tom === "secundaria" || i.atual.tom === "primaria").length;
+  const atencao = com.filter((i) => i.atual.tom === "destaque").length;
+  const fora = com.filter((i) => i.atual.tom === "perigo").length;
+  const caixas = [
+    { rotulo: "Metas acompanhadas", valor: com.length, detalhe: `${p.itens.length - com.length} indicador(es) sem meta ou sem dados`, cor: "bg-texto-suave/40" },
+    { rotulo: "No caminho", valor: bem, detalhe: "Batidas, no ritmo ou dentro do teto", cor: "bg-primaria" },
+    { rotulo: "Atenção", valor: atencao, detalhe: "Abaixo do ritmo ou no limite do teto", cor: "bg-destaque" },
+    { rotulo: "Fora da meta", valor: fora, detalhe: "Agir agora", cor: "bg-perigo" },
+  ];
+  return (
+    <section aria-label="Resumo das metas" className="relevo overflow-hidden rounded-3xl border border-borda bg-superficie">
+      <div aria-hidden="true" className="fundo-marca h-1" />
+      <div className="flex flex-col gap-4 p-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-titulo text-lg font-extrabold tracking-tight">Placar de metas da empresa</h2>
+          <p className="text-xs text-texto-suave">{p.areas.map((a) => ROTULO_AREA[a]).join(" · ")}</p>
+        </div>
+        {com.length > 0 && (
+          <div className="flex h-3 w-full overflow-hidden rounded-full bg-fundo" role="img" aria-label={`${bem} no caminho, ${atencao} em atenção, ${fora} fora da meta`}>
+            <div className="bg-primaria" style={{ width: `${(bem / com.length) * 100}%` }} />
+            <div className="bg-destaque" style={{ width: `${(atencao / com.length) * 100}%` }} />
+            <div className="bg-perigo" style={{ width: `${(fora / com.length) * 100}%` }} />
+          </div>
+        )}
+        <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {caixas.map((c) => (
+            <div key={c.rotulo} className="rounded-2xl bg-fundo p-3.5">
+              <dt className="flex items-center gap-2 text-xs font-semibold text-texto-suave"><span aria-hidden="true" className={`size-2.5 rounded-full ${c.cor}`} />{c.rotulo}</dt>
+              <dd className="numeros font-titulo text-3xl font-extrabold">{c.valor}</dd>
+              <dd className="text-[11.5px] text-texto-suave">{c.detalhe}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </section>
+  );
+}
+
+const LINK_AREA: Record<Area, { href: string; rotulo: string }> = {
+  FINANCEIRO: { href: "/financeiro", rotulo: "Abrir o financeiro" },
+  COMERCIAL: { href: "/comercial/desempenho", rotulo: "Desempenho comercial" },
+  OPERACAO: { href: "/ordens-de-servico/desempenho", rotulo: "Desempenho da operação" },
+  DESPERDICIO: { href: "/frota", rotulo: "Frota e estoque" },
+};
+
+/** Metas de uma área: um cartão com gráfico por indicador. */
+export function PlacarArea({ p, area, link = true }: { p: Placar; area: Area; link?: boolean }) {
+  const itens = p.itens.filter((i) => i.area === area);
+  if (!itens.length) return null;
+  const id = `placar-${area.toLowerCase()}`;
+  return (
+    <section aria-labelledby={id} className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id={id} className="font-titulo text-lg font-extrabold tracking-tight">{ROTULO_AREA[area]}: realizado × meta</h2>
+        <p className="text-xs text-texto-suave">
+          Últimos 3 meses · linha tracejada = {area === "DESPERDICIO" ? "teto" : "meta"}
+          {link && <> · <Link className="font-semibold text-texto underline" href={LINK_AREA[area].href}>{LINK_AREA[area].rotulo}</Link></>}
+        </p>
+      </div>
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-4">
+        {itens.map((i) => <CartaoPlacar key={i.chave} item={i} />)}
+      </div>
+      {area === "DESPERDICIO" && p.desperdicio && <ComposicaoDesperdicio d={p.desperdicio} />}
+    </section>
+  );
+}
+
+function ComposicaoDesperdicio({ d }: { d: NonNullable<Placar["desperdicio"]> }) {
+  const partes = [
+    { rotulo: "Retrabalho (garantia)", valor: d.retrabalhoCentavos, detalhe: `${d.retornos} retorno(s) no mês: material e horas refeitas`, cor: "bg-perigo" },
+    { rotulo: "Perdas de estoque", valor: d.perdasEstoqueCentavos, detalhe: "Ajustes de inventário para menos", cor: "bg-destaque" },
+    { rotulo: "Frota evitável", valor: d.frotaEvitavelCentavos, detalhe: "Avarias, corretivas e multas", cor: "bg-secundaria" },
+  ];
+  const total = partes.reduce((s, x) => s + x.valor, 0);
+  return (
+    <article className="relevo flex flex-col gap-3 rounded-3xl border border-borda bg-superficie p-5">
+      <header className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="text-[12px] font-bold tracking-wide text-texto-suave uppercase">De onde vem o desperdício do mês</h3>
+        <p className="numeros text-sm font-bold">{formatarCentavos(total)}</p>
+      </header>
+      {total > 0 && (
+        <div className="flex h-3 w-full overflow-hidden rounded-full bg-fundo" aria-hidden="true">
+          {partes.map((x) => <div key={x.rotulo} className={x.cor} style={{ width: `${(x.valor / total) * 100}%` }} />)}
+        </div>
+      )}
+      <dl className="grid gap-3 md:grid-cols-4">
+        {partes.map((x) => (
+          <div key={x.rotulo}>
+            <dt className="flex items-center gap-2 text-xs font-semibold text-texto-suave"><span aria-hidden="true" className={`size-2.5 rounded-full ${x.cor}`} />{x.rotulo}</dt>
+            <dd className="numeros text-lg font-extrabold">{formatarCentavos(x.valor)}</dd>
+            <dd className="text-[11.5px] text-texto-suave">{x.detalhe}</dd>
+          </div>
+        ))}
+        <div>
+          <dt className="text-xs font-semibold text-texto-suave">Ferramentas avariadas ou perdidas</dt>
+          <dd className="numeros text-lg font-extrabold">{d.ferramentasPerdidas}</dd>
+          <dd className="text-[11.5px] text-texto-suave">Devoluções com ocorrência no mês</dd>
+        </div>
+      </dl>
+    </article>
+  );
+}

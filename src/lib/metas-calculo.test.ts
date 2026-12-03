@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { diasUteisDoMes, progressoMeta } from "./metas-calculo";
+import { diasUteisDoMes, lerIndicador, mesesAte, progressoMeta } from "./metas-calculo";
 
 const agora = new Date("2026-12-03T15:00:00-03:00"); // quinta-feira
 
@@ -45,5 +45,38 @@ describe("progressoMeta", () => {
     const p = progressoMeta({ meta: 100, realizado: 0, dias: { total: 20, decorridos: 0, restantes: 20 }, toleranciaPct: 10 });
     expect(p.situacao).toBe("NO_RITMO");
     expect(p.porDia).toBe(5);
+  });
+});
+
+describe("lerIndicador", () => {
+  it("quanto mais, melhor: cor pela faixa do atingido e ritmo pelo esperado", () => {
+    const l = lerIndicador({ meta: 100, realizado: 40, sentido: "MAIOR", acumula: true, fracaoMes: 0.5 });
+    expect(l.esperado).toBe(50);
+    expect(l.pct).toBeCloseTo(0.4);
+    expect(l.tom).toBe("destaque");
+    expect(l.situacao).toBe("Abaixo do ritmo");
+    expect(lerIndicador({ meta: 100, realizado: 120, sentido: "MAIOR", acumula: true, fracaoMes: 0.5 }).tom).toBe("secundaria");
+    expect(lerIndicador({ meta: 100, realizado: 90, sentido: "MAIOR", acumula: true, fracaoMes: 1 }).situacao).toBe("Meta não atingida");
+  });
+  it("teto: compara com o limite proporcional ao mês", () => {
+    const dentro = lerIndicador({ meta: 1000, realizado: 450, sentido: "MENOR", acumula: true, fracaoMes: 0.5 });
+    expect(dentro.esperado).toBe(500);
+    expect(dentro.situacao).toBe("Dentro do teto");
+    expect(dentro.tom).toBe("primaria");
+    expect(lerIndicador({ meta: 1000, realizado: 300, sentido: "MENOR", acumula: true, fracaoMes: 0.5 }).tom).toBe("secundaria");
+    expect(lerIndicador({ meta: 1000, realizado: 560, sentido: "MENOR", acumula: true, fracaoMes: 0.5 }).tom).toBe("destaque");
+    const fora = lerIndicador({ meta: 0.05, realizado: 0.08, sentido: "MENOR", acumula: false, fracaoMes: 0.5 });
+    expect(fora.situacao).toBe("Acima do teto");
+    expect(fora.tom).toBe("perigo");
+  });
+  it("sem meta ou sem dados fica neutro", () => {
+    expect(lerIndicador({ meta: null, realizado: 10, sentido: "MAIOR", acumula: true, fracaoMes: 1 }).situacao).toBe("Sem meta");
+    expect(lerIndicador({ meta: 10, realizado: null, sentido: "MAIOR", acumula: false, fracaoMes: 1 }).tom).toBe("neutro");
+  });
+});
+
+describe("mesesAte", () => {
+  it("lista os meses terminando no informado, virando o ano", () => {
+    expect(mesesAte("2027-02", 3)).toEqual(["2026-12", "2027-01", "2027-02"]);
   });
 });

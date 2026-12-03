@@ -153,6 +153,23 @@ export async function painelComercial(ctx: Contexto, mes: string, agora = new Da
     return { indicador: i, titulo: ROTULO_INDICADOR[i], dinheiro: i === "FATURAMENTO", progresso: progressoMeta({ ...s, dias: r.dias, toleranciaPct: r.tol }) };
   });
   const t = r.totais;
+  // Saúde do funil: propostas em aberto (valor da opção recomendada), ciclo de venda e ticket médio.
+  const { ini, fim } = limitesMes(mes);
+  const db = dbDaEmpresa(ctx.empresaId);
+  const [emAberto, fechados] = await Promise.all([
+    db.orcamento.findMany({ where: { status: "ENVIADO" }, select: { enviadoEm: true, opcoes: { select: { nivel: true, itens: { select: { quantidade: true, precoUnitCentavos: true, custoUnitCentavos: true } } } } } }),
+    db.orcamento.findMany({ where: { status: "APROVADO", aprovadoEm: { gte: ini, lt: fim } }, select: { criadoEm: true, aprovadoEm: true } }),
+  ]);
+  const valorAberto = emAberto.reduce((s, o) => s + totaisOpcao((o.opcoes.find((x) => x.nivel === "RECOMENDADA") ?? o.opcoes[0])?.itens ?? []).totalCentavos, 0);
+  const parados = emAberto.filter((o) => o.enviadoEm && agora.getTime() - o.enviadoEm.getTime() > 7 * 86_400_000).length;
+  const saude = {
+    ticketMedioCentavos: t.vendas ? Math.round(t.faturamento / t.vendas) : null,
+    propostasAbertas: emAberto.length,
+    valorAbertoCentavos: valorAberto,
+    paradasMais7Dias: parados,
+    cicloVendaDias: mediana(fechados.map((o) => (o.aprovadoEm!.getTime() - o.criadoEm.getTime()) / 86_400_000)),
+    conversao: t.propostas ? t.vendas / t.propostas : null,
+  };
   const etapa = (nome: string, quantidade: number, anterior: number | null) => ({ nome, quantidade, conversao: anterior ? quantidade / anterior : null });
   return {
     mes,
@@ -161,6 +178,7 @@ export async function painelComercial(ctx: Contexto, mes: string, agora = new Da
     vendedores: r.vendedores,
     funil: [etapa("Leads recebidos", t.leads, null), etapa("Visitas realizadas", t.visitas, t.leads), etapa("Propostas enviadas", t.propostas, t.visitas), etapa("Vendas fechadas", t.vendas, t.propostas)],
     perdas: r.perdas,
+    saude,
   };
 }
 
