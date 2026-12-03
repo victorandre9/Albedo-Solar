@@ -112,6 +112,21 @@ async function main() {
     });
     console.log("Regras de comissão de exemplo criadas.");
   }
+
+  if ((await prisma.ferramenta.count({ where: { empresaId: empresa.id } })) === 0) {
+    const umAno = new Date(Date.now() + 365 * 86_400_000);
+    const quinzeDias = new Date(Date.now() + 15 * 86_400_000);
+    await prisma.ferramenta.createMany({
+      data: [
+        { empresaId: empresa.id, codigo: "EXAMP1", nome: "Alicate amperímetro (exemplo)", tipo: "INSTRUMENTO", calibravel: true, calibracaoValidaAte: umAno, certificado: "EX-0001" },
+        { empresaId: empresa.id, codigo: "EXTER2", nome: "Terrômetro (exemplo)", tipo: "INSTRUMENTO", calibravel: true, calibracaoValidaAte: quinzeDias, certificado: "EX-0002" },
+        { empresaId: empresa.id, codigo: "EXFUR3", nome: "Furadeira de impacto (exemplo)" },
+        { empresaId: empresa.id, codigo: "EXESC4", nome: "Escada de fibra 7 degraus (exemplo)" },
+      ],
+    });
+    await prisma.bem.create({ data: { empresaId: empresa.id, codigo: "EXBEM1", nome: "Notebook do escritório (exemplo)", categoria: "Informática", local: "Escritório", valorAquisicaoCentavos: 450000, eventos: { create: { empresaId: empresa.id, tipo: "CADASTRO", detalhe: "Cadastro de exemplo", usuarioId: (await prisma.usuario.findUniqueOrThrow({ where: { email: `dono@${DOMINIO}` } })).id } } } });
+    console.log("Ferramentas e patrimônio de exemplo criados.");
+  }
 }
 
 /** Catálogo e clientes de EXEMPLO (só se a empresa ainda não tiver nenhum). Preços fictícios. */

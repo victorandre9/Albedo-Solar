@@ -28,7 +28,7 @@ export function MenuLateral({
   const [aberto, setAberto] = useState(false);
 
   return (
-    <aside className="border-b border-borda bg-superficie lg:sticky lg:top-0 lg:h-dvh lg:w-60 lg:shrink-0 lg:overflow-y-auto lg:border-r lg:border-b-0">
+    <aside className="print:hidden border-b border-borda bg-superficie lg:sticky lg:top-0 lg:h-dvh lg:w-60 lg:shrink-0 lg:overflow-y-auto lg:border-r lg:border-b-0">
       <div className="flex items-center justify-between px-4 py-3 lg:px-5 lg:pt-6 lg:pb-4">
         <Link href="/painel" className="flex min-h-11 items-center rounded-lg">
           <Marca marca={marca} />

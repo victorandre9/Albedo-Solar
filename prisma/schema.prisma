@@ -1028,3 +1028,109 @@ model MovimentoEstoque {
 
   @@index([empresaId, itemId, em])
 }
+
+// ---------------------------------------------------------------- Fase 6b: ferramentas e patrimônio
+
+enum TipoFerramenta {
+  FERRAMENTA
+  INSTRUMENTO
+}
+
+enum EstadoItem {
+  BOM
+  AVARIADO
+  MANUTENCAO
+  PERDIDO
+  BAIXADO
+}
+
+model Ferramenta {
+  id                  String         @id @default(cuid())
+  empresaId           String
+  /// Código curto impresso na etiqueta QR.
+  codigo              String
+  nome                String
+  tipo                TipoFerramenta @default(FERRAMENTA)
+  numeroSerie         String?
+  estado              EstadoItem     @default(BOM)
+  /// Com quem está agora (cautela aberta).
+  responsavelId       String?
+  calibravel          Boolean        @default(false)
+  calibracaoValidaAte DateTime?
+  certificado         String?
+  observacoes         String?
+  criadoEm            DateTime       @default(now())
+
+  cautelas CautelaFerramenta[]
+
+  @@unique([empresaId, codigo])
+  @@index([empresaId, responsavelId])
+}
+
+/// Retirada e devolução assinadas pelo técnico; falta ou avaria vira ocorrência com responsável.
+model CautelaFerramenta {
+  id               String      @id @default(cuid())
+  empresaId        String
+  ferramentaId     String
+  ferramenta       Ferramenta  @relation(fields: [ferramentaId], references: [id], onDelete: Cascade)
+  tecnicoId        String
+  retiradaEm       DateTime
+  assinaturaId     String?
+  devolvidaEm      DateTime?
+  estadoDevolucao  EstadoItem?
+  ocorrencia       String?
+
+  @@index([empresaId, tecnicoId, devolvidaEm])
+}
+
+model Calibracao {
+  id           String   @id @default(cuid())
+  empresaId    String
+  ferramentaId String
+  em           DateTime
+  validaAte    DateTime
+  certificado  String?
+  laboratorio  String?
+  registradoPor String
+
+  @@index([empresaId, ferramentaId])
+}
+
+enum SituacaoBem {
+  ATIVO
+  BAIXA_SOLICITADA
+  BAIXADO
+}
+
+model Bem {
+  id                     String      @id @default(cuid())
+  empresaId              String
+  codigo                 String
+  nome                   String
+  categoria              String?
+  responsavelId          String?
+  local                  String?
+  valorAquisicaoCentavos Int?
+  dataAquisicao          DateTime?
+  situacao               SituacaoBem @default(ATIVO)
+  criadoEm               DateTime    @default(now())
+
+  eventos EventoBem[]
+
+  @@unique([empresaId, codigo])
+}
+
+model EventoBem {
+  id        String   @id @default(cuid())
+  empresaId String
+  bemId     String
+  bem       Bem      @relation(fields: [bemId], references: [id], onDelete: Cascade)
+  /// TRANSFERENCIA, MANUTENCAO, BAIXA_SOLICITADA, BAIXA_APROVADA, BAIXA_RECUSADA
+  tipo      String
+  detalhe   String
+  valorCentavos Int?
+  usuarioId String
+  em        DateTime @default(now())
+
+  @@index([bemId, em])
+}
