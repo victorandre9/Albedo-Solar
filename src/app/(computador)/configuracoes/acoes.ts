@@ -14,6 +14,10 @@ export async function salvarEmpresa(_: EstadoAcao, f: FormData) {
         modoCarteira: texto(f, "modoCarteira") as "SEPARADAS",
         minutosRespostaLead: numero(f, "minutosRespostaLead") ?? NaN,
         minutosPromessaPlantao: numero(f, "minutosPromessaPlantao") ?? NaN,
+        toleranciaRitmoPct: numero(f, "toleranciaRitmoPct") ?? undefined,
+        metaChegadaNoPrazoPct: numero(f, "metaChegadaNoPrazoPct") ?? undefined,
+        minutosMetaDespacho: numero(f, "minutosMetaDespacho") ?? undefined,
+        toleranciaAtrasoMin: numero(f, "toleranciaAtrasoMin") ?? undefined,
       }),
     { revalidar: [BASE], dados: f },
   );

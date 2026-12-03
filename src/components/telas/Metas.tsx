@@ -13,13 +13,21 @@ export const SITUACAO: Record<Situacao, { rotulo: string; tom: Tom; barra: strin
   SEM_META: { rotulo: "Sem meta", tom: "neutro", barra: "bg-texto-suave", traco: "stroke-texto-suave" },
 };
 
+/** Cor pelo percentual atingido: até 35% vermelho, até 70% amarelo, até 99% verde, 100% ou mais azul. */
+export function faixaPct(pct: number | null | undefined): { barra: string; traco: string; tom: Tom } {
+  const v = pct ?? 0;
+  if (v >= 1) return { barra: "bg-secundaria", traco: "stroke-secundaria", tom: "secundaria" };
+  if (v >= 0.7) return { barra: "bg-primaria", traco: "stroke-primaria", tom: "primaria" };
+  if (v >= 0.35) return { barra: "bg-destaque", traco: "stroke-destaque", tom: "destaque" };
+  return { barra: "bg-perigo", traco: "stroke-perigo", tom: "perigo" };
+}
+
 const inteiro = (n: number) => Math.round(n).toLocaleString("pt-BR");
 export const formatarValor = (n: number, dinheiro: boolean) => (dinheiro ? formatarCentavos(Math.round(n)) : inteiro(n));
 const porDiaTexto = (n: number, dinheiro: boolean) => (dinheiro ? formatarCentavos(Math.round(n)) : n < 1 ? (n * 5).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "/semana" : n.toLocaleString("pt-BR", { maximumFractionDigits: 1 }));
 
 /** Barra meta × realizado com marcador do esperado até hoje. */
 export function BarraMeta({ progresso, rotulo, fina = false }: { progresso: Progresso; rotulo: string; fina?: boolean }) {
-  const s = SITUACAO[progresso.situacao];
   const pct = progresso.pct ?? 0;
   const esperado = progresso.meta > 0 ? Math.min(1, progresso.esperado / progresso.meta) : 0;
   return (
@@ -28,7 +36,7 @@ export function BarraMeta({ progresso, rotulo, fina = false }: { progresso: Prog
       aria-label={progresso.meta ? `${rotulo}: ${Math.round(pct * 100)}% da meta; esperado até hoje ${Math.round(esperado * 100)}%` : `${rotulo}: sem meta definida`}
       className={`relative w-full rounded-full bg-fundo shadow-[inset_0_1px_2px_rgb(0_0_0/0.08)] ${fina ? "h-1.5" : "h-2"}`}
     >
-      <div className={`h-full rounded-full ${s.barra} transition-[width] duration-500`} style={{ width: `${Math.max(pct > 0 ? 3 : 0, Math.min(100, pct * 100))}%` }} />
+      <div className={`h-full rounded-full ${faixaPct(progresso.pct).barra} transition-[width] duration-500`} style={{ width: `${Math.max(pct > 0 ? 3 : 0, Math.min(100, pct * 100))}%` }} />
       {progresso.meta > 0 && progresso.situacao !== "ATINGIDA" && (
         <span aria-hidden="true" className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-superficie bg-texto ${fina ? "size-2.5" : "size-3"}`} style={{ left: `${esperado * 100}%` }} />
       )}
@@ -37,7 +45,8 @@ export function BarraMeta({ progresso, rotulo, fina = false }: { progresso: Prog
 }
 
 /** Anel de progresso (decorativo; o número ao lado é o texto). */
-export function Anel({ pct, traco, tamanho = 64 }: { pct: number; traco: string; tamanho?: number }) {
+export function Anel({ pct, tamanho = 64 }: { pct: number; tamanho?: number }) {
+  const traco = faixaPct(pct).traco;
   const grande = tamanho >= 100;
   const r = 26;
   const c = 2 * Math.PI * r;
@@ -82,7 +91,7 @@ export function CartaoMetaVisual({ titulo, progresso, dinheiro, acabamento = "pa
           <p className="numeros font-titulo text-[26px] leading-tight font-extrabold tracking-tight">{fmt(progresso.realizado)}</p>
           <p className="numeros text-[13px] text-texto-suave">{temMeta ? <>de <span className="font-semibold text-texto">{fmt(progresso.meta)}</span></> : "Meta ainda não definida"}</p>
         </div>
-        {temMeta && <Anel pct={progresso.pct ?? 0} traco={s.traco} />}
+        {temMeta && <Anel pct={progresso.pct ?? 0} />}
       </div>
       {temMeta && (
         <>
@@ -116,7 +125,7 @@ export function CartaoNumero({ titulo, valor, detalhe, pct, acabamento = "padrao
         <p className="numeros font-titulo text-[26px] leading-tight font-extrabold tracking-tight">{valor}</p>
         <p className="text-xs text-texto-suave">{detalhe}</p>
       </div>
-      {pct != null && <Anel pct={pct} traco="stroke-secundaria" tamanho={64} />}
+      {pct != null && <Anel pct={pct} tamanho={64} />}
     </article>
   );
 }
@@ -153,7 +162,7 @@ export function DestaqueMeta({ titulo, progresso, dinheiro, legenda }: { titulo:
             </div>
           )}
         </div>
-        {temMeta && <div className="self-center"><Anel pct={progresso.pct ?? 0} traco={s.traco} tamanho={140} /></div>}
+        {temMeta && <div className="self-center"><Anel pct={progresso.pct ?? 0} tamanho={140} /></div>}
       </div>
       {temMeta && (
         <dl className="grid grid-cols-2 divide-borda border-t border-borda bg-fundo/60 lg:grid-cols-4 lg:divide-x">

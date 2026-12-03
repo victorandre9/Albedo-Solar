@@ -41,6 +41,10 @@ export default async function Configuracoes() {
               </div>
               <Campo rotulo="Minutos para responder um lead" nome="minutosRespostaLead" type="number" min={1} defaultValue={empresa.minutosRespostaLead} ajuda="Sem resposta, o lead passa para o próximo vendedor." />
               <Campo rotulo="Promessa de chegada do plantão (min)" nome="minutosPromessaPlantao" type="number" min={5} defaultValue={empresa.minutosPromessaPlantao} />
+              <Campo rotulo="Meta de chegada no prazo (%)" nome="metaChegadaNoPrazoPct" type="number" min={50} max={100} defaultValue={empresa.metaChegadaNoPrazoPct} ajuda="Percentual de chamados atendidos dentro da promessa." />
+              <Campo rotulo="Meta de tempo até o despacho (min)" nome="minutosMetaDespacho" type="number" min={1} defaultValue={empresa.minutosMetaDespacho} ajuda="Entre abrir o chamado e enviar o técnico." />
+              <Campo rotulo="Atraso tolerado na OS agendada (min)" nome="toleranciaAtrasoMin" type="number" min={0} defaultValue={empresa.toleranciaAtrasoMin} ajuda="Até esse atraso, o início conta como pontual." />
+              <Campo rotulo="Faixa do ritmo das metas (%)" nome="toleranciaRitmoPct" type="number" min={0} max={50} defaultValue={empresa.toleranciaRitmoPct} ajuda="Em torno do esperado até hoje, conta como no ritmo." />
               <div className="flex items-end">
                 <BotaoEnviar>Salvar</BotaoEnviar>
               </div>

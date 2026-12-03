@@ -4,6 +4,7 @@ import { BotaoLink, CabecalhoPagina, Cartao, Indicador, Selo } from "@/component
 import { Cronometro } from "@/components/ui/Cronometro";
 import { AbasAtendimento } from "@/components/telas/AbasAtendimento";
 import { exigirModulo } from "@/lib/sessao";
+import { temPerfil } from "@/lib/permissoes";
 import { filaChamados, metricasPlantao, plantonistas } from "@/servicos/chamados";
 import { ROTULO_STATUS_CHAMADO, ROTULO_URGENCIA, TOM_URGENCIA } from "@/lib/plantao";
 import { formatarTelefone } from "@/lib/telefone";
@@ -22,7 +23,7 @@ export default async function Fila() {
   const deEscala = tecnicos.filter((t) => t.deEscala);
   return (
     <>
-      <CabecalhoPagina sobretitulo="Plantão" titulo="Atendimento 24h" acoes={<BotaoLink href="/atendimento/novo">Novo chamado</BotaoLink>} />
+      <CabecalhoPagina sobretitulo="Plantão" titulo="Atendimento 24h" acoes={<>{temPerfil(ctx.perfis, "DONO", "ATENDENTE", "ENGENHEIRO") && <BotaoLink href="/atendimento/desempenho" variante="contorno">Desempenho</BotaoLink>}<BotaoLink href="/atendimento/novo">Novo chamado</BotaoLink></>} />
       <AbasAtendimento atual="/atendimento" />
       <section aria-label="Resumo" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Indicador rotulo="Chamados abertos" valor={String(fila.length)} detalhe={`${fila.filter((c) => c.status === "ABERTO").length} sem técnico`} tom={fila.some((c) => c.status === "ABERTO") ? "destaque" : undefined} />

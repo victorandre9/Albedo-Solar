@@ -20,6 +20,7 @@ export default async function MaisTecnico() {
     <>
       <CabecalhoCelular linha="Ferramentas, EPI e treinamentos" titulo="Mais" />
       <main className="flex flex-col gap-3 px-3.5 py-3">
+        <Link href="/tecnico/desempenho" className="vidro vidro-claro flex min-h-11 items-center justify-between gap-3 rounded-3xl px-4 py-3.5 font-semibold">Minhas metas e indicadores <span aria-hidden="true" className="text-xl text-texto-suave">›</span></Link>
         <section aria-labelledby="minhas" className="relevo rounded-[18px] border border-borda bg-superficie px-4 py-3.5">
           <h2 id="minhas" className="mb-2 font-semibold">Ferramentas com você</h2>
           {ferramentas.length === 0 ? <p className="text-sm text-texto-suave">Nenhuma ferramenta. Para retirar, leia o QR Code da etiqueta.</p> : (

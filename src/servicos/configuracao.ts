@@ -66,6 +66,10 @@ const configEmpresa = z.object({
   modoCarteira: z.enum(["SEPARADAS", "EXTERNO_DONO_INTERNO_APOIA", "COMPARTILHADA"], { error: "Escolha o modo de carteira." }),
   minutosRespostaLead: minutos(1, 1440),
   minutosPromessaPlantao: minutos(5, 600),
+  toleranciaRitmoPct: z.number({ error: "Informe a tolerância." }).int().min(0, "Mínimo 0.").max(50, "Máximo 50.").optional(),
+  metaChegadaNoPrazoPct: z.number({ error: "Informe a meta." }).int().min(50, "Mínimo 50%.").max(100, "Máximo 100%.").optional(),
+  minutosMetaDespacho: minutos(1, 120).optional(),
+  toleranciaAtrasoMin: z.number({ error: "Informe a tolerância." }).int().min(0, "Mínimo 0.").max(120, "Máximo 120.").optional(),
 });
 
 export async function atualizarConfigEmpresa(ctx: Contexto, entrada: z.input<typeof configEmpresa>) {

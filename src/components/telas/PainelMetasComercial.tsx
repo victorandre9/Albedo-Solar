@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Selo } from "@/components/ui/primitivos";
 import type { DesempenhoVendedor, TotalIndicador } from "@/servicos/desempenho";
 import type { DiasUteis } from "@/lib/metas-calculo";
-import { BarraMeta, CartaoMetaVisual, CartaoNumero, DestaqueMeta, SITUACAO, formatarValor } from "./Metas";
+import { BarraMeta, CartaoMetaVisual, CartaoNumero, DestaqueMeta, SITUACAO, faixaPct, formatarValor } from "./Metas";
 
 const pct = (x: number | null) => (x == null ? "—" : `${Math.round(x * 100)}%`);
 const minutos = (m: number | null) => (m == null ? "—" : m < 60 ? `${Math.round(m)} min` : `${(m / 60).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} h`);
@@ -23,7 +23,7 @@ export function RitmoDoMes({ dias }: { dias: DiasUteis }) {
   );
 }
 
-const iniciais = (nome: string) => nome.replace(/\(.*?\)/g, "").trim().split(/\s+/).slice(0, 2).map((x) => x[0]).join("").toUpperCase();
+export const iniciais = (nome: string) => nome.replace(/\(.*?\)/g, "").trim().split(/\s+/).slice(0, 2).map((x) => x[0]).join("").toUpperCase();
 
 /** Dashboard do vendedor (externo ou interno). */
 export function PainelVendedor({ d, dias }: { d: DesempenhoVendedor; dias: DiasUteis }) {
@@ -57,7 +57,7 @@ type Painel = {
   perdas: { leads: { motivo: string; quantidade: number }[]; orcamentos: { motivo: string; quantidade: number }[] };
 };
 
-function Titulo({ id, children, detalhe }: { id: string; children: React.ReactNode; detalhe?: string }) {
+export function Titulo({ id, children, detalhe }: { id: string; children: React.ReactNode; detalhe?: string }) {
   return (
     <div className="flex flex-wrap items-baseline justify-between gap-2">
       <h2 id={id} className="font-titulo text-xl font-extrabold tracking-tight">{children}</h2>
@@ -79,7 +79,7 @@ function Celula({ c, nome }: { c: DesempenhoVendedor["cartoes"][number] | undefi
       {c.progresso.meta > 0 ? (
         <div className="mt-1.5 flex items-center gap-2">
           <div className="min-w-0 flex-1"><BarraMeta progresso={c.progresso} rotulo={`${c.titulo} de ${nome}`} fina /></div>
-          <span className="numeros shrink-0 text-xs font-bold whitespace-nowrap" title={s.rotulo}><span aria-hidden="true" className={`mr-1 inline-block size-1.5 rounded-full align-middle ${s.barra}`} />{Math.round((c.progresso.pct ?? 0) * 100)}%<span className="sr-only"> · {s.rotulo}</span></span>
+          <span className="numeros shrink-0 text-xs font-bold whitespace-nowrap" title={s.rotulo}><span aria-hidden="true" className={`mr-1 inline-block size-1.5 rounded-full align-middle ${faixaPct(c.progresso.pct).barra}`} />{Math.round((c.progresso.pct ?? 0) * 100)}%<span className="sr-only"> · {s.rotulo}</span></span>
         </div>
       ) : <span className="text-xs text-texto-suave">sem meta</span>}
     </td>
@@ -144,7 +144,7 @@ export function PainelGestorComercial({ p }: { p: Painel }) {
                         <>
                           <div className="flex items-baseline justify-between gap-2">
                             <span className="numeros font-extrabold">{formatarValor(f.progresso.realizado, true)}</span>
-                            <Selo tom={sf.tom}>{Math.round((f.progresso.pct ?? 0) * 100)}%</Selo>
+                            <Selo tom={faixaPct(f.progresso.pct).tom}>{Math.round((f.progresso.pct ?? 0) * 100)}%</Selo>
                           </div>
                           <div className="mt-1.5"><BarraMeta progresso={f.progresso} rotulo={`Faturamento de ${v.nome}`} fina /></div>
                           <span className="numeros mt-1 block text-xs text-texto-suave">meta {f.progresso.meta ? formatarValor(f.progresso.meta, true) : "não definida"} · {sf.rotulo.toLowerCase()}</span>
@@ -169,12 +169,11 @@ export function PainelGestorComercial({ p }: { p: Painel }) {
               <ul className="flex h-56 items-end justify-around gap-3 border-b border-borda px-2">
                 {externos.map((v) => {
                   const x = visitas(v);
-                  const s = SITUACAO[x.situacao];
                   return (
                     <li key={v.id} className="flex h-full w-full max-w-20 flex-col items-center justify-end gap-1.5" role="img" aria-label={`${v.nome}: ${x.realizado} visitas realizadas, meta ${x.meta || "não definida"}`}>
                       <span className="numeros text-sm font-extrabold">{x.realizado}<span className="text-xs font-semibold text-texto-suave">/{x.meta || "—"}</span></span>
                       <div className="relative w-full rounded-t-xl border-2 border-dashed border-borda-forte" style={{ height: `${(Math.max(x.meta, x.realizado) / maiorVisitas) * 80}%` }}>
-                        <div className={`absolute inset-x-0 bottom-0 rounded-t-lg ${s.barra}`} style={{ height: `${Math.max(x.meta, x.realizado) ? (x.realizado / Math.max(x.meta, x.realizado)) * 100 : 0}%`, minHeight: x.realizado ? 6 : 0 }} />
+                        <div className={`absolute inset-x-0 bottom-0 rounded-t-lg ${faixaPct(x.pct).barra}`} style={{ height: `${Math.max(x.meta, x.realizado) ? (x.realizado / Math.max(x.meta, x.realizado)) * 100 : 0}%`, minHeight: x.realizado ? 6 : 0 }} />
                       </div>
                     </li>
                   );
@@ -184,7 +183,7 @@ export function PainelGestorComercial({ p }: { p: Painel }) {
                 {externos.map((v) => <li key={v.id} className="w-full max-w-20 truncate text-center text-xs font-semibold">{v.nome.replace(/\s*\(exemplo\)/, "")}</li>)}
               </ul>
               <p className="flex gap-4 text-xs text-texto-suave">
-                <span className="flex items-center gap-1.5"><span aria-hidden="true" className="inline-block size-3 rounded bg-secundaria" /> Realizadas (cor = situação)</span>
+                <span className="flex items-center gap-1.5"><span aria-hidden="true" className="inline-block size-3 rounded bg-secundaria" /> Realizadas (cor = % da meta)</span>
                 <span className="flex items-center gap-1.5"><span aria-hidden="true" className="inline-block size-3 rounded border-2 border-dashed border-borda-forte" /> Meta do mês</span>
               </p>
             </>

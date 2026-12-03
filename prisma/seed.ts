@@ -11,6 +11,7 @@ import { TEMA_GREENSOL } from "@/lib/tema/tema";
 import type { Perfil } from "@/lib/perfis";
 import { PRAZOS_PADRAO } from "@/lib/catalogo";
 import { comercialDeExemplo } from "./exemplo-comercial";
+import { operacaoDeExemplo } from "./exemplo-operacao";
 
 const DOMINIO = "greensol.exemplo";
 
@@ -27,6 +28,9 @@ const EQUIPE: { nome: string; email: string; perfis: Perfil[]; regiao?: string }
   { nome: "Atendente (exemplo)", email: `atendimento@${DOMINIO}`, perfis: ["ATENDENTE"] },
   { nome: "Marcos (exemplo)", email: `marcos@${DOMINIO}`, perfis: ["TECNICO"], regiao: "Centro-Sul" },
   { nome: "Diego (exemplo)", email: `diego@${DOMINIO}`, perfis: ["TECNICO"], regiao: "Pampulha" },
+  { nome: "Felipe (exemplo)", email: `felipe@${DOMINIO}`, perfis: ["TECNICO"], regiao: "Barreiro" },
+  { nome: "Renato (exemplo)", email: `renato@${DOMINIO}`, perfis: ["TECNICO"], regiao: "Contagem" },
+  { nome: "Paula (exemplo)", email: `paula@${DOMINIO}`, perfis: ["ATENDENTE"] },
   { nome: "Engenheiro (exemplo)", email: `engenharia@${DOMINIO}`, perfis: ["ENGENHEIRO"] },
   { nome: "Financeiro (exemplo)", email: `financeiro@${DOMINIO}`, perfis: ["FINANCEIRO"] },
 ];
@@ -213,6 +217,8 @@ async function main() {
       console.log("Contrato e lançamento de exemplo criados.");
     }
   }
+
+  await operacaoDeExemplo(empresa.id, DOMINIO);
 }
 
 /** Catálogo e clientes de EXEMPLO (só se a empresa ainda não tiver nenhum). Preços fictícios. */

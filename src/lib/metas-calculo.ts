@@ -58,3 +58,11 @@ export function progressoMeta({ meta, realizado, dias, toleranciaPct }: { meta: 
   }
   return { meta, realizado, pct: realizado / meta, esperado, projecao, faltam, porDia, situacao };
 }
+
+/** Mediana (null para lista vazia). */
+export function mediana(xs: number[]): number | null {
+  if (!xs.length) return null;
+  const o = [...xs].sort((a, b) => a - b);
+  const m = Math.floor(o.length / 2);
+  return o.length % 2 ? o[m] : (o[m - 1] + o[m]) / 2;
+}

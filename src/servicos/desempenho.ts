@@ -2,7 +2,7 @@ import { z } from "zod";
 import { dbDaEmpresa, prisma } from "@/lib/db";
 import type { IndicadorMeta } from "@/generated/prisma/client";
 import { totaisOpcao } from "@/lib/orcamento-calculo";
-import { diasUteisDoMes, progressoMeta, type DiasUteis, type Progresso } from "@/lib/metas-calculo";
+import { diasUteisDoMes, mediana, progressoMeta, type DiasUteis, type Progresso } from "@/lib/metas-calculo";
 import { temPerfil } from "@/lib/permissoes";
 import { exigirPerfil, type Contexto } from "./contexto";
 import { limitesMes } from "./comissoes";
@@ -25,6 +25,7 @@ const DO_EXTERNO: IndicadorComercial[] = ["FATURAMENTO", "VISITAS", "PROPOSTAS",
 const DO_INTERNO: IndicadorComercial[] = ["AGENDAMENTOS", "PROPOSTAS", "FATURAMENTO", "CONTRATOS"];
 
 const GERENCIAM = ["GESTOR_COMERCIAL"] as const;
+const QTD_COMERCIAIS: IndicadorMeta[] = ["VISITAS", "PROPOSTAS", "CONTRATOS", "AGENDAMENTOS"];
 const mesValido = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Mês no formato AAAA-MM.");
 
 export function mesAnterior(m: string) {
@@ -47,12 +48,6 @@ export type DesempenhoVendedor = Vendedor & {
   respostaNoPrazo: number | null;
 };
 
-const mediana = (xs: number[]) => {
-  if (!xs.length) return null;
-  const o = [...xs].sort((a, b) => a - b);
-  const m = Math.floor(o.length / 2);
-  return o.length % 2 ? o[m] : (o[m - 1] + o[m]) / 2;
-};
 
 /** Busca o mês inteiro em poucas consultas e calcula todos os vendedores em memória. */
 async function calcularMes(empresaId: string, mes: string, agora: Date) {
@@ -63,7 +58,7 @@ async function calcularMes(empresaId: string, mes: string, agora: Date) {
     db.empresa.findFirst({ select: { toleranciaRitmoPct: true } }),
     db.usuario.findMany({ where: { ativo: true, perfis: { hasSome: ["VENDEDOR_INTERNO", "VENDEDOR_EXTERNO"] } }, select: { id: true, nome: true, perfis: true }, orderBy: { nome: "asc" } }),
     db.meta.findMany({ where: { mes }, select: { vendedorId: true, valorCentavos: true } }),
-    db.metaIndicador.findMany({ where: { mes }, select: { usuarioId: true, indicador: true, valor: true } }),
+    db.metaIndicador.findMany({ where: { mes, indicador: { in: QTD_COMERCIAIS } }, select: { usuarioId: true, indicador: true, valor: true } }),
     db.orcamento.findMany({
       where: { status: "APROVADO", aprovadoEm: { gte: ini, lt: fim } },
       select: { vendedorId: true, opcaoAprovadaId: true, opcoes: { select: { id: true, itens: { select: { quantidade: true, precoUnitCentavos: true, custoUnitCentavos: true } } } } },
@@ -208,9 +203,9 @@ export async function copiarMetasDoMesAnterior(ctx: Contexto, mes: string): Prom
   const db = dbDaEmpresa(ctx.empresaId);
   const [r$Antes, qtdAntes, r$Agora, qtdAgora] = await Promise.all([
     db.meta.findMany({ where: { mes: antes } }),
-    db.metaIndicador.findMany({ where: { mes: antes } }),
+    db.metaIndicador.findMany({ where: { mes: antes, indicador: { in: QTD_COMERCIAIS } } }),
     db.meta.findMany({ where: { mes }, select: { vendedorId: true } }),
-    db.metaIndicador.findMany({ where: { mes }, select: { usuarioId: true, indicador: true } }),
+    db.metaIndicador.findMany({ where: { mes, indicador: { in: QTD_COMERCIAIS } }, select: { usuarioId: true, indicador: true } }),
   ]);
   const novasR$ = r$Antes.filter((m) => !r$Agora.some((x) => x.vendedorId === m.vendedorId));
   const novasQtd = qtdAntes.filter((m) => !qtdAgora.some((x) => x.usuarioId === m.usuarioId && x.indicador === m.indicador));

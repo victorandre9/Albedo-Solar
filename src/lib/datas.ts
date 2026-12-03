@@ -22,3 +22,8 @@ export function diaPorExtenso(d: Date): string {
   const t = fmtDiaSemana.format(d);
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
+
+/** Mês "AAAA-MM" do parâmetro, ou o mês atual (Brasília) se inválido. */
+export function lerMes(valor: unknown, agora = new Date()): string {
+  return typeof valor === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(valor) ? valor : hojeIso(agora).slice(0, 7);
+}

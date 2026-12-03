@@ -11,13 +11,15 @@ import Link from "next/link";
 import { diaPorExtenso, fmtHora, hojeIso } from "@/lib/datas";
 import { agoraMs } from "@/lib/tempo";
 import { informarPosicao } from "./acoes";
+import { ResumoMetaTecnico } from "@/components/telas/PainelOperacao";
+import { desempenhoTecnico } from "@/servicos/desempenho-operacao";
 
 export const metadata: Metadata = { title: "Técnico · Hoje" };
 
 export default async function HojeTecnico() {
   const ctx = await exigirApp("tecnico");
   const agora = agoraMs();
-  const [chamado, escala, agenda, veiculo] = await Promise.all([chamadoAtual(ctx), listarEscala(ctx, new Date(agora), new Date(agora + 86_400_000)), minhaAgenda(ctx, hojeIso(new Date(agora))), meuVeiculo(ctx)]);
+  const [chamado, escala, agenda, veiculo, meta] = await Promise.all([chamadoAtual(ctx), listarEscala(ctx, new Date(agora), new Date(agora + 86_400_000)), minhaAgenda(ctx, hojeIso(new Date(agora))), meuVeiculo(ctx), desempenhoTecnico(ctx, hojeIso(new Date(agora)).slice(0, 7), ctx.usuarioId, new Date(agora)).catch(() => null)]);
   const meuPlantao = escala.find((e) => e.tecnicoId === ctx.usuarioId);
   const dePlantao = meuPlantao && meuPlantao.inicio.getTime() <= agora;
   return (
@@ -29,6 +31,7 @@ export default async function HojeTecnico() {
       />
       <EnviaPosicao acao={informarPosicao} ativo={Boolean(dePlantao || chamado)} />
       <main className="flex flex-col gap-2.5 px-3.5 py-3">
+        {meta && <ResumoMetaTecnico p={meta.meta} />}
         {chamado ? <CartaoChamadoTecnico c={chamado} agora={agora} /> : (
           <section className="relevo rounded-[18px] border border-borda bg-superficie px-4 py-3.5">
             <p className="font-semibold">Nenhum chamado atribuído a você no momento.</p>

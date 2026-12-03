@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BotaoLink, CabecalhoPagina, Cartao, Indicador, Selo } from "@/components/ui/primitivos";
 import { exigirModulo } from "@/lib/sessao";
+import { temPerfil } from "@/lib/permissoes";
 import { agendaEquipe, metricasOS } from "@/servicos/ordens";
 import { gerarOsDevidas } from "@/servicos/contratos";
 import { fmtHora, hojeIso } from "@/lib/datas";
@@ -26,6 +27,7 @@ export default async function Agenda({ searchParams }: PageProps<"/ordens-de-ser
             <div><label htmlFor="dia" className="text-sm font-semibold">Dia</label><input id="dia" name="dia" type="date" defaultValue={dia} className="mt-1 block min-h-11 rounded-xl border border-borda-forte bg-superficie px-3" /></div>
             <button className="min-h-11 rounded-xl border border-borda-forte bg-superficie px-4 font-semibold">Ver</button>
           </form>
+          {temPerfil(ctx.perfis, "DONO", "ENGENHEIRO") && <BotaoLink href="/ordens-de-servico/desempenho" variante="contorno">Desempenho da equipe</BotaoLink>}
           <BotaoLink href="/ordens-de-servico/nova">Nova OS</BotaoLink>
         </>
       } />

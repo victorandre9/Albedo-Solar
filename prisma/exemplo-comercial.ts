@@ -104,7 +104,7 @@ export async function comercialDeExemplo(empresaId: string, dominio: string, ago
   const [a, m] = mesAtual.split("-").map(Number);
   const mesAnt = m === 1 ? `${a - 1}-12` : `${a}-${String(m - 1).padStart(2, "0")}`;
   for (const mes of [mesAnt, mesAtual]) {
-    if ((await prisma.metaIndicador.count({ where: { empresaId, mes } })) > 0) continue;
+    if ((await prisma.metaIndicador.count({ where: { empresaId, mes, indicador: { in: ["VISITAS", "PROPOSTAS", "CONTRATOS", "AGENDAMENTOS"] } } })) > 0) continue;
     const limite = mes === mesAtual ? agora : new Date(em(`${mes}-28`, "12:00").getTime() + 5 * DIA);
     await gerarMes(mes, limite);
     console.log(`Dados comerciais de exemplo de ${mes} criados.`);

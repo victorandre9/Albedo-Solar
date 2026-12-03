@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CabecalhoPagina, Cartao, Selo } from "@/components/ui/primitivos";
+import { BotaoLink, CabecalhoPagina, Cartao, Selo } from "@/components/ui/primitivos";
 import { Campo, Selecao } from "@/components/ui/campos";
 import { BotaoEnviar, Formulario } from "@/components/ui/formulario";
 import { AbasLaudos } from "@/components/telas/AbasFerramentas";
 import { exigirModulo } from "@/lib/sessao";
+import { temPerfil } from "@/lib/permissoes";
 import { listarLaudos, rotuloLaudo, TIPOS_LAUDO } from "@/servicos/laudos";
 import { buscarClientes } from "@/servicos/clientes";
 import { fmtData, hojeIso } from "@/lib/datas";
@@ -19,7 +20,7 @@ export default async function Laudos() {
   const agora = agoraMs();
   return (
     <>
-      <CabecalhoPagina sobretitulo="Documento técnico" titulo="Laudos e ART" />
+      <CabecalhoPagina sobretitulo="Documento técnico" titulo="Laudos e ART" acoes={temPerfil(ctx.perfis, "DONO", "ENGENHEIRO") ? <BotaoLink href="/laudos/desempenho" variante="contorno">Desempenho da engenharia</BotaoLink> : undefined} />
       <AbasLaudos atual="/laudos" />
       <div className="grid gap-4 xl:grid-cols-5">
         <Cartao titulo="Laudos" idTitulo="laudos" className="xl:col-span-3">
