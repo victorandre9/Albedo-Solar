@@ -11,6 +11,7 @@ import { listarLeads, redistribuirVencidos } from "@/servicos/leads";
 import { listarApoios } from "@/servicos/carteira";
 import { listarLinhas } from "@/servicos/configuracao";
 import { dbDaEmpresa } from "@/lib/db";
+import { Hourglass, MessagesSquare, Users } from "lucide-react";
 
 export const metadata: Metadata = { title: "Comercial" };
 
@@ -39,9 +40,9 @@ export default async function MinhaFila() {
       <CabecalhoPagina sobretitulo={`Comercial · ${ctx.nome}`} titulo="Minha fila" />
       <AbasComercial atual="/comercial" perfis={ctx.perfis} />
       <section aria-label="Resumo" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <Indicador rotulo="Aguardando resposta" valor={String(novos.length)} detalhe="Sem resposta no prazo, o lead é repassado ao próximo vendedor" tom={novos.length ? "destaque" : undefined} />
-        <Indicador rotulo="Em atendimento" valor={String(meus.length - novos.length)} detalhe="Converter em cliente ou marcar perda" />
-        <Indicador rotulo="Carteiras que apoio" valor={String(carteiras.length)} detalhe={carteiras.map((c) => c.nome).join(", ") || "Nenhuma"} />
+        <Indicador icone={Hourglass} rotulo="Aguardando resposta" valor={String(novos.length)} detalhe="Sem resposta no prazo, o lead é repassado ao próximo vendedor" tom={novos.length ? "destaque" : undefined} />
+        <Indicador icone={MessagesSquare} rotulo="Em atendimento" valor={String(meus.length - novos.length)} detalhe="Converter em cliente ou marcar perda" />
+        <Indicador icone={Users} rotulo="Carteiras que apoio" valor={String(carteiras.length)} detalhe={carteiras.map((c) => c.nome).join(", ") || "Nenhuma"} />
       </section>
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-5">
         <Cartao titulo="Leads" idTitulo="fila" className="xl:col-span-3">

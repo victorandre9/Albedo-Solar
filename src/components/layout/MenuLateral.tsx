@@ -3,13 +3,19 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { Ellipsis, Menu, UserRound, X } from "lucide-react";
+import { Ellipsis, Menu, X } from "lucide-react";
 import { BotaoSair } from "@/components/telas/BotaoSair";
 import type { ItemMenu } from "@/lib/navegacao";
 import type { Estilo, Tema } from "@/lib/tema/tema";
 import { Icone } from "@/components/ui/Icone";
 import { Marca } from "./Marca";
 import { estaAtivo } from "./ativo";
+
+/** Iniciais do nome para o botão de perfil (ignora "(exemplo)"). */
+export function iniciais(nome: string): string {
+  const partes = nome.replace(/\(.*?\)/g, "").trim().split(/\s+/).filter(Boolean);
+  return ((partes[0]?.[0] ?? "") + (partes.length > 1 ? partes[partes.length - 1][0] : "")).toUpperCase() || "?";
+}
 
 export type GrupoMenu = { grupo?: string; itens: ItemMenu[] };
 
@@ -96,6 +102,24 @@ export function MenuLateral({
     </div>
   );
 
+  // Perfil no topo do celular (os dois visuais): nome, papel, troca de visual e trocar usuário.
+  const botaoPerfil = usuario && blocoUsuario && (
+    <details className="group relative">
+      <summary
+        title="Perfil: visual do app e trocar usuário"
+        className={`flex size-11 cursor-pointer list-none items-center justify-center rounded-xl [&::-webkit-details-marker]:hidden ${moderno ? "vidro-flutuante" : "border border-borda-forte bg-superficie"}`}
+      >
+        <span aria-hidden="true" className="flex size-8 items-center justify-center rounded-full bg-primaria-suave text-[13px] font-bold text-primaria-texto">
+          {iniciais(usuario.nome)}
+        </span>
+        <span className="sr-only">Perfil (visual do app e trocar usuário)</span>
+      </summary>
+      <div className={`absolute top-full right-0 z-50 mt-2 w-72 max-w-[calc(100vw-1.5rem)] animate-entrar rounded-2xl p-4 ${moderno ? "vidro-flutuante vidro-denso" : "relevo border border-borda bg-superficie"}`}>
+        {blocoUsuario}
+      </div>
+    </details>
+  );
+
   if (!moderno) {
     return (
       <aside className="print:hidden border-b border-borda bg-superficie lg:sticky lg:top-0 lg:h-dvh lg:w-60 lg:shrink-0 lg:overflow-y-auto lg:border-r lg:border-b-0">
@@ -105,8 +129,9 @@ export function MenuLateral({
           </Link>
           <div className="flex shrink-0 items-center gap-2 lg:hidden">
             {acaoSair && rotuloSair !== "Sair" && (
-              <BotaoSair acao={acaoSair} rotulo={rotuloSair} className="flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold whitespace-nowrap text-primaria-texto underline" />
+              <BotaoSair acao={acaoSair} rotulo={rotuloSair} className="flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold whitespace-nowrap text-primaria-texto underline max-[439px]:hidden" />
             )}
+            {botaoPerfil}
             <button
               type="button"
               className="flex min-h-11 items-center gap-2 rounded-lg border border-borda-forte px-3 font-semibold"
@@ -149,17 +174,7 @@ export function MenuLateral({
             >
               {aberto ? <X aria-hidden="true" size={20} /> : <Menu aria-hidden="true" size={20} />}
             </button>
-            {blocoUsuario && (
-              <details className="group relative">
-                <summary className="vidro-flutuante flex size-11 cursor-pointer list-none items-center justify-center rounded-xl [&::-webkit-details-marker]:hidden">
-                  <UserRound aria-hidden="true" size={20} />
-                  <span className="sr-only">Perfil</span>
-                </summary>
-                <div className="vidro-flutuante vidro-denso absolute top-full right-0 z-50 mt-2 w-72 max-w-[calc(100vw-1.5rem)] animate-entrar rounded-2xl p-4">
-                  {blocoUsuario}
-                </div>
-              </details>
-            )}
+            {botaoPerfil}
           </div>
         </div>
         <nav
@@ -168,7 +183,7 @@ export function MenuLateral({
           className={`${aberto ? "max-lg:vidro-flutuante max-lg:fixed max-lg:inset-x-3 max-lg:top-[calc(4.5rem+env(safe-area-inset-top))] max-lg:bottom-[calc(6rem+env(safe-area-inset-bottom))] max-lg:z-40 max-lg:animate-entrar max-lg:overflow-y-auto max-lg:rounded-3xl max-lg:p-2" : "max-lg:hidden"} px-3 pb-4`}
         >
           {itensMenu}
-          {blocoUsuario && <div className="mt-4 border-t border-borda px-3 pt-4 max-lg:hidden">{blocoUsuario}</div>}
+          {blocoUsuario && <div className="mt-4 border-t border-borda px-3 pt-4">{blocoUsuario}</div>}
           <p className="px-3 pt-6 text-xs text-texto-suave">Plataforma Albedo</p>
         </nav>
       </aside>

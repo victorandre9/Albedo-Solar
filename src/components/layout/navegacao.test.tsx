@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { MenuLateral } from "./MenuLateral";
+import { MenuLateral, iniciais } from "./MenuLateral";
 import { BarraInferior } from "./BarraInferior";
 import { ABAS_TECNICO, MENU_COMPUTADOR } from "@/lib/navegacao";
 
@@ -62,8 +62,9 @@ describe("MenuLateral com usuário", () => {
     const grupos = [{ itens: MENU_COMPUTADOR[0].itens.filter((i) => i.slug === "comercial") }];
     render(<MenuLateral marca={marca} grupos={grupos} usuario={{ nome: "Ana", papel: "Vendedor interno" }} acaoSair={async () => {}} />);
     expect(screen.getAllByRole("link").filter((l) => l.getAttribute("href") !== "/painel")).toHaveLength(1);
-    expect(screen.getByRole("button", { name: "Sair" })).toBeInTheDocument();
-    expect(screen.getByText("Ana")).toBeInTheDocument();
+    // No perfil do topo (celular) e no fim do menu (computador); o CSS mostra um por vez.
+    expect(screen.getAllByRole("button", { name: "Sair" })).toHaveLength(2);
+    expect(screen.getAllByText("Ana")).toHaveLength(2);
   });
 });
 
@@ -91,8 +92,28 @@ describe("MenuLateral no visual moderno (celular)", () => {
   it("menu do perfil traz nome, papel e o que for passado (visual, trocar usuário)", async () => {
     render(<MenuLateral estilo="moderno" abasInferior={abas} marca={marca} grupos={MENU_COMPUTADOR}
       usuario={{ nome: "Ana (exemplo)", papel: "Dono" }} extraPerfil={<p>Visual do app</p>} />);
-    await userEvent.click(screen.getByText("Perfil", { selector: "span" }));
+    await userEvent.click(screen.getByText("Perfil (visual do app e trocar usuário)"));
     expect(screen.getAllByText("Ana (exemplo)").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Visual do app").length).toBeGreaterThan(0);
+  });
+});
+
+describe("perfil no topo (troca de visual e de usuário)", () => {
+  it("clássico também tem o botão de perfil com o visual e o trocar usuário", () => {
+    const sair = async () => {};
+    render(<MenuLateral marca={marca} grupos={MENU_COMPUTADOR} usuario={{ nome: "Dono GreenSol (exemplo)", papel: "Diretoria" }}
+      acaoSair={sair} rotuloSair="Trocar usuário" extraPerfil={<p>Visual do app</p>} />);
+    const resumo = screen.getByText("Perfil (visual do app e trocar usuário)").closest("summary")!;
+    expect(resumo).toHaveTextContent("DG");
+    const painel = resumo.parentElement!;
+    expect(painel).toHaveTextContent("Visual do app");
+    expect(painel).toHaveTextContent("Trocar usuário");
+    expect(painel).toHaveTextContent("Diretoria");
+  });
+
+  it("iniciais ignoram o (exemplo)", () => {
+    expect(iniciais("Dono GreenSol (exemplo)")).toBe("DG");
+    expect(iniciais("Ana")).toBe("A");
+    expect(iniciais("")).toBe("?");
   });
 });

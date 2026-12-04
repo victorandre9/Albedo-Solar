@@ -73,3 +73,10 @@ O app tem dois visuais com as mesmas telas, dados, links e permissões. Só muda
 - `MenuLateral` moderno: cabeçalho de vidro (marca, "Inteligência operacional", menu e perfil). No celular, menu inferior flutuante Início + até dois atalhos do perfil (`abasEscritorio`) + Mais. No computador, lateral clara.
 - `BarraInferior` moderno: cápsula de vidro flutuante, fixa no rodapé. O conteúdo ganha espaço no fim.
 - Raios no moderno: controle 14px, cartão 20px, menus flutuantes 28px. Toque com leve afundada (98%). Tudo respeita `prefers-reduced-motion`.
+
+### Peças compartilhadas (valem nas telas antigas também)
+
+- `Indicador`: aceita `icone` e `progresso` (0 a 1, número real). No moderno vira linha com ícone, separador e anel. Ele se ajusta à própria largura (`@container`): estreito, sem ícone; mais estreito, sem anel. O tom vira borda (o cartão fica branco).
+- `AbasSecao`: abas de seção (Comercial, Atendimento, Configurações, Estoque, Frota, Ferramentas, Patrimônio, Pessoas, Laudos). No moderno, faixa de vidro que rola de lado.
+- `CabecalhoPagina`: no moderno, o sobretítulo vira etiqueta verde em maiúsculas.
+- Perfil no topo (celular, nos dois visuais): botão com as iniciais abre nome, papel, "Visual do app" (Moderno | Clássico) e "Trocar usuário". O mesmo bloco fica no fim do menu.

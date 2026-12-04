@@ -14,6 +14,9 @@ import { listarLinhas } from "@/servicos/configuracao";
 import { ROTULO_ORIGEM_CUSTO, ROTULO_ORIGEM_RECEITA } from "@/servicos/placar";
 import { hrefDetalhe } from "@/lib/detalhe";
 import { acaoLancamento, novoLancamento } from "./acoes";
+import { CalendarClock, Scale, TrendingDown, TrendingUp } from "lucide-react";
+import { SeletorPeriodo } from "@/components/ds";
+import { estiloAtual } from "@/lib/tema/empresa";
 
 export const metadata: Metadata = { title: "Financeiro gerencial" };
 
@@ -24,7 +27,7 @@ export default async function Financeiro({ searchParams }: PageProps<"/financeir
   const pedido = lerPeriodo(sp, agora);
   // Período longo demais volta para o mês atual (em vez de página de erro).
   const p = pedido.ate.getTime() - pedido.de.getTime() > PERIODO_MAXIMO_DIAS * 86_400_000 ? lerPeriodo({}, agora) : pedido;
-  const [r, lancamentos, abertas, linhas] = await Promise.all([resultado(ctx, p.de, p.ate), listarLancamentos(ctx, p.de, p.ate), contasEmAberto(ctx, agora), listarLinhas(ctx, {})]);
+  const [r, lancamentos, abertas, linhas, estilo] = await Promise.all([resultado(ctx, p.de, p.ate), listarLancamentos(ctx, p.de, p.ate), contasEmAberto(ctx, agora), listarLinhas(ctx, {}), estiloAtual()]);
   const porOrigem = Object.entries(
     r.movimentos.reduce<Record<string, { tipo: string; valor: number }>>((acc, m) => {
       const k = `${m.tipo}|${m.origem}`;
@@ -46,6 +49,19 @@ export default async function Financeiro({ searchParams }: PageProps<"/financeir
         titulo="Financeiro gerencial"
         acoes={<BotaoLink href={`/financeiro/exportar?${qs}`}>Exportar planilha</BotaoLink>}
       />
+      {estilo === "moderno" ? (
+        <div className="flex flex-wrap items-start gap-3">
+          <SeletorPeriodo atual={PERIODOS.find((x) => x.v === p.chave)?.r ?? p.rotulo} itens={PERIODOS.map((x) => ({ href: `/financeiro?p=${x.v}`, rotulo: x.r, atual: p.chave === x.v }))} />
+          <details className="group" open={p.chave === "personalizado"}>
+            <summary className="vidro-flutuante flex min-h-11 cursor-pointer list-none items-center rounded-xl px-4 text-[15px] font-medium [&::-webkit-details-marker]:hidden">Outro período</summary>
+            <form className="mt-2 flex flex-wrap items-end gap-2" aria-label="Período personalizado">
+              <label className="flex flex-col text-sm">De<input type="date" name="de" defaultValue={p.deIso} className="min-h-11 rounded-xl border border-borda-forte bg-superficie px-3" /></label>
+              <label className="flex flex-col text-sm">Até<input type="date" name="ate" defaultValue={p.ateIso} className="min-h-11 rounded-xl border border-borda-forte bg-superficie px-3" /></label>
+              <button className="min-h-11 rounded-xl border border-borda-forte bg-superficie px-4 text-sm font-semibold">Ver</button>
+            </form>
+          </details>
+        </div>
+      ) : (
       <nav aria-label="Período" className="flex flex-wrap items-end gap-2">
         {PERIODOS.map((x) => (
           <Link key={x.v} href={`/financeiro?p=${x.v}`} aria-current={p.chave === x.v ? "page" : undefined}
@@ -57,11 +73,12 @@ export default async function Financeiro({ searchParams }: PageProps<"/financeir
           <button className="min-h-11 rounded-xl border border-borda-forte bg-superficie px-4 text-sm font-semibold">Ver</button>
         </form>
       </nav>
-      <section aria-label="Resumo do período" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Indicador href={hrefDetalhe("RECEITA", qs)} rotulo="Receita" valor={formatarCentavos(r.receitaCentavos)} detalhe="OS, obras, contratos, laudos e avulsos" />
-        <Indicador href={hrefDetalhe("DESPESAS", qs)} rotulo="Custos" valor={formatarCentavos(r.custoCentavos)} detalhe="Material, mão de obra, frota e despesas" />
-        <Indicador href={hrefDetalhe("MARGEM", qs)} rotulo="Resultado" valor={formatarCentavos(r.receitaCentavos - r.custoCentavos)} detalhe={r.margem === null ? "Sem receita no período" : `Margem ${percentual(r.margem)}`} tom={r.receitaCentavos - r.custoCentavos < 0 ? "destaque" : "primaria"} />
-        <Indicador href={abertas.some((a) => a.atrasado && a.tipo === "RECEITA") ? "/financeiro/inadimplencia" : "#lancamentos"} rotulo="Contas em aberto" valor={String(abertas.length)} detalhe={`${abertas.filter((a) => a.atrasado).length} vencida(s)`} tom={abertas.some((a) => a.atrasado) ? "destaque" : undefined} />
+      )}
+      <section aria-label="Resumo do período" className={`grid grid-cols-1 gap-3 sm:grid-cols-2 ${estilo === "moderno" ? "2xl:grid-cols-4" : "xl:grid-cols-4"}`}>
+        <Indicador icone={TrendingUp} href={hrefDetalhe("RECEITA", qs)} rotulo="Receita" valor={formatarCentavos(r.receitaCentavos)} detalhe="OS, obras, contratos, laudos e avulsos" />
+        <Indicador icone={TrendingDown} href={hrefDetalhe("DESPESAS", qs)} rotulo="Custos" valor={formatarCentavos(r.custoCentavos)} detalhe="Material, mão de obra, frota e despesas" />
+        <Indicador icone={Scale} progresso={r.margem === null ? null : Math.max(0, r.margem)} href={hrefDetalhe("MARGEM", qs)} rotulo="Resultado" valor={formatarCentavos(r.receitaCentavos - r.custoCentavos)} detalhe={r.margem === null ? "Sem receita no período" : `Margem ${percentual(r.margem)}`} tom={r.receitaCentavos - r.custoCentavos < 0 ? "destaque" : "primaria"} />
+        <Indicador icone={CalendarClock} href={abertas.some((a) => a.atrasado && a.tipo === "RECEITA") ? "/financeiro/inadimplencia" : "#lancamentos"} rotulo="Contas em aberto" valor={String(abertas.length)} detalhe={`${abertas.filter((a) => a.atrasado).length} vencida(s)`} tom={abertas.some((a) => a.atrasado) ? "destaque" : undefined} />
       </section>
       <div className="grid gap-4 xl:grid-cols-2">
         <Cartao titulo="Por linha de serviço" idTitulo="linhas">

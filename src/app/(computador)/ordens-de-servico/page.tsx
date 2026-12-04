@@ -8,6 +8,7 @@ import { gerarOsDevidas } from "@/servicos/contratos";
 import { fmtHora, hojeIso } from "@/lib/datas";
 import { agoraMs } from "@/lib/tempo";
 import { STATUS_OS, TIPO_OS } from "@/lib/rotulos-os";
+import { BadgeCheck, CheckCheck, RotateCcw } from "lucide-react";
 
 export const metadata: Metadata = { title: "Ordens de serviço" };
 
@@ -32,9 +33,9 @@ export default async function Agenda({ searchParams }: PageProps<"/ordens-de-ser
         </>
       } />
       <section aria-label="Indicadores" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <Indicador rotulo="Concluídas (30 dias)" valor={String(m.concluidas)} detalhe="Sem contar retornos" />
-        <Indicador rotulo="Resolvido na 1ª visita" valor={m.concluidas ? `${Math.round(m.primeiraVisita * 100)}%` : "—"} detalhe="OS sem retorno na janela" tom="primaria" />
-        <Indicador rotulo="Retrabalho" valor={m.concluidas ? `${Math.round(m.retrabalho * 100)}%` : "—"} detalhe={`${m.retornos} retornos`} tom={m.retrabalho > 0.05 ? "destaque" : undefined} />
+        <Indicador icone={CheckCheck} rotulo="Concluídas (30 dias)" valor={String(m.concluidas)} detalhe="Sem contar retornos" />
+        <Indicador icone={BadgeCheck} progresso={m.concluidas ? m.primeiraVisita : null} rotulo="Resolvido na 1ª visita" valor={m.concluidas ? `${Math.round(m.primeiraVisita * 100)}%` : "—"} detalhe="OS sem retorno na janela" tom="primaria" />
+        <Indicador icone={RotateCcw} progresso={m.concluidas ? m.retrabalho : null} rotulo="Retrabalho" valor={m.concluidas ? `${Math.round(m.retrabalho * 100)}%` : "—"} detalhe={`${m.retornos} retornos`} tom={m.retrabalho > 0.05 ? "destaque" : undefined} />
       </section>
       <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
         {agenda.map((t) => (
