@@ -117,8 +117,21 @@
   color: var(--cor-primaria-texto);
 }
 
+/* "Sol" do nome: amarelo da logo em degradê, com contorno dourado fino para não sumir no branco.
+   Logotipo, fora da regra de contraste (WCAG 1.4.3). */
 @utility texto-sol {
   color: var(--cor-destaque-texto);
+  @supports (background-clip: text) or (-webkit-background-clip: text) {
+    background-image: linear-gradient(180deg, var(--grad-sol));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-stroke: 0.6px color-mix(in srgb, var(--cor-destaque-texto) 40%, transparent);
+  }
+  @media (forced-colors: active) {
+    background-image: none;
+    color: CanvasText;
+  }
 }
 
 /* Vidro dos controles flutuantes (menu inferior, cabeçalho, menus suspensos). */

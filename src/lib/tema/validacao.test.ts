@@ -24,3 +24,12 @@ describe("estilo e paleta moderna no tema guardado", () => {
     expect(() => lerTemaBase({ ...TEMA_GREENSOL.base, estilo: "neon" })).toThrow();
   });
 });
+
+describe("amarelo do nome da marca", () => {
+  it("aceita tema com e sem o degradê `sol`", () => {
+    expect(() => lerTemaBase(TEMA_GREENSOL.base)).not.toThrow();
+    const { sol: _sol, ...semSol } = TEMA_GREENSOL.base.gradientes;
+    void _sol;
+    expect(() => lerTemaBase({ ...TEMA_GREENSOL.base, gradientes: semSol })).not.toThrow();
+  });
+});

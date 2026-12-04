@@ -48,6 +48,11 @@ export type Gradientes = {
   /** Cartões suaves com texto normal. */
   primariaSuave: string[];
   destaqueSuave: string[];
+  /**
+   * Nome da marca (o "Sol" de GreenSol), do tom claro ao escuro. Logotipo: fica fora
+   * da regra de contraste (WCAG 1.4.3). Sem ele, usa o degradê de destaque.
+   */
+  sol?: string[];
 };
 
 export type Marca = {
@@ -129,7 +134,8 @@ function prepararPaleta(empresa: string, nome: string, p: Paleta): PaletaPronta 
   Object.values(p.cores).forEach(validarCor);
   Object.values(p.gradientes).flat().forEach(validarCor);
   const acao = passaAA(BRANCO, p.cores.primaria) ? p.cores.primaria : p.cores.primariaTexto;
-  const pronta = { gradientes: p.gradientes, cores: { ...p.cores, acao, textoSobreAcao: BRANCO } };
+  const gradientes = { ...p.gradientes, sol: p.gradientes.sol ?? p.gradientes.destaque };
+  const pronta = { gradientes, cores: { ...p.cores, acao, textoSobreAcao: BRANCO } };
   const reprovados = paresDeTexto(pronta).filter((x) => !passaAA(x.texto, x.fundo));
   if (reprovados.length > 0) {
     throw new Error(
@@ -209,6 +215,7 @@ export const TEMA_GREENSOL = criarTema({
     destaque: ["#E9B949", "#E9B949"],
     primariaSuave: ["#E3EFE7", "#E3EFE7"],
     destaqueSuave: ["#FBF2DA", "#FBF2DA"],
+    sol: ["#FFD60A", "#F9BD07", "#EAA202"],
   },
   // GreenSol Light Glass: branco mineral, verde institucional, verde dos indicadores e amarelo solar.
   moderno: {
@@ -237,6 +244,7 @@ export const TEMA_GREENSOL = criarTema({
       destaque: ["#F0D04A", "#EAC52B"],
       primariaSuave: ["#F2F8EC", "#EAF4E2"],
       destaqueSuave: ["#FDF9E9", "#FBF6DF"],
+      sol: ["#FFD60A", "#F9BD07", "#EAA202"],
     },
   },
 });

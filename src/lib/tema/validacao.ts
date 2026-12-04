@@ -21,6 +21,7 @@ const gradientes = z.strictObject({
   destaque: z.array(hex).min(2).max(4),
   primariaSuave: z.array(hex).min(2).max(4),
   destaqueSuave: z.array(hex).min(2).max(4),
+  sol: z.array(hex).min(2).max(4).optional(),
 });
 
 const esquema = z.strictObject({

@@ -124,3 +124,19 @@ describe("visual clássico e moderno", () => {
     expect(() => criarTema({ ...b, moderno: { ...b.moderno!, cores: { ...b.moderno!.cores, textoSuave: "#C0C0C0" } } })).toThrow(/contraste/i);
   });
 });
+
+describe("amarelo do nome da marca (Sol)", () => {
+  it("GreenSol usa os amarelos medidos na logo, nos dois visuais", () => {
+    const amarelosDaLogo = ["#FFD60A", "#F9BD07", "#EAA202"];
+    expect(TEMA_GREENSOL.variantes.classico.gradientes.sol).toEqual(amarelosDaLogo);
+    expect(TEMA_GREENSOL.variantes.moderno.gradientes.sol).toEqual(amarelosDaLogo);
+    expect(temaParaVariaveisCss(TEMA_GREENSOL, "moderno")["--grad-sol"]).toBe(amarelosDaLogo.join(", "));
+  });
+
+  it("tema guardado sem `sol` usa o degradê de destaque (continua amarelo)", () => {
+    const { sol: _sol, ...semSol } = TEMA_GREENSOL.base.gradientes;
+    void _sol;
+    const t = criarTema({ ...TEMA_GREENSOL.base, gradientes: semSol, moderno: undefined });
+    expect(t.variantes.classico.gradientes.sol).toEqual(TEMA_GREENSOL.base.gradientes.destaque);
+  });
+});
