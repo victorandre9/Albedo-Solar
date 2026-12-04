@@ -100,6 +100,25 @@ export function MenuLateral({
     </div>
   );
 
+  // Trocar usuário à vista no topo do celular (os dois visuais). Sem folga (tela estreita ou
+  // com o botão voltar), fica só o ícone; o nome completo segue para leitor de tela.
+  const semFolga = "max-[379px]:sr-only [body:has(#voltar-flutuante)_&]:max-[399px]:sr-only";
+  const botaoTrocar = acaoSair && (
+    <BotaoSair
+      acao={acaoSair}
+      rotulo={rotuloSair}
+      rotuloVisivel={rotuloSair === "Sair" ? "Sair" : "Trocar"}
+      classeRotulo={semFolga}
+      comIcone
+      tamanhoIcone={19}
+      className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl px-3 text-sm font-semibold whitespace-nowrap text-primaria-texto max-[379px]:px-0 [body:has(#voltar-flutuante)_&]:max-[399px]:px-0 ${moderno ? "vidro-flutuante" : "border border-borda-forte bg-superficie"}`}
+    />
+  );
+  // Com menu inferior, o Mais abre o menu completo: o ☰ do topo não precisa repetir.
+  const comMais = Boolean(abasInferior && abasInferior.length > 0);
+  // Logo com o nome: em tela bem estreita com o botão voltar, fica só o símbolo (que já traz o nome).
+  const classeNome = "[body:has(#voltar-flutuante)_&]:max-[379px]:hidden";
+
   // Perfil no topo do celular (os dois visuais): nome, papel, troca de visual e trocar usuário.
   const botaoPerfil = usuario && blocoUsuario && (
     <details className="group relative">
@@ -171,13 +190,14 @@ export function MenuLateral({
     return (
       <>
       <aside className="print:hidden border-b border-borda bg-superficie lg:sticky lg:top-0 lg:h-dvh lg:w-60 lg:shrink-0 lg:overflow-y-auto lg:border-r lg:border-b-0">
-        <div className="flex items-center justify-between px-4 py-3 lg:px-5 lg:pt-6 lg:pb-4 [body:has(#voltar-flutuante)_&]:max-lg:pl-15">
+        <header className="flex items-center justify-between gap-2 px-4 py-3 lg:px-5 lg:pt-6 lg:pb-4 [body:has(#voltar-flutuante)_&]:max-lg:pl-15">
           <Link href="/painel" className="flex min-h-11 shrink-0 items-center rounded-lg">
-            <Marca marca={marca} />
+            <Marca marca={marca} classeNome={classeNome} />
           </Link>
           <div className="flex shrink-0 items-center gap-2 lg:hidden">
+            {botaoTrocar}
             {botaoPerfil}
-            <button
+            {!comMais && <button
               type="button"
               className="flex min-h-11 items-center gap-2 rounded-lg border border-borda-forte px-3 font-semibold"
               aria-expanded={aberto}
@@ -186,9 +206,9 @@ export function MenuLateral({
             >
               {aberto ? <X aria-hidden="true" size={18} /> : <Menu aria-hidden="true" size={18} />}
               <span className="max-[420px]:sr-only">Menu</span>
-            </button>
+            </button>}
           </div>
-        </div>
+        </header>
         <nav id="menu-principal" aria-label="Menu principal" className={`${aberto ? "block" : "hidden"} px-3 pb-4 lg:block`}>
           {itensMenu}
           {blocoUsuario && <div className="mt-4 border-t border-borda px-3 pt-4">{blocoUsuario}</div>}
@@ -203,16 +223,17 @@ export function MenuLateral({
   return (
     <>
       <aside className="print:hidden max-lg:sticky max-lg:top-0 max-lg:z-40 lg:sticky lg:top-0 lg:h-dvh lg:w-64 lg:shrink-0 lg:overflow-y-auto lg:border-r lg:border-borda lg:bg-superficie/80 lg:backdrop-blur-xl">
-        <div className="flex items-center gap-3 px-4 pt-[max(0.625rem,env(safe-area-inset-top))] pb-2.5 max-lg:vidro-flutuante max-lg:rounded-none max-lg:border-x-0 max-lg:border-t-0 lg:flex-col lg:items-start lg:gap-1 lg:px-5 lg:pt-6 lg:pb-4 [body:has(#voltar-flutuante)_&]:max-lg:pl-15">
+        <header className="flex items-center gap-3 px-4 pt-[max(0.625rem,env(safe-area-inset-top))] pb-2.5 max-lg:vidro-flutuante max-lg:rounded-none max-lg:border-x-0 max-lg:border-t-0 lg:flex-col lg:items-start lg:gap-1 lg:px-5 lg:pt-6 lg:pb-4 [body:has(#voltar-flutuante)_&]:max-lg:pl-15">
           <Link href="/painel" className="flex min-h-11 shrink-0 items-center rounded-lg">
-            <Marca marca={marca} tamanho={40} />
+            <Marca marca={marca} tamanho={40} classeNome={classeNome} />
           </Link>
           {/* Subtítulo só com folga: some em tela estreita e quando o botão voltar ocupa o canto. */}
           <span className="hidden min-w-0 border-l border-borda-forte pl-3 text-[13px] leading-tight font-medium text-primaria-texto min-[520px]:block lg:border-0 lg:pl-0 lg:text-xs lg:text-texto-suave [body:has(#voltar-flutuante)_&]:max-lg:hidden">
             {subtitulo}
           </span>
           <div className="ml-auto flex shrink-0 items-center gap-2 lg:hidden">
-            <button
+            {botaoTrocar}
+            {!comMais && <button
               type="button"
               className="vidro-flutuante flex size-11 items-center justify-center rounded-xl"
               aria-expanded={aberto}
@@ -221,10 +242,10 @@ export function MenuLateral({
               onClick={() => setAberto((v) => !v)}
             >
               {aberto ? <X aria-hidden="true" size={20} /> : <Menu aria-hidden="true" size={20} />}
-            </button>
+            </button>}
             {botaoPerfil}
           </div>
-        </div>
+        </header>
         <nav
           id="menu-principal"
           aria-label="Menu principal"

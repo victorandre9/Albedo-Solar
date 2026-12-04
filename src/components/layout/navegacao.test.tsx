@@ -6,7 +6,7 @@ import { BarraInferior } from "./BarraInferior";
 import { ABAS_TECNICO, MENU_COMPUTADOR } from "@/lib/navegacao";
 
 const rota = { atual: "/painel" };
-vi.mock("next/navigation", () => ({ usePathname: () => rota.atual }));
+vi.mock("next/navigation", () => ({ usePathname: () => rota.atual, useRouter: () => ({ back() {}, push() {} }) }));
 
 import { TEMA_GREENSOL } from "@/lib/tema/tema";
 
@@ -62,8 +62,8 @@ describe("MenuLateral com usuário", () => {
     const grupos = [{ itens: MENU_COMPUTADOR[0].itens.filter((i) => i.slug === "comercial") }];
     render(<MenuLateral marca={marca} grupos={grupos} usuario={{ nome: "Ana", papel: "Vendedor interno" }} acaoSair={async () => {}} />);
     expect(screen.getAllByRole("link").filter((l) => l.getAttribute("href") !== "/painel")).toHaveLength(1);
-    // No perfil do topo (celular) e no fim do menu (computador); o CSS mostra um por vez.
-    expect(screen.getAllByRole("button", { name: "Sair" })).toHaveLength(2);
+    // À vista no topo e dentro do perfil (celular), e no fim do menu (computador).
+    expect(screen.getAllByRole("button", { name: "Sair" })).toHaveLength(3);
     expect(screen.getAllByText("Ana")).toHaveLength(2);
   });
 });
@@ -86,7 +86,16 @@ describe("MenuLateral no visual moderno (celular)", () => {
     expect(mais).toHaveAttribute("aria-expanded", "false");
     await userEvent.click(mais);
     expect(mais).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("button", { name: /abrir menu|fechar menu/i })).toHaveAttribute("aria-expanded", "true");
+    // Com menu inferior, o Mais abre o menu completo: o ☰ do topo sai e dá lugar ao trocar usuário.
+    expect(screen.queryByRole("button", { name: /abrir menu|fechar menu/i })).toBeNull();
+  });
+
+  it("trocar usuário fica à vista no topo, ao lado do perfil", () => {
+    const { container } = render(<MenuLateral estilo="moderno" abasInferior={abas} marca={marca} grupos={MENU_COMPUTADOR}
+      usuario={{ nome: "Ana (exemplo)", papel: "Dono" }} acaoSair={async () => {}} rotuloSair="Trocar usuário" />);
+    const topo = container.querySelector("header")!;
+    expect(topo).toContainElement(screen.getAllByRole("button", { name: "Trocar usuário" })[0]);
+    expect(topo).toHaveTextContent("Trocar");
   });
 
   it("menu do perfil traz nome, papel e o que for passado (visual, trocar usuário)", async () => {
@@ -129,13 +138,27 @@ describe("perfil no topo (troca de visual e de usuário)", () => {
     expect(painel).toHaveTextContent("Visual do app");
     expect(painel).toHaveTextContent("Trocar usuário");
     expect(painel).toHaveTextContent("Diretoria");
-    // Só no perfil e no fim do menu: nada solto no topo disputando espaço com a logo.
-    expect(screen.getAllByRole("button", { name: "Trocar usuário" })).toHaveLength(2);
+    // No topo (botão próprio, à vista), no perfil e no fim do menu.
+    expect(screen.getAllByRole("button", { name: "Trocar usuário" })).toHaveLength(3);
   });
 
   it("iniciais ignoram o (exemplo)", () => {
     expect(iniciais("Dono GreenSol (exemplo)")).toBe("DG");
     expect(iniciais("Ana")).toBe("A");
     expect(iniciais("")).toBe("?");
+  });
+});
+
+describe("apps de celular (técnico e vendedor)", () => {
+  it("trocar usuário fica à vista no topo da tela, não só no fim da página", async () => {
+    const { ShellCelular } = await import("./ShellCelular");
+    rota.atual = "/tecnico";
+    render(
+      <ShellCelular abas={ABAS_TECNICO} rotulo="Navegação do técnico" acaoSair={async () => {}} rotuloSair="Trocar usuário" usuarioId="u1" inicio="/tecnico">
+        <p>conteúdo</p>
+      </ShellCelular>,
+    );
+    const botoes = screen.getAllByRole("button", { name: "Trocar usuário" });
+    expect(botoes.some((b) => b.closest("#trocar-topo"))).toBe(true);
   });
 });
