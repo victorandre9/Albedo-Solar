@@ -49,14 +49,15 @@ export async function financeiroDeExemplo(empresaId: string, dominio: string, ag
   if ((await prisma.contrato.count({ where: { empresaId } })) < 4) {
     const linha = await prisma.linhaServico.findFirst({ where: { empresaId, tipo: "COMERCIAL" }, select: { id: true } });
     const novos = [
-      { c: 2, titulo: "Manutenção do condomínio (exemplo)", valor: 180_000, meses: 6 },
-      { c: 6, titulo: "Manutenção da clínica (exemplo)", valor: 120_000, meses: 4 },
-      { c: 9, titulo: "Manutenção do galpão (exemplo)", valor: 240_000, meses: 8 },
-      { c: 12, titulo: "Manutenção da academia (exemplo)", valor: 95_000, meses: 3 },
-      { c: 14, titulo: "Manutenção do hotel (exemplo)", valor: 210_000, meses: 5 },
+      { cliente: "Condomínio Jardins", titulo: "Manutenção do condomínio (exemplo)", valor: 180_000, meses: 6 },
+      { cliente: "Clínica Vida", titulo: "Manutenção da clínica (exemplo)", valor: 120_000, meses: 4 },
+      { cliente: "Galpão Logística BH", titulo: "Manutenção do galpão (exemplo)", valor: 240_000, meses: 8 },
+      { cliente: "Academia Força", titulo: "Manutenção da academia (exemplo)", valor: 95_000, meses: 3 },
+      { cliente: "Hotel Central", titulo: "Manutenção do hotel (exemplo)", valor: 210_000, meses: 5 },
     ];
     for (const [k, x] of novos.entries()) {
-      const cl = clientes[x.c % clientes.length];
+      // O contrato é do cliente certo (condomínio no condomínio, hotel no hotel).
+      const cl = clientes.find((c) => c.nome.startsWith(x.cliente)) ?? clientes[k % clientes.length];
       const inicio = new Date(agora.getTime() - x.meses * 30 * DIA);
       const proxima = new Date(agora.getTime() + (4 + k * 5) * DIA);
       await prisma.contrato.create({ data: {
@@ -68,7 +69,8 @@ export async function financeiroDeExemplo(empresaId: string, dominio: string, ag
   }
 
   // Despesas fixas e recebimentos avulsos: 2 meses fechados, o atual e 2 à frente.
-  if (!(await prisma.lancamento.findFirst({ where: { empresaId, referencia: REF } }))) {
+  // Roda a cada deploy: cria só o que falta em cada mês (meses novos também ganham as contas fixas).
+  {
     const dados: Prisma.LancamentoCreateManyInput[] = [];
     // Lançamentos de exemplo anteriores (ex.: aluguel do mês) não se repetem.
     const ja = await prisma.lancamento.findMany({ where: { empresaId, canceladoEm: null }, select: { descricao: true, competencia: true } });
@@ -84,24 +86,30 @@ export async function financeiroDeExemplo(empresaId: string, dominio: string, ag
         dados.push({ empresaId, tipo: "DESPESA", categoria: f.categoria, descricao: `${f.descricao} (exemplo)`, valorCentavos: f.valor, competencia: venc, vencimento: venc, pagoEm: pago ? venc : null, criadoPorId: finId, referencia: REF });
       }
       if (desloc > 0) continue;
-      for (const [k, a] of AVULSOS.entries()) {
-        if (k > 2) continue;
+      for (let k = 0; k < 3; k++) {
+        // Serviço avulso escolhido pelo mês (não pela distância até hoje), para não duplicar em deploys seguintes.
+        const a = AVULSOS[(k + Number(mes.slice(5, 7))) % AVULSOS.length];
+        if (existe(`${a.descricao} (exemplo)`, mes)) continue;
         const dia = String(5 + k * 8).padStart(2, "0");
         const comp = em(`${mes}-${dia}`);
         if (comp > agora) continue;
         const venc = new Date(comp.getTime() + 15 * DIA);
         // Do mês anterior, um recebimento ficou em atraso; no atual, os que já venceram também.
         const pago = venc <= agora && !(desloc === -1 && k === 1);
-        dados.push({ empresaId, tipo: "RECEITA", categoria: "Serviços avulsos", descricao: `${AVULSOS[(k + desloc + 4) % AVULSOS.length].descricao} (exemplo)`, valorCentavos: a.valor, competencia: comp, vencimento: venc, pagoEm: pago ? venc : null, criadoPorId: finId, referencia: REF });
+        dados.push({ empresaId, tipo: "RECEITA", categoria: "Serviços avulsos", descricao: `${a.descricao} (exemplo)`, valorCentavos: a.valor, competencia: comp, vencimento: venc, pagoEm: pago ? venc : null, criadoPorId: finId, referencia: REF });
       }
     }
-    await prisma.lancamento.createMany({ data: dados });
-    console.log("Lançamentos financeiros de exemplo criados.");
+    // Contas de exemplo vencidas há mais de 25 dias já foram baixadas (só as recentes ficam em atraso).
+    await prisma.lancamento.updateMany({ where: { empresaId, referencia: REF, pagoEm: null, canceladoEm: null, vencimento: { lt: new Date(agora.getTime() - 25 * DIA) } }, data: { pagoEm: new Date(agora.getTime() - 20 * DIA) } });
+    if (dados.length) {
+      await prisma.lancamento.createMany({ data: dados });
+      console.log(`${dados.length} lançamento(s) financeiro(s) de exemplo criado(s).`);
+    }
   }
 
   // Abastecimentos da frota (custo por km).
   // Histórico semanal de 3 meses; semanas que já têm abastecimento do veículo ficam como estão.
-  if ((await prisma.abastecimento.count({ where: { empresaId, em: { lt: new Date(agora.getTime() - 45 * DIA) } } })) === 0) {
+  {
     const ja = await prisma.abastecimento.findMany({ where: { empresaId }, select: { veiculoId: true, em: true } });
     const veiculos = await prisma.veiculo.findMany({ where: { empresaId }, select: { id: true, kmAtual: true } });
     const dados: Prisma.AbastecimentoCreateManyInput[] = [];
@@ -149,11 +157,17 @@ export async function financeiroDeExemplo(empresaId: string, dominio: string, ag
   }
 
   // Metas gerais da diretoria (receita, margem e tetos), mês a mês.
-  if ((await prisma.metaEmpresa.count({ where: { empresaId } })) === 0) {
-    const metas = { RECEITA: 12_000_000, MARGEM: 35, RECORRENTE: 1_000_000, DESPESAS: 7_500_000, DESPERDICIO: 200_000, RETRABALHO: 5, COMBUSTIVEL: 250_000 } as const;
-    await prisma.metaEmpresa.createMany({
-      data: [-2, -1, 0].flatMap((d) => Object.entries(metas).map(([indicador, valor]) => ({ empresaId, mes: mesDe(agora, d), indicador: indicador as keyof typeof metas, valor }))),
-    });
+  // Cria o que falta nos 3 últimos meses; troca só valores que ainda são o padrão antigo do exemplo
+  // (meta mexida pela diretoria fica como está).
+  const metas = { RECEITA: 50_000_000, MARGEM: 35, RECORRENTE: 1_000_000, DESPESAS: 33_000_000, DESPERDICIO: 200_000, RETRABALHO: 5, COMBUSTIVEL: 280_000 } as const;
+  const antigas: Partial<Record<keyof typeof metas, number>> = { RECEITA: 12_000_000, DESPESAS: 7_500_000, COMBUSTIVEL: 250_000 };
+  const mesesMeta = [-2, -1, 0].map((d) => mesDe(agora, d));
+  const comMeta = new Set((await prisma.metaEmpresa.findMany({ where: { empresaId, mes: { in: mesesMeta } }, select: { mes: true }, distinct: ["mes"] })).map((m) => m.mes));
+  await prisma.metaEmpresa.createMany({
+    data: mesesMeta.filter((m) => !comMeta.has(m)).flatMap((mes) => Object.entries(metas).map(([indicador, valor]) => ({ empresaId, mes, indicador: indicador as keyof typeof metas, valor }))),
+  });
+  for (const [indicador, velho] of Object.entries(antigas)) {
+    await prisma.metaEmpresa.updateMany({ where: { empresaId, mes: { in: mesesMeta }, indicador: indicador as keyof typeof metas, valor: velho }, data: { valor: metas[indicador as keyof typeof metas] } });
   }
 
   // Desperdício de exemplo: avarias e multas da frota, perdas de estoque e ferramenta extraviada.

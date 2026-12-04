@@ -118,7 +118,8 @@ export async function comercialDeExemplo(empresaId: string, dominio: string, ago
   async function gerarMes(mes: string, limite: Date) {
     const sortear = sorteio(`${empresaId}-${mes}`);
     const { todos, ate } = diasUteis(mes, limite);
-    const f = ate.length / todos.length;
+    // Cada mês tem seu ritmo (meses fechados não saem idênticos).
+    const f = (ate.length / todos.length) * (0.86 + sortear() * 0.28);
     const diaN = (k: number) => ate[k % Math.max(1, ate.length)];
     const proximoDia = (d: string) => todos.find((x) => x > d) ?? d;
 
@@ -147,7 +148,7 @@ export async function comercialDeExemplo(empresaId: string, dominio: string, ago
         const status = !passou ? "AGENDADA" : k % 5 === 4 ? "CANCELADA" : "FEITA";
         if (status === "FEITA") feitasPorExterno[e] = (feitasPorExterno[e] ?? 0) + 1;
         visitas.push({
-          empresaId, vendedorId: id(e)!, clienteId: c.id, imovelId: c.imoveis[0]?.id, agendadaPara: para, agendadaPorId: id(i), criadaEm: em(criada, "08:30"),
+          empresaId, vendedorId: id(e)!, clienteId: c.id, imovelId: c.imoveis[0]?.id, agendadaPara: para, agendadaPorId: id(i), criadaEm: new Date(Math.min(em(criada, "08:30").getTime(), limite.getTime() - 3_600_000)),
           objetivo: ["Apresentar proposta (exemplo)", "Visita técnica (exemplo)", "Levantamento para orçamento (exemplo)"][k % 3], status,
           ...(status === "FEITA" ? { checkinEm: para, checkoutEm: new Date(para.getTime() + 3_600_000), resultado: "Visita realizada (exemplo)" } : {}),
         });
@@ -163,7 +164,7 @@ export async function comercialDeExemplo(empresaId: string, dominio: string, ago
         const para = em(dia, ["08:30", "10:30", "13:30", "15:30", "17:00"][k % 5]);
         if (para >= limite) continue;
         visitas.push({
-          empresaId, vendedorId: id(e)!, clienteId: c.id, imovelId: c.imoveis[0]?.id, agendadaPara: para, agendadaPorId: id(e), criadaEm: em(dia, "07:30"),
+          empresaId, vendedorId: id(e)!, clienteId: c.id, imovelId: c.imoveis[0]?.id, agendadaPara: para, agendadaPorId: id(e), criadaEm: new Date(Math.min(em(dia, "07:30").getTime(), para.getTime() - 3_600_000)),
           objetivo: "Prospecção e acompanhamento (exemplo)", status: "FEITA", checkinEm: para, checkoutEm: new Date(para.getTime() + 2_700_000), resultado: "Cliente atendido (exemplo)",
         });
       }
@@ -206,11 +207,15 @@ export async function comercialDeExemplo(empresaId: string, dominio: string, ago
         const c = clientesDe(e)[(k + 1) % clientesDe(e).length];
         const enviadoDia = diaN(k * 3);
         const enviadoEm = em(enviadoDia, "10:00");
+        if (enviadoEm >= limite) continue;
         const aprova = k < aprovados;
         const recusa = !aprova && k < aprovados + recusados;
-        const valor = aprova ? Math.round(((receita / Math.max(1, aprovados)) * (0.8 + sortear() * 0.4)) / 100) * 100 : Math.round((300_000 + sortear() * 2_500_000) / 100) * 100;
+        // Não aprovados: metade solar (valor de sistema), metade serviços com preço da faixa do serviço.
+        const valor = aprova
+          ? Math.round(((receita / Math.max(1, aprovados)) * (0.8 + sortear() * 0.4)) / 100) * 100
+          : sortear() < 0.5 ? Math.round((1_600_000 + sortear() * 2_400_000) / 100) * 100 : Math.round((250_000 + sortear() * 450_000) / 100) * 100;
         const t = venda(valor, sortear);
-        const decidido = new Date(Math.min(enviadoEm.getTime() + 2 * DIA, limite.getTime() - 3_600_000));
+        const decidido = new Date(Math.max(enviadoEm.getTime() + 3_600_000, Math.min(enviadoEm.getTime() + 2 * DIA, limite.getTime() - 3_600_000)));
         const o = await prisma.orcamento.create({
           data: {
             empresaId, numero: numero++, clienteId: c.id, imovelId: c.imoveis[0]?.id, linhaId: linhas[t.linha], vendedorId: id(v)!, titulo: t.titulo,
@@ -237,7 +242,7 @@ export async function comercialDeExemplo(empresaId: string, dominio: string, ago
     // Mês anterior fechado: comissões liberadas já foram pagas.
     if (mes !== mesAtual) {
       const { ini, fim } = { ini: em(`${mes}-01`, "00:00"), fim: limite };
-      await prisma.comissaoParcela.updateMany({ where: { empresaId, status: "LIBERADA", liberadaEm: { gte: ini, lt: fim } }, data: { status: "PAGA", pagaEm: fim } });
+      await prisma.comissaoParcela.updateMany({ where: { empresaId, status: "LIBERADA", liberadaEm: { gte: ini, lt: fim } }, data: { status: "PAGA", pagaEm: new Date(Math.min(fim.getTime(), agora.getTime())) } });
     }
   }
 }

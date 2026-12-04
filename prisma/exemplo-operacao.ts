@@ -97,7 +97,8 @@ export async function operacaoDeExemplo(empresaId: string, dominio: string, agor
     const entre = (x: number, y: number) => Math.round(x + sortear() * (y - x));
     const um = <T,>(xs: readonly T[]) => xs[Math.floor(sortear() * xs.length)];
     const { todos, ate } = diasUteis(mes, limite);
-    const f = ate.length / todos.length;
+    // Cada mês tem seu ritmo (meses fechados não saem idênticos).
+    const f = (ate.length / todos.length) * (0.88 + sortear() * 0.24);
 
     await prisma.metaIndicador.createMany({
       data: [...TECNICOS.map((t) => ({ empresaId, usuarioId: id(t)!, mes, indicador: "OS_CONCLUIDAS" as const, valor: META_OS })), { empresaId, usuarioId: engId!, mes, indicador: "LAUDOS" as const, valor: META_LAUDOS }],
@@ -130,18 +131,20 @@ export async function operacaoDeExemplo(empresaId: string, dominio: string, agor
         const cancelado = sortear() < 0.05;
         const resolvido = new Date(chegada.getTime() + entre(35, 110) * MIN);
         const chamadoId = novoId();
-        const osId = cancelado || resolvido > limite ? null : novoId();
+        // Nada acontece depois de "agora": quem ainda não chegou fica a caminho.
+        const chegou = chegada <= limite;
+        const osId = cancelado || !chegou || resolvido > limite ? null : novoId();
         chamados.push({
           id: chamadoId, empresaId, numero: num.chamado++, clienteId: c.id, imovelId: im?.id, nomeContato: c.nome.replace(" (exemplo)", ""),
           telefone: c.whatsapp ?? c.telefone ?? "31900000000", endereco: im ? `${im.logradouro}, ${im.numero}` : "Endereço de exemplo", bairro: im?.bairro,
           sintoma: um(SINTOMAS), urgencia, atendenteId: atd, abertoEm: aberto, prazoChegada: prazo,
           ...(cancelado
-            ? { status: "CANCELADO" as const, canceladoEm: new Date(aberto.getTime() + 6 * MIN), motivoCancelamento: "Cliente resolveu sem a visita (exemplo)" }
-            : { status: osId ? ("RESOLVIDO" as const) : ("NO_LOCAL" as const), tecnicoId: id(t), despachadoEm: despacho, aCaminhoEm: new Date(despacho.getTime() + 2 * MIN), chegadaEm: chegada, resolvidoEm: osId ? resolvido : null, solucao: osId ? um(SOLUCOES) : null, osId }),
+            ? { status: "CANCELADO" as const, canceladoEm: new Date(Math.min(aberto.getTime() + 6 * MIN, limite.getTime())), motivoCancelamento: "Cliente resolveu sem a visita (exemplo)" }
+            : { status: osId ? ("RESOLVIDO" as const) : chegou ? ("NO_LOCAL" as const) : ("A_CAMINHO" as const), tecnicoId: id(t), despachadoEm: new Date(Math.min(despacho.getTime(), limite.getTime())), aCaminhoEm: new Date(Math.min(despacho.getTime() + 2 * MIN, limite.getTime())), chegadaEm: chegou ? chegada : null, resolvidoEm: osId ? resolvido : null, solucao: osId ? um(SOLUCOES) : null, osId }),
         });
         if (osId) {
           ordens.push({
-            id: osId, empresaId, numero: num.os++, tipo: "ATENDIMENTO", titulo: `Chamado do plantão – ${c.nome}`, clienteId: c.id, imovelId: im?.id, tecnicoId: id(t),
+            id: osId, empresaId, numero: num.os++, tipo: "ATENDIMENTO", titulo: `Chamado do plantão – ${c.nome.replace(" (exemplo)", "")} (exemplo)`, clienteId: c.id, imovelId: im?.id, tecnicoId: id(t),
             status: "CONCLUIDA", chamadoId, iniciadaEm: chegada, concluidaEm: resolvido, relatorio: "Atendimento de exemplo.", criadoPorId: atd, criadaEm: despacho,
             garantiaAte: new Date(resolvido.getTime() + 30 * DIA),
           });
