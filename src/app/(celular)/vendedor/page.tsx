@@ -9,6 +9,8 @@ import { BotaoCheckin } from "@/components/telas/BotaoCheckin";
 import { exigirApp } from "@/lib/acesso-celular";
 import { visitasDoDia } from "@/servicos/visitas";
 import { extrato } from "@/servicos/comissoes";
+import { desempenhoVendedor } from "@/servicos/desempenho";
+import { ResumoMinhaMeta } from "@/components/telas/Metas";
 import { diaPorExtenso, fmtHora, hojeIso } from "@/lib/datas";
 import { formatarCentavos } from "@/lib/dinheiro";
 import { agoraMs } from "@/lib/tempo";
@@ -19,12 +21,13 @@ export const metadata: Metadata = { title: "Vendedor · Hoje" };
 export default async function HojeVendedor() {
   const ctx = await exigirApp("vendedor");
   const agora = new Date(agoraMs());
-  const [{ visitas, rota }, ex] = await Promise.all([visitasDoDia(ctx, hojeIso(agora)), extrato(ctx)]);
+  const [{ visitas, rota }, ex, d] = await Promise.all([visitasDoDia(ctx, hojeIso(agora)), extrato(ctx), desempenhoVendedor(ctx, hojeIso(agora).slice(0, 7), ctx.usuarioId, agora).catch(() => null)]);
   const proxima = visitas.find((v) => v.status === "AGENDADA");
   return (
     <>
       <CabecalhoCelular linha={diaPorExtenso(agora)} titulo="Hoje" extra={<Selo tom="secundaria">{ctx.nome}</Selo>} />
       <main className="flex flex-col gap-2.5 px-3.5 py-3">
+        {d && <ResumoMinhaMeta cartoes={d.cartoes} href="/vendedor/comissao" />}
         <section aria-labelledby="rota" className="relevo fundo-primaria-suave flex items-center justify-between gap-3 rounded-[18px] px-4 py-3.5">
           <div>
             <h2 id="rota" className="text-lg font-bold text-primaria-texto">Rota do dia</h2>

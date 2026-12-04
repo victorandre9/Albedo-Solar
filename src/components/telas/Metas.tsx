@@ -184,3 +184,43 @@ export function DestaqueMeta({ titulo, progresso, dinheiro, legenda, href }: { t
     </article>
   );
 }
+
+/** Resumo "minha meta" para a tela inicial do celular: a meta principal e o percentual das demais. */
+export function ResumoMinhaMeta({ cartoes, href }: { cartoes: { indicador: string; titulo: string; dinheiro: boolean; progresso: Progresso }[]; href: string }) {
+  const [principal, ...outras] = cartoes;
+  if (!principal) return null;
+  const p = principal.progresso;
+  const s = SITUACAO[p.situacao];
+  const fmt = (n: number) => formatarValor(n, principal.dinheiro);
+  return (
+    <article className="relevo relative flex flex-col gap-2.5 rounded-[18px] border border-borda bg-superficie px-4 py-3.5 hover:border-borda-forte">
+      <header className="flex items-center justify-between gap-2">
+        <h2 className="text-sm font-semibold"><Link href={href} className="after:absolute after:inset-0 after:rounded-[18px]">Minha meta do mês <span aria-hidden="true" className="text-primaria-texto">→</span></Link></h2>
+        <Selo tom={s.tom}>{s.rotulo}</Selo>
+      </header>
+      <div>
+        <p className="text-xs text-texto-suave">{principal.titulo}</p>
+        <p className="numeros font-titulo text-[26px] leading-tight font-extrabold">{fmt(p.realizado)}<span className="ml-1.5 text-sm font-semibold text-texto-suave">{p.meta > 0 ? `de ${fmt(p.meta)}` : "· sem meta definida"}</span></p>
+      </div>
+      {p.meta > 0 && (
+        <>
+          <BarraMeta progresso={p} rotulo={principal.titulo} />
+          <p className="numeros text-[13px] text-texto-suave">
+            {p.faltam > 0 ? <>Faltam <b className="text-texto">{fmt(p.faltam)}</b>{p.porDia != null && <> · {porDiaTexto(p.porDia, principal.dinheiro)}{principal.dinheiro || p.porDia >= 1 ? " por dia útil" : ""}</>}</> : "Meta batida. Tudo que vier agora é extra."}
+          </p>
+        </>
+      )}
+      {outras.length > 0 && (
+        <ul className="numeros grid grid-cols-3 gap-2 border-t border-borda pt-2.5 text-center">
+          {outras.slice(0, 3).map((c) => (
+            <li key={c.indicador} className="flex flex-col">
+              <span className="text-[11px] text-texto-suave">{c.titulo.replace(/ \(R\$\)$/, "")}</span>
+              <span className="font-bold">{c.progresso.meta > 0 ? `${Math.round((c.progresso.pct ?? 0) * 100)}%` : "—"}</span>
+              <span className="text-[11px] text-texto-suave">{formatarValor(c.progresso.realizado, c.dinheiro)}{c.progresso.meta > 0 ? ` de ${formatarValor(c.progresso.meta, c.dinheiro)}` : ""}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </article>
+  );
+}
