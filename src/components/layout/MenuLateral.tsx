@@ -11,11 +11,9 @@ import { Icone } from "@/components/ui/Icone";
 import { Marca } from "./Marca";
 import { estaAtivo } from "./ativo";
 
-/** Iniciais do nome para o botão de perfil (ignora "(exemplo)"). */
-export function iniciais(nome: string): string {
-  const partes = nome.replace(/\(.*?\)/g, "").trim().split(/\s+/).filter(Boolean);
-  return ((partes[0]?.[0] ?? "") + (partes.length > 1 ? partes[partes.length - 1][0] : "")).toUpperCase() || "?";
-}
+import { iniciais } from "@/lib/iniciais";
+
+export { iniciais };
 
 export type GrupoMenu = { grupo?: string; itens: ItemMenu[] };
 

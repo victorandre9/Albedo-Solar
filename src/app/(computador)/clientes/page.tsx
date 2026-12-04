@@ -6,6 +6,7 @@ import { exigirModulo } from "@/lib/sessao";
 import { buscarClientes } from "@/servicos/clientes";
 import { podeEditarClientes } from "@/lib/permissoes-dominio";
 import { ORIGEM } from "@/lib/rotulos-dominio";
+import { iniciais } from "@/lib/iniciais";
 import { formatarTelefone } from "@/lib/telefone";
 
 export const metadata: Metadata = { title: "Clientes e imóveis" };
@@ -38,14 +39,16 @@ export default async function Clientes({ searchParams }: PageProps<"/clientes">)
           <ul className="divide-y divide-borda">
             {r.itens.map((c) => (
               <li key={c.id}>
-                <Link href={`/clientes/${c.id}`} className="flex min-h-11 flex-wrap items-center justify-between gap-2 py-3 hover:bg-fundo">
-                  <span className="min-w-0">
+                <Link href={`/clientes/${c.id}`} className="flex min-h-11 flex-wrap items-center justify-between gap-2 py-3 hover:bg-fundo moderno:-mx-2 moderno:flex-nowrap moderno:gap-3 moderno:rounded-2xl moderno:px-2">
+                  <span aria-hidden="true" className="hidden size-11 shrink-0 items-center justify-center rounded-full caixa-icone text-sm font-bold moderno:flex">{iniciais(c.nome)}</span>
+                  <span className="min-w-0 moderno:flex-1">
                     <span className="block font-semibold">{c.nome} {!c.ativo && <Selo>Inativo</Selo>}</span>
                     <span className="block text-sm text-texto-suave">
                       {[c.whatsapp || c.telefone ? formatarTelefone((c.whatsapp ?? c.telefone)!) : null, [...new Set(c.imoveis.map((i) => i.bairro))].join(", ")].filter(Boolean).join(" · ") || "Sem contato"}
                     </span>
+                    {c.origem && <span className="mt-1 hidden moderno:max-[480px]:block"><Selo tom="secundaria">{ORIGEM[c.origem]}</Selo></span>}
                   </span>
-                  {c.origem && <Selo tom="secundaria">{ORIGEM[c.origem]}</Selo>}
+                  {c.origem && <span className="moderno:max-[480px]:hidden"><Selo tom="secundaria">{ORIGEM[c.origem]}</Selo></span>}
                 </Link>
               </li>
             ))}

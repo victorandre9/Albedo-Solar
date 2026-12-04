@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CabecalhoPagina, Cartao, Indicador, Selo } from "@/components/ui/primitivos";
+import { CirclePause, HardHat, Landmark } from "lucide-react";
+import { AbasSecao, CabecalhoPagina, Cartao, Indicador, Selo } from "@/components/ui/primitivos";
 import { Campo, Selecao } from "@/components/ui/campos";
 import { BotaoEnviar, Formulario } from "@/components/ui/formulario";
 import { exigirModulo } from "@/lib/sessao";
@@ -30,17 +31,13 @@ export default async function Projetos({ searchParams }: PageProps<"/projetos">)
   return (
     <>
       <CabecalhoPagina sobretitulo="Obras em etapas" titulo="Projetos e obras" />
-      <nav aria-label="Filtro" className="flex flex-wrap gap-2">
-        {FILTROS.map((f) => (
-          <Link key={f.v} href={f.v ? `/projetos?status=${f.v}` : "/projetos"} aria-current={(status ?? "") === f.v ? "page" : undefined}
-            className={`inline-flex min-h-11 items-center rounded-xl px-4 text-sm font-semibold ${(status ?? "") === f.v ? "relevo fundo-primaria-suave text-primaria-texto" : "border border-borda bg-superficie"}`}>{f.r}</Link>
-        ))}
-      </nav>
+      <AbasSecao rotulo="Situação das obras" atual={status ? `/projetos?status=${status}` : "/projetos"}
+        abas={FILTROS.map((f) => ({ href: f.v ? `/projetos?status=${f.v}` : "/projetos", rotulo: f.r }))} />
       {!status && (
         <section aria-label="Resumo" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <Indicador rotulo="Obras em andamento" valor={String(lista.length)} detalhe={formatarCentavos(lista.reduce((s, p) => s + p.valorCentavos, 0))} />
-          <Indicador rotulo={`Paradas há mais de ${diasParado} dias`} valor={String(paradas)} detalhe="Na mesma etapa" tom={paradas ? "destaque" : undefined} />
-          <Indicador rotulo="Com processo em órgão" valor={String(lista.filter((p) => p.processosAbertos).length)} detalhe="CEMIG, prefeitura, bombeiros…" />
+          <Indicador href="#obras" icone={HardHat} rotulo="Obras em andamento" valor={String(lista.length)} detalhe={formatarCentavos(lista.reduce((s, p) => s + p.valorCentavos, 0))} />
+          <Indicador href="#obras" icone={CirclePause} rotulo={`Paradas há mais de ${diasParado} dias`} valor={String(paradas)} detalhe="Na mesma etapa" tom={paradas ? "destaque" : undefined} />
+          <Indicador href="#obras" icone={Landmark} rotulo="Com processo em órgão" valor={String(lista.filter((p) => p.processosAbertos).length)} detalhe="CEMIG, prefeitura, bombeiros…" />
         </section>
       )}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-5">

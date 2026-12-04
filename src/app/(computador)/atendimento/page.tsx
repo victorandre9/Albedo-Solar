@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BotaoLink, CabecalhoPagina, Cartao, Indicador, Selo } from "@/components/ui/primitivos";
+import { Siren, Timer, UserCheck } from "lucide-react";
 import { Cronometro } from "@/components/ui/Cronometro";
 import { AbasAtendimento } from "@/components/telas/AbasAtendimento";
 import { exigirModulo } from "@/lib/sessao";
@@ -26,9 +27,9 @@ export default async function Fila() {
       <CabecalhoPagina sobretitulo="Plantão" titulo="Atendimento 24h" acoes={<>{temPerfil(ctx.perfis, "DONO", "ATENDENTE", "ENGENHEIRO") && <BotaoLink href="/atendimento/desempenho" variante="contorno">Desempenho</BotaoLink>}<BotaoLink href="/atendimento/novo">Novo chamado</BotaoLink></>} />
       <AbasAtendimento atual="/atendimento" />
       <section aria-label="Resumo" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <Indicador rotulo="Chamados abertos" valor={String(fila.length)} detalhe={`${fila.filter((c) => c.status === "ABERTO").length} sem técnico`} tom={fila.some((c) => c.status === "ABERTO") ? "destaque" : undefined} />
-        <Indicador rotulo="De plantão agora" valor={String(deEscala.length)} detalhe={deEscala.map((t) => `${t.nome}${t.ocupado ? " (ocupado)" : ""}`).join(", ") || "Nenhum técnico na escala"} />
-        <Indicador rotulo="Chegada média (30 dias)" valor={m.chegadaMediaMin != null ? `${m.chegadaMediaMin} min` : "—"} detalhe={m.dentroDoPrazo != null ? `${Math.round(m.dentroDoPrazo * 100)}% dentro da promessa` : "Sem chamados atendidos"} tom="primaria" />
+        <Indicador href="#fila" icone={Siren} rotulo="Chamados abertos" valor={String(fila.length)} detalhe={`${fila.filter((c) => c.status === "ABERTO").length} sem técnico`} tom={fila.some((c) => c.status === "ABERTO") ? "destaque" : undefined} />
+        <Indicador href="/atendimento/escala" icone={UserCheck} rotulo="De plantão agora" valor={String(deEscala.length)} detalhe={deEscala.map((t) => `${t.nome}${t.ocupado ? " (ocupado)" : ""}`).join(", ") || "Nenhum técnico na escala"} />
+        <Indicador href={temPerfil(ctx.perfis, "DONO", "ATENDENTE", "ENGENHEIRO") ? "/atendimento/desempenho" : undefined} icone={Timer} progresso={m.dentroDoPrazo} rotulo="Chegada média (30 dias)" valor={m.chegadaMediaMin != null ? `${m.chegadaMediaMin} min` : "—"} detalhe={m.dentroDoPrazo != null ? `${Math.round(m.dentroDoPrazo * 100)}% dentro da promessa` : "Sem chamados atendidos"} tom="primaria" />
       </section>
       <Cartao titulo="Fila" idTitulo="fila">
         {fila.length === 0 ? <p className="text-texto-suave">Nenhum chamado aberto.</p> : (
