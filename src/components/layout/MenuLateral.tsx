@@ -37,7 +37,7 @@ export function MenuLateral({
   grupos: GrupoMenu[];
   usuario?: { nome: string; papel: string };
   acaoSair?: () => Promise<void>;
-  /** "Trocar usuário" na demonstração; também fica visível no topo do celular. */
+  /** "Trocar usuário" na demonstração (fica no botão de perfil e no fim do menu). */
   rotuloSair?: string;
   estilo?: Estilo;
   /** Atalhos do menu inferior (visual moderno, celular). */
@@ -172,13 +172,10 @@ export function MenuLateral({
       <>
       <aside className="print:hidden border-b border-borda bg-superficie lg:sticky lg:top-0 lg:h-dvh lg:w-60 lg:shrink-0 lg:overflow-y-auto lg:border-r lg:border-b-0">
         <div className="flex items-center justify-between px-4 py-3 lg:px-5 lg:pt-6 lg:pb-4 [body:has(#voltar-flutuante)_&]:max-lg:pl-15">
-          <Link href="/painel" className="flex min-h-11 items-center rounded-lg">
+          <Link href="/painel" className="flex min-h-11 shrink-0 items-center rounded-lg">
             <Marca marca={marca} />
           </Link>
           <div className="flex shrink-0 items-center gap-2 lg:hidden">
-            {acaoSair && rotuloSair !== "Sair" && (
-              <BotaoSair acao={acaoSair} rotulo={rotuloSair} className="flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold whitespace-nowrap text-primaria-texto underline max-[439px]:hidden" />
-            )}
             {botaoPerfil}
             <button
               type="button"
@@ -207,10 +204,11 @@ export function MenuLateral({
     <>
       <aside className="print:hidden max-lg:sticky max-lg:top-0 max-lg:z-40 lg:sticky lg:top-0 lg:h-dvh lg:w-64 lg:shrink-0 lg:overflow-y-auto lg:border-r lg:border-borda lg:bg-superficie/80 lg:backdrop-blur-xl">
         <div className="flex items-center gap-3 px-4 pt-[max(0.625rem,env(safe-area-inset-top))] pb-2.5 max-lg:vidro-flutuante max-lg:rounded-none max-lg:border-x-0 max-lg:border-t-0 lg:flex-col lg:items-start lg:gap-1 lg:px-5 lg:pt-6 lg:pb-4 [body:has(#voltar-flutuante)_&]:max-lg:pl-15">
-          <Link href="/painel" className="flex min-h-11 min-w-0 items-center rounded-lg">
+          <Link href="/painel" className="flex min-h-11 shrink-0 items-center rounded-lg">
             <Marca marca={marca} tamanho={40} />
           </Link>
-          <span className="hidden border-l border-borda-forte pl-3 text-[13px] leading-tight font-medium text-primaria-texto min-[440px]:block lg:border-0 lg:pl-0 lg:text-xs lg:text-texto-suave">
+          {/* Subtítulo só com folga: some em tela estreita e quando o botão voltar ocupa o canto. */}
+          <span className="hidden min-w-0 border-l border-borda-forte pl-3 text-[13px] leading-tight font-medium text-primaria-texto min-[520px]:block lg:border-0 lg:pl-0 lg:text-xs lg:text-texto-suave [body:has(#voltar-flutuante)_&]:max-lg:hidden">
             {subtitulo}
           </span>
           <div className="ml-auto flex shrink-0 items-center gap-2 lg:hidden">

@@ -129,6 +129,8 @@ describe("perfil no topo (troca de visual e de usuário)", () => {
     expect(painel).toHaveTextContent("Visual do app");
     expect(painel).toHaveTextContent("Trocar usuário");
     expect(painel).toHaveTextContent("Diretoria");
+    // Só no perfil e no fim do menu: nada solto no topo disputando espaço com a logo.
+    expect(screen.getAllByRole("button", { name: "Trocar usuário" })).toHaveLength(2);
   });
 
   it("iniciais ignoram o (exemplo)", () => {
