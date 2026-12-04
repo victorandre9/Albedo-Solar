@@ -1,11 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, Inter } from "next/font/google";
+import { Inter, Manrope } from "next/font/google";
 import type { CSSProperties } from "react";
 import { temaDaEmpresaAtual } from "@/lib/tema/empresa";
 import { temaParaVariaveisCss } from "@/lib/tema/tema";
 import "./globals.css";
 
-const titulo = Archivo({ variable: "--fonte-titulo", subsets: ["latin"], weight: ["600", "700", "800"] });
+const titulo = Manrope({ variable: "--fonte-titulo", subsets: ["latin"], weight: ["600", "700", "800"] });
 const texto = Inter({ variable: "--fonte-texto", subsets: ["latin"] });
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -19,12 +19,10 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export const viewport: Viewport = {
-  themeColor: "#FFFFFF",
-  width: "device-width",
-  initialScale: 1,
-  viewportFit: "cover",
-};
+export async function generateViewport(): Promise<Viewport> {
+  const tema = await temaDaEmpresaAtual();
+  return { themeColor: tema.cores.fundo, width: "device-width", initialScale: 1, viewportFit: "cover" };
+}
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const tema = await temaDaEmpresaAtual();

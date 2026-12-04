@@ -71,8 +71,8 @@ export function Indicador({
   const cores = tom ? TOM_SUAVE[tom] : "bg-superficie";
   return (
     <div className={`relevo relative min-w-0 rounded-2xl border border-borda p-4 ${cores} ${href ? "hover:border-borda-forte" : ""}`}>
-      <p className={`text-sm ${tom ? "" : "text-texto-suave"}`}>{href ? <Link prefetch={false} href={href} className="after:absolute after:inset-0 after:rounded-2xl">{rotulo} <span aria-hidden="true">→</span></Link> : rotulo}</p>
-      <p className="numeros mt-1 font-titulo text-[28px] leading-tight font-extrabold text-texto">{valor}</p>
+      <p className={`text-[13px] font-medium ${tom ? "" : "text-texto-suave"}`}>{href ? <Link prefetch={false} href={href} className="after:absolute after:inset-0 after:rounded-2xl">{rotulo} <span aria-hidden="true">→</span></Link> : rotulo}</p>
+      <p className="numeros mt-1.5 font-titulo text-[24px] leading-tight font-bold tracking-tight text-texto">{valor}</p>
       <p className={`mt-1.5 text-xs ${tom ? "" : "text-texto-suave"}`}>{detalhe}</p>
     </div>
   );
@@ -119,8 +119,8 @@ export function CabecalhoPagina({
   return (
     <header className="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <div className="flex flex-wrap items-center gap-2 text-sm text-texto-suave">{sobretitulo}</div>
-        <h1 className="mt-1 text-[28px] font-extrabold sm:text-[32px]">{titulo}</h1>
+        <div className="flex flex-wrap items-center gap-2 text-[13px] text-texto-suave">{sobretitulo}</div>
+        <h1 className="mt-0.5 text-[24px] leading-tight font-extrabold sm:text-[28px]">{titulo}</h1>
       </div>
       {acoes && <div className="flex flex-wrap gap-2">{acoes}</div>}
     </header>

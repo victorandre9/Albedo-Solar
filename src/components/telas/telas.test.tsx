@@ -46,4 +46,17 @@ describe("Painel do dono", () => {
     expect(screen.getByText("Nada pendente agora.")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Exportar planilha" })).not.toBeInTheDocument();
   });
+
+  it("comparativo só com dado real do período anterior", () => {
+    const { unmount } = render(<PainelDoDono dados={DADOS} decida={[]} periodo={{ chave: "mes", rotulo: "Dezembro de 2026" }} />);
+    expect(screen.queryByText(/^em relação a /)).not.toBeInTheDocument();
+    unmount();
+    render(<PainelDoDono dados={DADOS} decida={[]} periodo={{ chave: "mes", rotulo: "Dezembro de 2026" }}
+      comparativo={{ contra: "mesmo período de Novembro", receitaCentavos: 560000, margem: 0.3, plantao: { atendidos: 2, mediaMin: 30, dentroDoPrazo: 0.5 }, primeiraVisita: null, conversao: 0.5 }} />);
+    // receita 7.000 vs 5.600 = +25%; plantão 75% vs 50% = +25 p.p.; conversão 40% vs 50% = −10 p.p.; 1ª visita sem base: sem chip
+    expect(screen.getByText("+25%")).toBeInTheDocument();
+    expect(screen.getByText("+25 p.p.")).toBeInTheDocument();
+    expect(screen.getByText("−10 p.p.")).toBeInTheDocument();
+    expect(screen.getAllByText("em relação a mesmo período de Novembro")).toHaveLength(3);
+  });
 });

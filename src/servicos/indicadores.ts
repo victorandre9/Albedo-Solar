@@ -28,6 +28,46 @@ function agrupar<T>(itens: T[], chave: (t: T) => string) {
   return m;
 }
 
+/** 1. Chegada no plantão: média de minutos da abertura à chegada e % dentro da promessa. */
+function resumoPlantao(chamados: { abertoEm: Date; chegadaEm: Date | null; prazoChegada: Date }[]) {
+  const chegadas = chamados.map((c) => ({ min: (c.chegadaEm!.getTime() - c.abertoEm.getTime()) / 60_000, noPrazo: c.chegadaEm! <= c.prazoChegada }));
+  return {
+    atendidos: chegadas.length,
+    mediaMin: chegadas.length ? Math.round(chegadas.reduce((s, c) => s + c.min, 0) / chegadas.length) : null,
+    dentroDoPrazo: taxa(chegadas.filter((c) => c.noPrazo).length, chegadas.length),
+  };
+}
+
+/** 11. Conversão: dos orçamentos enviados no período, quantos foram aprovados. */
+function converter(lista: { status: string }[]) {
+  const aprovados = lista.filter((o) => o.status === "APROVADO").length;
+  return { enviados: lista.length, aprovados, taxa: taxa(aprovados, lista.length) };
+}
+
+/**
+ * Os números do resumo do painel num período (mesmas fórmulas do painel), para comparar com o período anterior.
+ * Mais leve que indicadoresDono: só receita, margem, plantão, 1ª visita e conversão.
+ */
+export async function resumoComparavel(ctx: Contexto, de: Date, ate: Date, agora = new Date()) {
+  exigirPerfil(ctx, ...VEEM);
+  if (!(ate > de) || ate.getTime() - de.getTime() > MAXIMO_DIAS * DIA) throw new ErroDominio("INVALIDO", `Período de até ${MAXIMO_DIAS} dias.`);
+  const db = dbDaEmpresa(ctx.empresaId);
+  const [mov, os, chamados, enviados] = await Promise.all([
+    movimentos(ctx.empresaId, de, new Date(Math.max(de.getTime() + 1, Math.min(ate.getTime(), agora.getTime())))),
+    metricasOS(ctx, de, ate),
+    db.chamado.findMany({ where: { chegadaEm: { gte: de, lt: ate } }, select: { abertoEm: true, chegadaEm: true, prazoChegada: true } }),
+    db.orcamento.findMany({ where: { enviadoEm: { gte: de, lt: ate } }, select: { status: true } }),
+  ]);
+  const r = await resultadoPorLinha(ctx.empresaId, de, ate, mov);
+  return {
+    receitaCentavos: r.receitaCentavos,
+    margem: r.margem,
+    plantao: resumoPlantao(chamados),
+    primeiraVisita: os.concluidas ? os.primeiraVisita : null,
+    conversao: converter(enviados).taxa,
+  };
+}
+
 /** Os 15 indicadores do dono, com dados reais do período. */
 export async function indicadoresDono(ctx: Contexto, de: Date, ate: Date, agora = new Date()) {
   exigirPerfil(ctx, ...VEEM);
@@ -62,12 +102,7 @@ export async function indicadoresDono(ctx: Contexto, de: Date, ate: Date, agora 
   ]);
 
   // 1. Chegada no plantão
-  const chegadas = chamados.map((c) => ({ min: (c.chegadaEm!.getTime() - c.abertoEm.getTime()) / 60_000, noPrazo: c.chegadaEm! <= c.prazoChegada }));
-  const plantao = {
-    atendidos: chegadas.length,
-    mediaMin: chegadas.length ? Math.round(chegadas.reduce((s, c) => s + c.min, 0) / chegadas.length) : null,
-    dentroDoPrazo: taxa(chegadas.filter((c) => c.noPrazo).length, chegadas.length),
-  };
+  const plantao = resumoPlantao(chamados);
 
   // 5 e 6. Produtividade e horas extras (ponto é gerencial)
   const espelhos = tecnicos.flatMap((t) => {
@@ -91,8 +126,7 @@ export async function indicadoresDono(ctx: Contexto, de: Date, ate: Date, agora 
   const caros = frota.mediaPorKmCentavos ? comKm.filter((v) => v.custoPorKmCentavos! > frota.mediaPorKmCentavos! * FATOR_VEICULO_CARO) : [];
 
   // 11. Conversão de orçamento
-  const ehAprovado = (s: string) => s === "APROVADO";
-  const conv = (lista: typeof enviados) => ({ enviados: lista.length, aprovados: lista.filter((o) => ehAprovado(o.status)).length, taxa: taxa(lista.filter((o) => ehAprovado(o.status)).length, lista.length) });
+  const conv = converter;
   const tipoVendedor = (id: string) => (vendedores.find((v) => v.id === id)?.perfis.includes("VENDEDOR_EXTERNO") ? "Externo" : "Interno");
   const origemCliente = (id: string) => clientesOrc.find((c) => c.id === id)?.origem ?? "SEM_ORIGEM";
   const conversao = {

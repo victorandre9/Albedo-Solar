@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Segmentado } from "@/components/ds";
 import { Selo } from "@/components/ui/primitivos";
 import { formatarCentavos } from "@/lib/dinheiro";
 import type { Perfil } from "@/lib/perfis";
@@ -19,21 +20,12 @@ const mesCurto = (m: string) => nomeMes(m).split(" ")[0].slice(0, 3);
 
 export function AbasPainel({ atual, perfis }: { atual: string; perfis: readonly Perfil[] }) {
   const abas = [
-    ...(temPerfil(perfis, "DONO", "FINANCEIRO") ? [{ href: "/painel/executivo", rotulo: perfis.includes("DONO") ? "Gestão da empresa" : "Visão executiva" }] : []),
-    { href: "/painel", rotulo: "Indicadores do período" },
-    ...(perfis.includes("DONO") ? [{ href: "/painel/metas", rotulo: "Metas da empresa" }] : []),
+    ...(temPerfil(perfis, "DONO", "FINANCEIRO") ? [{ href: "/painel/executivo", rotulo: "Gestão" }] : []),
+    { href: "/painel", rotulo: "Indicadores" },
+    ...(perfis.includes("DONO") ? [{ href: "/painel/metas", rotulo: "Metas" }] : []),
   ];
   if (abas.length < 2) return null;
-  return (
-    <nav aria-label="Seções do painel" className="flex flex-wrap gap-2">
-      {abas.map((a) => (
-        <Link key={a.href} href={a.href} aria-current={a.href === atual ? "page" : undefined}
-          className={`inline-flex min-h-11 items-center rounded-xl px-4 text-sm font-semibold ${a.href === atual ? "relevo fundo-primaria-suave text-primaria-texto" : "border border-borda bg-superficie"}`}>
-          {a.rotulo}
-        </Link>
-      ))}
-    </nav>
-  );
+  return <Segmentado rotulo="Seções do painel" itens={abas.map((a) => ({ ...a, atual: a.href === atual }))} />;
 }
 
 function Kpi({ titulo, valor, detalhe, selo, anel, href }: { titulo: string; valor: string; detalhe: string; selo?: { texto: string; tom: "primaria" | "perigo" | "neutro" | "destaque" | "secundaria" }; anel?: number | null; href?: string }) {

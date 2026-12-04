@@ -4,16 +4,16 @@ import { passaAA } from "./contraste";
 
 describe("TEMA_GREENSOL", () => {
   it("usa as cores tiradas da logo oficial", () => {
-    expect(TEMA_GREENSOL.cores.primaria).toBe("#019506");
-    expect(TEMA_GREENSOL.cores.primariaTexto).toBe("#045E03");
-    expect(TEMA_GREENSOL.cores.destaque).toBe("#F9BD07");
+    expect(TEMA_GREENSOL.cores.primaria).toBe("#30885A");
+    expect(TEMA_GREENSOL.cores.primariaTexto).toBe("#103E2B");
+    expect(TEMA_GREENSOL.cores.destaque).toBe("#E9B949");
     expect(TEMA_GREENSOL.cores.secundaria).toBe("#0050C0");
     expect(TEMA_GREENSOL.cores.superficie).toBe("#FFFFFF");
   });
 
   it("tem gradientes 3D de verde e amarelo como na logo", () => {
-    expect(TEMA_GREENSOL.gradientes.marca).toEqual(["#9FE603", "#019506", "#045E03"]);
-    expect(TEMA_GREENSOL.gradientes.destaque).toEqual(["#FFEF03", "#F9BD07", "#EAA202"]);
+    expect(TEMA_GREENSOL.gradientes.marca).toEqual(["#30885A", "#30885A"]);
+    expect(TEMA_GREENSOL.gradientes.destaque).toEqual(["#E9B949", "#E9B949"]);
   });
 
   it("aponta para a logo e os ícones da empresa", () => {
@@ -38,7 +38,7 @@ describe("criarTema", () => {
   });
 
   it("cai para a primária de texto quando a primária não passa AA com branco", () => {
-    expect(TEMA_GREENSOL.cores.acao).toBe("#045E03");
+    expect(TEMA_GREENSOL.cores.acao).toBe("#103E2B");
   });
 
   it("recusa gradiente de botão em que o texto branco não passa AA em alguma parada", () => {
@@ -72,11 +72,11 @@ describe("criarTema", () => {
 describe("temaParaVariaveisCss", () => {
   it("gera variáveis --cor-* para cada token", () => {
     const vars = temaParaVariaveisCss(TEMA_GREENSOL);
-    expect(vars["--cor-primaria"]).toBe("#019506");
-    expect(vars["--cor-acao"]).toBe("#045E03");
-    expect(vars["--cor-destaque"]).toBe("#F9BD07");
-    expect(vars["--grad-acao"]).toBe("#16800A, #045E03");
-    expect(vars["--grad-marca"]).toBe("#9FE603, #019506, #045E03");
+    expect(vars["--cor-primaria"]).toBe("#30885A");
+    expect(vars["--cor-acao"]).toBe("#103E2B");
+    expect(vars["--cor-destaque"]).toBe("#E9B949");
+    expect(vars["--grad-acao"]).toBe("#103E2B, #103E2B");
+    expect(vars["--grad-marca"]).toBe("#30885A, #30885A");
     expect(Object.keys(vars).every((k) => /^--(cor|grad)-/.test(k))).toBe(true);
   });
 });

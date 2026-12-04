@@ -5,7 +5,7 @@ import { provisionarEmpresa } from "./empresa";
 import { criarUsuario } from "./usuarios";
 import { criarContrato, gerarOsDevidas, mudarStatusContrato, mesesNoPeriodo, obterContrato, proximaVisitaApos, receitaContratos } from "./contratos";
 import { lancar, marcarPago, movimentos, resultado, exportarCsv, celula, cancelarLancamento } from "./financeiro";
-import { indicadoresDono, decidaHoje } from "./indicadores";
+import { indicadoresDono, decidaHoje, resumoComparavel } from "./indicadores";
 import type { Contexto } from "./contexto";
 
 const SENHA = "senha-de-teste-123";
@@ -163,5 +163,16 @@ describe("indicadores do dono", () => {
     await expect(indicadoresDono(c.tec, de, ate)).rejects.toMatchObject({ codigo: "PROIBIDO" });
     await expect(indicadoresDono(c.fin, de, br("2027-06-01"))).rejects.toMatchObject({ codigo: "INVALIDO" });
     expect(Array.isArray(await decidaHoje(c.fin, br("2026-12-15")))).toBe(true);
+
+    // Comparativo usa exatamente as mesmas fórmulas do painel.
+    await lancar(c.fin, { tipo: "RECEITA", categoria: "Venda de produto", descricao: "Venda exemplo", valorCentavos: 100000, competencia: br("2026-12-05") });
+    const cheio = await indicadoresDono(c.gc, de, ate, br("2026-12-15"));
+    const resumo = await resumoComparavel(c.gc, de, ate, br("2026-12-15"));
+    expect(resumo).toEqual({
+      receitaCentavos: cheio.receitaPorLinha.receitaCentavos, margem: cheio.receitaPorLinha.margem, plantao: cheio.plantao,
+      primeiraVisita: cheio.primeiraVisita.taxa, conversao: cheio.conversao.geral.taxa,
+    });
+    expect(resumo.receitaCentavos).toBe(100000);
+    await expect(resumoComparavel(c.tec, de, ate)).rejects.toMatchObject({ codigo: "PROIBIDO" });
   });
 });
