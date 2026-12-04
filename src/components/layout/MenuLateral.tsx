@@ -188,7 +188,7 @@ export function MenuLateral({
       {abasInferior && abasInferior.length > 0 && (
         <nav
           aria-label="Atalhos"
-          className="vidro-flutuante fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-lg rounded-[28px] p-1.5 print:hidden lg:hidden"
+          className="vidro-verde fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-md rounded-full p-1.5 print:hidden lg:hidden"
         >
           <ul className="grid" style={{ gridTemplateColumns: `repeat(${abasInferior.length + 1}, minmax(0, 1fr))` }}>
             {abasInferior.map((aba, i) => {
@@ -198,12 +198,13 @@ export function MenuLateral({
                   <Link
                     href={aba.href}
                     aria-current={ativo ? "page" : undefined}
-                    className={`flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-[22px] px-1 text-center text-xs leading-tight transition-colors duration-200 ${
-                      ativo ? "fundo-selecao font-bold" : "text-texto-suave hover:text-texto"
+                    title={aba.rotulo}
+                    className={`flex h-14 items-center justify-center rounded-full transition-colors duration-200 ${
+                      ativo ? "pilula-ativa" : "text-texto hover:bg-superficie/40"
                     }`}
                   >
-                    <Icone nome={aba.icone} size={22} strokeWidth={ativo ? 2.2 : 1.8} />
-                    {aba.rotulo}
+                    <Icone nome={aba.icone} size={26} strokeWidth={ativo ? 2.4 : 1.9} />
+                    <span className="sr-only">{aba.rotulo}</span>
                   </Link>
                 </li>
               );
@@ -214,12 +215,13 @@ export function MenuLateral({
                 aria-expanded={aberto}
                 aria-controls="menu-principal"
                 onClick={() => setAberto((v) => !v)}
-                className={`flex min-h-14 w-full flex-col items-center justify-center gap-0.5 rounded-[22px] px-1 text-xs leading-tight transition-colors duration-200 ${
-                  aberto ? "fundo-selecao font-bold" : "text-texto-suave hover:text-texto"
+                title="Mais"
+                className={`flex h-14 w-full items-center justify-center rounded-full transition-colors duration-200 ${
+                  aberto ? "pilula-ativa" : "text-texto hover:bg-superficie/40"
                 }`}
               >
-                <Ellipsis aria-hidden="true" size={22} />
-                Mais
+                <Ellipsis aria-hidden="true" size={26} strokeWidth={aberto ? 2.4 : 1.9} />
+                <span className="sr-only">Mais</span>
               </button>
             </li>
           </ul>
