@@ -61,6 +61,51 @@ export async function contasEmAberto(ctx: Contexto, agora = new Date()) {
   return lista.map((l) => ({ ...l, atrasado: l.vencimento! < agora }));
 }
 
+/** Faixas de atraso do contas a receber (padrão de mercado: 30/60/90). */
+export const FAIXAS_ATRASO = [
+  { chave: "1-30", rotulo: "1 a 30 dias", ate: 30 },
+  { chave: "31-60", rotulo: "31 a 60 dias", ate: 60 },
+  { chave: "61-90", rotulo: "61 a 90 dias", ate: 90 },
+  { chave: "90+", rotulo: "Mais de 90 dias", ate: Infinity },
+] as const;
+export type FaixaAtraso = (typeof FAIXAS_ATRASO)[number]["chave"];
+
+/** Inadimplência: contas a receber vencidas e não pagas, por faixa de atraso e por cliente. */
+export async function inadimplencia(ctx: Contexto, agora = new Date()) {
+  exigirPerfil(ctx, ...GEREM);
+  const db = dbDaEmpresa(ctx.empresaId);
+  const lista = await db.lancamento.findMany({
+    where: { tipo: "RECEITA", pagoEm: null, canceladoEm: null, vencimento: { lt: agora } },
+    orderBy: { vencimento: "asc" },
+    take: 2000,
+  });
+  const clientes = await db.cliente.findMany({ where: { id: { in: [...new Set(lista.flatMap((l) => (l.clienteId ? [l.clienteId] : [])))] } }, select: { id: true, nome: true } });
+  const itens = lista.map((l) => {
+    const diasAtraso = Math.max(1, Math.floor((agora.getTime() - l.vencimento!.getTime()) / 86_400_000));
+    return {
+      id: l.id, descricao: l.descricao, referencia: l.referencia, categoria: l.categoria, valorCentavos: l.valorCentavos, vencimento: l.vencimento!,
+      clienteId: l.clienteId, cliente: clientes.find((c) => c.id === l.clienteId)?.nome ?? "Sem cliente",
+      diasAtraso, faixa: FAIXAS_ATRASO.find((f) => diasAtraso <= f.ate)!.chave as FaixaAtraso,
+    };
+  });
+  const faixas = FAIXAS_ATRASO.map((f) => {
+    const xs = itens.filter((i) => i.faixa === f.chave);
+    return { chave: f.chave as FaixaAtraso, rotulo: f.rotulo, quantidade: xs.length, valorCentavos: xs.reduce((s, i) => s + i.valorCentavos, 0) };
+  });
+  const mapa = new Map<string, { clienteId: string | null; nome: string; quantidade: number; valorCentavos: number; maiorAtrasoDias: number }>();
+  for (const i of itens) {
+    const c = mapa.get(i.cliente) ?? { clienteId: i.clienteId, nome: i.cliente, quantidade: 0, valorCentavos: 0, maiorAtrasoDias: 0 };
+    c.quantidade++; c.valorCentavos += i.valorCentavos; c.maiorAtrasoDias = Math.max(c.maiorAtrasoDias, i.diasAtraso);
+    mapa.set(i.cliente, c);
+  }
+  return {
+    totalCentavos: itens.reduce((s, i) => s + i.valorCentavos, 0),
+    faixas,
+    porCliente: [...mapa.values()].sort((a, b) => b.valorCentavos - a.valorCentavos),
+    itens: itens.sort((a, b) => b.diasAtraso - a.diasAtraso),
+  };
+}
+
 export function conferirPeriodo(de: Date, ate: Date) {
   if (Number.isNaN(de.getTime()) || Number.isNaN(ate.getTime()) || ate <= de) throw new ErroDominio("INVALIDO", "Período inválido.");
   if (ate.getTime() - de.getTime() > PERIODO_MAXIMO_DIAS * DIA) throw new ErroDominio("INVALIDO", `Período de no máximo ${PERIODO_MAXIMO_DIAS} dias.`);

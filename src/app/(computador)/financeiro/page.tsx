@@ -61,7 +61,7 @@ export default async function Financeiro({ searchParams }: PageProps<"/financeir
         <Indicador href={hrefDetalhe("RECEITA", qs)} rotulo="Receita" valor={formatarCentavos(r.receitaCentavos)} detalhe="OS, obras, contratos, laudos e avulsos" />
         <Indicador href={hrefDetalhe("DESPESAS", qs)} rotulo="Custos" valor={formatarCentavos(r.custoCentavos)} detalhe="Material, mão de obra, frota e despesas" />
         <Indicador href={hrefDetalhe("MARGEM", qs)} rotulo="Resultado" valor={formatarCentavos(r.receitaCentavos - r.custoCentavos)} detalhe={r.margem === null ? "Sem receita no período" : `Margem ${percentual(r.margem)}`} tom={r.receitaCentavos - r.custoCentavos < 0 ? "destaque" : "primaria"} />
-        <Indicador href="#lancamentos" rotulo="Contas em aberto" valor={String(abertas.length)} detalhe={`${abertas.filter((a) => a.atrasado).length} vencida(s)`} tom={abertas.some((a) => a.atrasado) ? "destaque" : undefined} />
+        <Indicador href={abertas.some((a) => a.atrasado && a.tipo === "RECEITA") ? "/financeiro/inadimplencia" : "#lancamentos"} rotulo="Contas em aberto" valor={String(abertas.length)} detalhe={`${abertas.filter((a) => a.atrasado).length} vencida(s)`} tom={abertas.some((a) => a.atrasado) ? "destaque" : undefined} />
       </section>
       <div className="grid gap-4 xl:grid-cols-2">
         <Cartao titulo="Por linha de serviço" idTitulo="linhas">

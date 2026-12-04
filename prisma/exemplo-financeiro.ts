@@ -107,6 +107,24 @@ export async function financeiroDeExemplo(empresaId: string, dominio: string, ag
     }
   }
 
+  // Carteira em atraso de exemplo: uma conta em cada faixa (1-30, 31-60, 61-90, 90+) para a tela de inadimplência.
+  // A idade é mantida a cada deploy; conta baixada pelo usuário fica como está.
+  {
+    const ATRASOS = [
+      { cliente: "Academia Força", descricao: "Parcela da troca de quadro – Academia Força (exemplo)", valor: 182_500, dias: 12 },
+      { cliente: "Restaurante Sabor", descricao: "Iluminação de fachada – Restaurante Sabor (exemplo)", valor: 212_000, dias: 47 },
+      { cliente: "Clínica Vida", descricao: "Laudo de SPDA – Clínica Vida (exemplo)", valor: 95_000, dias: 75 },
+      { cliente: "Galpão Logística BH", descricao: "Adequação NR-10 – Galpão Logística BH (exemplo)", valor: 410_000, dias: 128 },
+    ];
+    for (const x of ATRASOS) {
+      const venc = new Date(agora.getTime() - x.dias * DIA);
+      const clienteId = clientes.find((c) => c.nome.startsWith(x.cliente))?.id ?? null;
+      const atual = await prisma.lancamento.findFirst({ where: { empresaId, referencia: "EX-INAD", descricao: x.descricao }, select: { id: true, pagoEm: true, canceladoEm: true } });
+      if (!atual) await prisma.lancamento.create({ data: { empresaId, tipo: "RECEITA", categoria: "Serviços avulsos", descricao: x.descricao, valorCentavos: x.valor, competencia: venc, vencimento: venc, clienteId, criadoPorId: finId, referencia: "EX-INAD" } });
+      else if (!atual.pagoEm && !atual.canceladoEm) await prisma.lancamento.update({ where: { id: atual.id }, data: { competencia: venc, vencimento: venc } });
+    }
+  }
+
   // Abastecimentos da frota (custo por km).
   // Histórico semanal de 3 meses; semanas que já têm abastecimento do veículo ficam como estão.
   {

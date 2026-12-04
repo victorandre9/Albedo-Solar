@@ -133,7 +133,7 @@ export function PainelExecutivo({ v, perfis }: { v: Visao; perfis: readonly Perf
             ["Comissões a pagar", v.vencidas.comissoesCentavos, "Liberadas aos vendedores, ainda não pagas", v.vencidas.comissoesCentavos ? "destaque" : "primaria"],
           ] as const).map(([rot, val, det, tom]) => (
             <div key={rot} className="relative rounded-2xl bg-fundo p-4 hover:bg-borda/40">
-              <dt className="flex items-center justify-between gap-2 text-xs text-texto-suave"><Link prefetch={false} href="/financeiro" className="after:absolute after:inset-0 after:rounded-2xl">{rot}</Link><Selo tom={tom}>{tom === "primaria" ? "Em dia" : "Atenção"}</Selo></dt>
+              <dt className="flex items-center justify-between gap-2 text-xs text-texto-suave"><Link prefetch={false} href={rot === "A receber vencidas" ? "/financeiro/inadimplencia" : "/financeiro"} className="after:absolute after:inset-0 after:rounded-2xl">{rot}</Link><Selo tom={tom}>{tom === "primaria" ? "Em dia" : "Atenção"}</Selo></dt>
               <dd className="mt-1 font-titulo text-2xl font-extrabold">{formatarCentavos(val)}</dd>
               <dd className="text-xs text-texto-suave">{det}</dd>
             </div>
