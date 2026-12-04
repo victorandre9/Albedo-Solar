@@ -34,7 +34,7 @@ export default async function Item({ params }: PageProps<"/estoque/[id]">) {
   return (
     <>
       <CabecalhoPagina sobretitulo={item.tipo === "SERVICO" ? "Catálogo · Serviço" : "Catálogo · Produto"} titulo={item.nome} acoes={<BotaoLink href={`/estoque?tipo=${item.tipo}`} variante="contorno">Voltar</BotaoLink>} />
-      <div className="grid gap-4 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-5">
         <Cartao titulo="Dados" idTitulo="dados" className="xl:col-span-3">
           <Formulario acao={salvarItem} className="flex flex-col gap-3" rotulo="Dados do item">
             <input type="hidden" name="id" value={item.id} />

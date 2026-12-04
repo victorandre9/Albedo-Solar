@@ -42,7 +42,7 @@ export default async function Orcamento({ params }: PageProps<"/comercial/orcame
         titulo={o.titulo}
         acoes={<BotaoLink href="/comercial/orcamentos" variante="contorno">Voltar</BotaoLink>}
       />
-      <div className="grid gap-4 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
         {o.opcoes.map((op) => (
           <Cartao key={op.id} titulo={op.nome} idTitulo={`o-${op.id}`} className={op.id === o.opcaoAprovadaId ? "border-2 border-primaria" : ""}>
             {op.id === o.opcaoAprovadaId && <p className="mb-2"><Selo tom="primaria">Opção aprovada</Selo></p>}
@@ -57,7 +57,7 @@ export default async function Orcamento({ params }: PageProps<"/comercial/orcame
           </Cartao>
         ))}
       </div>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Cartao titulo="Envio" idTitulo="envio">
           <dl className="mb-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
             <dt className="text-texto-suave">Vendedor</dt><dd>{o.vendedor.nome}</dd>
@@ -86,7 +86,7 @@ export default async function Orcamento({ params }: PageProps<"/comercial/orcame
             {o.status === "ENVIADO" && (
               <>
                 <Cartao titulo="Registrar retorno" idTitulo="retorno">
-                  <Formulario acao={acaoOrcamento} className="grid gap-3 sm:grid-cols-2" rotulo="Registrar retorno">
+                  <Formulario acao={acaoOrcamento} className="grid grid-cols-1 gap-3 sm:grid-cols-2" rotulo="Registrar retorno">
                     <input type="hidden" name="id" value={o.id} /><input type="hidden" name="acao" value="retorno" />
                     <Campo rotulo="Próximo contato" nome="proximoContatoEm" nomeErro="proximoContatoEm" type="date" required />
                     <Campo rotulo="O que foi conversado" nome="nota" />
@@ -94,7 +94,7 @@ export default async function Orcamento({ params }: PageProps<"/comercial/orcame
                   </Formulario>
                 </Cartao>
                 {veMargem && <Cartao titulo="Cliente aprovou por outro meio" idTitulo="aprovar">
-                  <Formulario acao={acaoOrcamento} className="grid gap-3 sm:grid-cols-2" rotulo="Registrar aprovação">
+                  <Formulario acao={acaoOrcamento} className="grid grid-cols-1 gap-3 sm:grid-cols-2" rotulo="Registrar aprovação">
                     <input type="hidden" name="id" value={o.id} /><input type="hidden" name="acao" value="aprovar" />
                     <Selecao rotulo="Opção" nome="opcaoId" opcoes={o.opcoes.map((x) => ({ valor: x.id, rotulo: `${x.nome} · ${formatarCentavos(x.totais.totalCentavos)}` }))} />
                     <Selecao rotulo="Como" nome="via" opcoes={[{ valor: "ASSINATURA", rotulo: "Assinatura" }, { valor: "WHATSAPP", rotulo: "WhatsApp" }, { valor: "TELEFONE", rotulo: "Telefone" }]} />

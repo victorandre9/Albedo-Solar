@@ -90,16 +90,16 @@ export function Indicador({
   const anel = progresso != null;
   // @container: o cartão se ajusta à própria largura (estreito: sem ícone; mais estreito: sem anel).
   return (
-    <div className={`relevo relative min-w-0 rounded-2xl border border-borda p-4 moderno:@container ${cores} ${href ? "hover:border-borda-forte" : ""}`}>
+    <div className={`relevo relative min-w-0 rounded-2xl border border-borda p-4 @container ${cores} ${href ? "hover:border-borda-forte" : ""}`}>
       <div className="moderno:flex moderno:items-center moderno:gap-4">
         {Icone && (
-          <span aria-hidden="true" className="hidden size-12 shrink-0 items-center justify-center rounded-2xl bg-primaria-suave text-primaria-texto moderno:flex moderno:@max-[19rem]:hidden">
+          <span aria-hidden="true" className="hidden size-12 shrink-0 items-center justify-center rounded-2xl caixa-icone moderno:flex moderno:@max-[19rem]:hidden">
             <Icone size={24} strokeWidth={1.8} />
           </span>
         )}
         <div className={`min-w-0 flex-1 ${Icone ? "moderno:border-l moderno:border-borda moderno:pl-4 moderno:@max-[19rem]:border-l-0 moderno:@max-[19rem]:pl-0" : ""}`}>
           <p className={`text-[13px] font-medium moderno:text-[15px] moderno:text-texto ${tom ? "" : "text-texto-suave"}`}>{href ? <Link prefetch={false} href={href} className="after:absolute after:inset-0 after:rounded-2xl">{rotulo} <span aria-hidden="true">→</span></Link> : rotulo}</p>
-          <p className="numeros mt-1.5 font-titulo text-[24px] leading-tight font-bold tracking-tight text-texto moderno:mt-0.5 moderno:text-[28px] moderno:font-extrabold moderno:@max-[16rem]:text-[24px]">{valor}</p>
+          <p className="numeros mt-1.5 font-titulo text-[24px] leading-tight font-bold tracking-tight text-texto moderno:mt-0.5 moderno:text-[28px] moderno:font-extrabold moderno:@max-[16rem]:text-[24px] @max-[12rem]:text-[20px] [overflow-wrap:anywhere]">{valor}</p>
           <p className={`mt-1.5 text-xs moderno:mt-0.5 moderno:text-[13px] moderno:text-texto-suave ${tom ? "" : "text-texto-suave"}`}>{detalhe}</p>
         </div>
         {anel && (
@@ -115,7 +115,7 @@ export function Indicador({
 /** Abas de uma seção (links). Clássico: botões soltos. Moderno: faixa de vidro que rola de lado no celular. */
 export function AbasSecao({ rotulo, abas, atual, className = "" }: { rotulo: string; abas: { href: string; rotulo: string }[]; atual: string; className?: string }) {
   return (
-    <nav aria-label={rotulo} className={`flex flex-wrap gap-2 moderno:vidro-flutuante moderno:max-w-full moderno:flex-nowrap moderno:gap-1 moderno:self-start moderno:overflow-x-auto moderno:rounded-2xl moderno:p-1 ${className}`}>
+    <nav aria-label={rotulo} className={`flex flex-wrap gap-2 moderno:vidro-flutuante moderno:max-w-full moderno:gap-1 moderno:self-start moderno:rounded-3xl moderno:p-1 ${className}`}>
       {abas.map((a) => (
         <Link
           key={a.href}
@@ -123,7 +123,7 @@ export function AbasSecao({ rotulo, abas, atual, className = "" }: { rotulo: str
           aria-current={a.href === atual ? "page" : undefined}
           className={`inline-flex min-h-11 shrink-0 items-center rounded-xl px-4 text-sm font-semibold whitespace-nowrap transition-colors duration-200 ${
             a.href === atual
-              ? "relevo fundo-primaria-suave text-primaria-texto moderno:fundo-selecao moderno:shadow-none"
+              ? "classico:relevo fundo-primaria-suave text-primaria-texto moderno:fundo-selecao"
               : "border border-borda bg-superficie moderno:border-transparent moderno:bg-transparent moderno:text-texto-suave moderno:hover:text-texto"
           }`}
         >

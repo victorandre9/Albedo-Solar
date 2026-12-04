@@ -20,7 +20,7 @@ export default async function Usuario({ params }: PageProps<"/configuracoes/usua
   return (
     <>
       <CabecalhoPagina sobretitulo="Configurações · Usuários" titulo={u.nome} acoes={<BotaoLink href="/configuracoes/usuarios" variante="contorno">Voltar</BotaoLink>} />
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Cartao titulo="Dados e perfis" idTitulo="dados">
           <Formulario acao={editarUsuario} className="flex flex-col gap-3" rotulo="Dados do usuário">
             <>

@@ -38,7 +38,7 @@ export default async function Lead({ params }: PageProps<"/comercial/leads/[id]"
         titulo={l.nome}
         acoes={<>{zap && <BotaoLink href={zap} variante="contorno">WhatsApp</BotaoLink>}<BotaoLink href="/comercial" variante="contorno">Voltar</BotaoLink></>}
       />
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Cartao titulo="Dados" idTitulo="dados">
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
             <dt className="text-texto-suave">Responsável</dt><dd>{l.responsavel?.nome ?? "—"}</dd>

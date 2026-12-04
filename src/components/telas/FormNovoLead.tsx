@@ -5,7 +5,7 @@ import { novoLead } from "@/app/(computador)/comercial/acoes";
 
 export function FormNovoLead({ linhas }: { linhas: { id: string; nome: string }[] }) {
   return (
-    <Formulario acao={novoLead} className="grid gap-3 sm:grid-cols-2" rotulo="Novo lead">
+    <Formulario acao={novoLead} className="grid grid-cols-1 gap-3 sm:grid-cols-2" rotulo="Novo lead">
       <div className="sm:col-span-2"><Campo rotulo="Nome" nome="nome" required idCampo="lead-nome" /></div>
       <Selecao rotulo="Origem" nome="origem" opcoes={opcoes(ORIGEM)} defaultValue="WHATSAPP" idCampo="lead-origem" />
       <Selecao rotulo="Linha de serviço" nome="linhaId" vazio="Não definido" opcoes={linhas.map((l) => ({ valor: l.id, rotulo: l.nome }))} idCampo="lead-linha" />

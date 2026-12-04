@@ -24,7 +24,7 @@ export default async function Escala() {
     <>
       <CabecalhoPagina sobretitulo="Plantão" titulo="Escala de plantão" />
       <AbasAtendimento atual="/atendimento/escala" />
-      <div className="grid gap-4 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-5">
         <Cartao titulo="Próximos 14 dias" idTitulo="escala" className="xl:col-span-3">
           {escala.length === 0 ? <p className="text-texto-suave">Nenhum técnico escalado.</p> : (
             <ul className="divide-y divide-borda">

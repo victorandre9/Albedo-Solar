@@ -58,7 +58,7 @@ export default async function FichaCliente({ params }: PageProps<"/clientes/[id]
           </>
         }
       />
-      <div className="grid gap-4 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-5">
         <div className="flex flex-col gap-4 xl:col-span-3">
           <Cartao titulo={`Imóveis (${c.imoveis.length})`} idTitulo="imoveis">
             {c.imoveis.length === 0 && <p className="text-texto-suave">Nenhum endereço cadastrado.</p>}
@@ -121,7 +121,7 @@ export default async function FichaCliente({ params }: PageProps<"/clientes/[id]
         </Cartao>
         {externos.length > 0 && (
           <Cartao titulo="Agendar visita do vendedor externo" idTitulo="agendar-externo">
-            <Formulario acao={agendarParaExterno} className="grid gap-3 sm:grid-cols-2" rotulo="Agendar visita do vendedor externo">
+            <Formulario acao={agendarParaExterno} className="grid grid-cols-1 gap-3 sm:grid-cols-2" rotulo="Agendar visita do vendedor externo">
               <input type="hidden" name="clienteId" value={c.id} />
               <Selecao rotulo="Vendedor externo" nome="paraVendedorId" idCampo="agendar-externo-vendedor" opcoes={externos.map((v) => ({ valor: v.id, rotulo: v.nome }))} defaultValue={externos.find((v) => v.id === c.donoId)?.id ?? externos[0].id} />
               <Campo rotulo="Objetivo" nome="objetivo" idCampo="agendar-externo-objetivo" placeholder="Ex.: apresentar proposta" />

@@ -83,7 +83,7 @@ export function CartaoMetaVisual({ titulo, progresso, dinheiro, acabamento = "pa
   const ritmo = progresso.porDia != null ? `${porDiaTexto(progresso.porDia, dinheiro)}${dinheiro || progresso.porDia >= 1 ? "/dia" : ""}` : "—";
   return (
     <article className={`${CAIXA[acabamento]} relative flex min-w-0 flex-col gap-3.5 rounded-3xl p-4 ${href ? "hover:border-borda-forte" : ""}`}>
-      <header className="flex items-center justify-between gap-2">
+      <header className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-[12px] font-bold tracking-wide text-texto-suave uppercase"><TituloLink titulo={titulo} href={href} /></h3>
         <Selo tom={s.tom}>{s.rotulo}</Selo>
       </header>
@@ -158,7 +158,7 @@ export function DestaqueMeta({ titulo, progresso, dinheiro, legenda, href }: { t
             <Selo tom={s.tom}>{s.rotulo}</Selo>
           </header>
           <div>
-            <p className="numeros font-titulo text-[44px] leading-none font-extrabold tracking-tight">{fmt(progresso.realizado)}</p>
+            <p className="numeros font-titulo text-[clamp(2rem,9vw,2.75rem)] leading-none font-extrabold tracking-tight">{fmt(progresso.realizado)}</p>
             <p className="numeros mt-2 text-sm text-texto-suave">{temMeta ? <>de <b className="text-texto">{fmt(progresso.meta)}</b> {legenda ?? "de meta no mês"}</> : "Meta ainda não definida"}</p>
             {href && <Link prefetch={false} href={href} className="inline-flex min-h-11 items-center text-sm font-semibold text-primaria-texto underline">Ver de onde vem →</Link>}
           </div>
@@ -172,7 +172,7 @@ export function DestaqueMeta({ titulo, progresso, dinheiro, legenda, href }: { t
         {temMeta && <div className="self-center"><Anel pct={progresso.pct ?? 0} tamanho={140} /></div>}
       </div>
       {temMeta && (
-        <dl className="grid grid-cols-2 divide-borda border-t border-borda bg-fundo/60 lg:grid-cols-4 lg:divide-x">
+        <dl className="grid grid-cols-1 divide-borda border-t border-borda bg-fundo/60 min-[400px]:grid-cols-2 lg:grid-cols-4 lg:divide-x">
           {apoios.map(([r, v]) => (
             <div key={r} className="px-6 py-4">
               <dt className="text-[11px] font-bold tracking-[0.08em] text-texto-suave uppercase">{r}</dt>
@@ -194,7 +194,7 @@ export function ResumoMinhaMeta({ cartoes, href }: { cartoes: { indicador: strin
   const fmt = (n: number) => formatarValor(n, principal.dinheiro);
   return (
     <article className="relevo relative flex flex-col gap-2.5 rounded-[18px] border border-borda bg-superficie px-4 py-3.5 hover:border-borda-forte">
-      <header className="flex items-center justify-between gap-2">
+      <header className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-semibold"><Link href={href} className="after:absolute after:inset-0 after:rounded-[18px]">Minha meta do mês <span aria-hidden="true" className="text-primaria-texto">→</span></Link></h2>
         <Selo tom={s.tom}>{s.rotulo}</Selo>
       </header>

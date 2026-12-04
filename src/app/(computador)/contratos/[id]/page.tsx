@@ -23,7 +23,7 @@ export default async function Contrato({ params }: PageProps<"/contratos/[id]">)
   return (
     <>
       <CabecalhoPagina sobretitulo={<Link href="/contratos" className="underline">Contratos</Link>} titulo={`Contrato nº ${c.numero}: ${c.titulo}`} />
-      <div className="grid gap-4 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-5">
         <Cartao titulo="Dados" idTitulo="dados" className="xl:col-span-3">
           <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div><dt className="text-sm text-texto-suave">Cliente</dt><dd className="font-semibold">{c.cliente?.nome}</dd></div>

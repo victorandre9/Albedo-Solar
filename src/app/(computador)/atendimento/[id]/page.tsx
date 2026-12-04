@@ -38,7 +38,7 @@ export default async function Chamado({ params }: PageProps<"/atendimento/[id]">
         titulo={c.sintoma}
         acoes={<><BotaoLink href={`tel:${c.telefone}`} variante="contorno"><Phone aria-hidden="true" size={18} /> Ligar</BotaoLink><BotaoLink href="/atendimento" variante="contorno">Fila</BotaoLink></>}
       />
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Cartao titulo="Atendimento" idTitulo="dados">
           {!["RESOLVIDO", "CANCELADO", "NO_LOCAL"].includes(c.status) && (
             <p className="mb-3 text-sm">Promessa de chegada: <Cronometro segundosRestantes={Math.round((c.prazoChegada.getTime() - agora) / 1000)} className="text-lg" /></p>

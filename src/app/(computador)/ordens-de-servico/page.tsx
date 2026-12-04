@@ -37,7 +37,7 @@ export default async function Agenda({ searchParams }: PageProps<"/ordens-de-ser
         <Indicador icone={BadgeCheck} progresso={m.concluidas ? m.primeiraVisita : null} rotulo="Resolvido na 1ª visita" valor={m.concluidas ? `${Math.round(m.primeiraVisita * 100)}%` : "—"} detalhe="OS sem retorno na janela" tom="primaria" />
         <Indicador icone={RotateCcw} progresso={m.concluidas ? m.retrabalho : null} rotulo="Retrabalho" valor={m.concluidas ? `${Math.round(m.retrabalho * 100)}%` : "—"} detalhe={`${m.retornos} retornos`} tom={m.retrabalho > 0.05 ? "destaque" : undefined} />
       </section>
-      <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
         {agenda.map((t) => (
           <Cartao key={t.id} titulo={t.nome} idTitulo={`t-${t.id}`}>
             {t.ordens.length === 0 ? <p className="text-sm text-texto-suave">Livre.</p> : (

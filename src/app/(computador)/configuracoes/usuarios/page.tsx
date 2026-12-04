@@ -21,7 +21,7 @@ export default async function Usuarios() {
     <>
       <CabecalhoPagina sobretitulo="Configurações" titulo="Usuários" />
       <AbasConfiguracao atual="/configuracoes/usuarios" />
-      <div className="grid gap-4 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-5">
         <Cartao titulo={`Equipe (${usuarios.length})`} idTitulo="equipe" className="xl:col-span-3">
           <ul className="divide-y divide-borda">
             {usuarios.map((u) => (

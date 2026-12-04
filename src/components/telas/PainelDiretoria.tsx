@@ -20,7 +20,7 @@ const min = (x: number | null) => (x == null ? "—" : `${Math.round(x)} min`);
 
 function Area({ id, titulo, href, rotuloLink, children }: { id: string; titulo: string; href: string; rotuloLink: string; children: ReactNode }) {
   return (
-    <section aria-labelledby={id} className="relevo flex min-w-0 flex-col gap-4 rounded-3xl border border-borda bg-superficie p-5">
+    <section aria-labelledby={id} className="relevo flex min-w-0 flex-col gap-4 rounded-3xl border border-borda bg-superficie p-5 @container">
       <header className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 id={id} className="font-titulo text-base font-extrabold tracking-tight">{titulo}</h3>
         <Link prefetch={false} href={href} className="inline-flex min-h-11 items-center text-sm font-semibold underline">{rotuloLink}</Link>
@@ -33,16 +33,16 @@ function Area({ id, titulo, href, rotuloLink, children }: { id: string; titulo: 
 /** Número do raio-x; com `href`, o cartão inteiro abre a tela de onde o número vem. */
 function Numero({ rotulo, valor, detalhe, tom, href }: { rotulo: string; valor: string; detalhe?: string; tom?: Tom; href?: string }) {
   return (
-    <div className={`relative min-w-0 rounded-2xl bg-fundo p-3 ${href ? "hover:bg-borda/40" : ""}`}>
+    <div className={`relative min-w-0 rounded-2xl bg-fundo p-3 @container ${href ? "hover:bg-borda/40" : ""}`}>
       <dt className="flex items-center justify-between gap-1 text-[11px] font-semibold tracking-wide text-texto-suave uppercase">{href ? <Link prefetch={false} href={href} className="after:absolute after:inset-0 after:rounded-2xl">{rotulo}</Link> : rotulo}</dt>
-      <dd className="numeros mt-0.5 flex flex-wrap items-center gap-2 text-xl font-extrabold">{valor}{tom && <Selo tom={tom}>{tom === "perigo" ? "Atenção" : tom === "destaque" ? "Acompanhar" : "OK"}</Selo>}</dd>
+      <dd className="numeros mt-0.5 flex flex-wrap items-center gap-2 text-xl font-extrabold @max-[10rem]:text-base">{valor}{tom && <Selo tom={tom}>{tom === "perigo" ? "Atenção" : tom === "destaque" ? "Acompanhar" : "OK"}</Selo>}</dd>
       {detalhe && <dd className="text-[11.5px] text-texto-suave">{detalhe}</dd>}
     </div>
   );
 }
 
 function Grade({ children }: { children: ReactNode }) {
-  return <dl className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">{children}</dl>;
+  return <dl className="grid grid-cols-1 gap-2.5 @[18rem]:grid-cols-2 @2xl:grid-cols-4">{children}</dl>;
 }
 
 /** Linha de ranking com avatar, barra e percentual na cor da faixa. */
@@ -52,7 +52,7 @@ function LinhaPessoa({ nome, pct: p, detalhe }: { nome: string; pct: number | nu
     <li className="flex items-center gap-3 py-2">
       <span aria-hidden="true" className="fundo-primaria-suave grid size-9 shrink-0 place-items-center rounded-full text-xs font-bold text-primaria-texto">{iniciais(nome)}</span>
       <div className="min-w-0 flex-1">
-        <p className="flex items-baseline justify-between gap-2 text-sm"><span className="truncate font-semibold">{nome}</span><span className="numeros shrink-0 text-xs text-texto-suave">{detalhe}</span></p>
+        <p className="flex flex-wrap items-baseline justify-between gap-x-2 text-sm"><span className="min-w-0 truncate font-semibold">{nome}</span><span className="numeros min-w-0 text-xs text-texto-suave">{detalhe}</span></p>
         <div className="mt-1 h-1.5 rounded-full bg-fundo"><div className={`h-full rounded-full ${f.barra}`} style={{ width: `${Math.min(100, (p ?? 0) * 100)}%` }} /></div>
       </div>
       <span className="numeros w-11 shrink-0 text-right text-sm font-bold">{pct(p)}</span>
@@ -76,12 +76,12 @@ export function RaioXComercial({ c, mes }: { c: Comercial; mes: string }) {
         <Numero href={`/comercial/desempenho?mes=${mes}`} rotulo="Projeção" valor={formatarCentavos(fat.projecao)} detalhe="No ritmo atual" tom={fat.meta && fat.projecao < fat.meta ? "destaque" : undefined} />
         <Numero href="/comercial/funil" rotulo="Proposta → venda" valor={pct(c.funil[3].conversao)} detalhe="Conversão do mês" />
       </Grade>
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div>
           <h4 className="text-[11px] font-bold tracking-wide text-texto-suave uppercase">Funil do mês</h4>
           <ol className="mt-2 flex flex-col gap-1.5">
             {c.funil.map((f) => (
-              <li key={f.nome} className="grid grid-cols-[1fr_auto] items-center gap-x-2 text-sm">
+              <li key={f.nome} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 text-sm">
                 <span>{f.nome}</span>
                 <span className="numeros font-bold">{f.quantidade}{f.conversao != null && <span className="ml-1 text-xs font-normal text-texto-suave">({pct(f.conversao)})</span>}</span>
                 <div className="col-span-2 h-1.5 rounded-full bg-fundo"><div className="fundo-marca h-full rounded-full" style={{ width: `${(f.quantidade / maior) * 100}%` }} /></div>
@@ -163,7 +163,7 @@ export function DecidaHoje({ itens }: { itens: { destaque: string; texto: string
   return (
     <section aria-labelledby="decida" className="relevo flex flex-col gap-3 rounded-3xl border border-borda bg-superficie p-5">
       <h2 id="decida" className="font-titulo text-lg font-extrabold tracking-tight">Decida hoje</h2>
-      <ul className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">
         {itens.map((i) => (
           <li key={i.href + i.destaque}>
             <Link prefetch={false} href={i.href} className="flex min-h-11 items-center gap-3 rounded-2xl bg-fundo px-4 py-3 text-sm hover:bg-borda/40">

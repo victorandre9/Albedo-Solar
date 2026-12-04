@@ -32,7 +32,7 @@ export default async function Pagina({ searchParams }: PageProps<"/painel/metas"
         </p>
         <Formulario acao={salvarMetasGerais} rotulo="Metas gerais do mês">
           <input type="hidden" name="mes" value={mes} />
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
             {METAS_GERAIS.map((g) => {
               const v = atuais[g.chave];
               return (

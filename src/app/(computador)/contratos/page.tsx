@@ -47,7 +47,7 @@ export default async function Contratos({ searchParams }: PageProps<"/contratos"
           <Indicador rotulo="Suspensos" valor={String(lista.filter((c) => c.status === "SUSPENSO").length)} detalhe="Sem OS nem receita" tom={lista.some((c) => c.status === "SUSPENSO") ? "destaque" : undefined} />
         </section>
       )}
-      <div className="grid gap-4 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-5">
         <Cartao titulo="Contratos" idTitulo="lista" className="xl:col-span-3">
           {lista.length === 0 ? <p className="text-texto-suave">Nenhum contrato aqui.</p> : (
             <ul className="divide-y divide-borda">

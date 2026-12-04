@@ -28,7 +28,7 @@ export default async function Orgaos() {
         {ind.length === 0 ? <Indicador rotulo="Dias parados em órgão" valor="—" detalhe="Sem processos nos últimos 90 dias" /> :
           ind.map((i) => <Indicador key={i.orgao} rotulo={`${rotulo(i.orgao)}: dias esperando`} valor={String(i.processos ? Math.round(i.diasOrgao / i.processos) : 0)} detalhe={`média por processo · ${i.diasNossos} dias em exigência conosco`} />)}
       </section>
-      <div className="grid gap-4 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-5">
         <Cartao titulo="Processos abertos" idTitulo="abertos" className="xl:col-span-3">
           {lista.length === 0 ? <p className="text-texto-suave">Nenhum processo aberto.</p> : (
             <ul className="divide-y divide-borda">

@@ -108,18 +108,35 @@ export function CartaoPlacar({ item }: { item: ItemPlacar }) {
   );
 }
 
-/** Contagem por situação: quantas metas estão bem, em atenção e fora. */
-export function ResumoPlacar({ p }: { p: Placar }) {
-  const com = p.itens.filter((i) => i.atual.meta != null && i.atual.realizado != null);
-  const bem = com.filter((i) => i.atual.tom === "secundaria" || i.atual.tom === "primaria").length;
-  const atencao = com.filter((i) => i.atual.tom === "destaque").length;
-  const fora = com.filter((i) => i.atual.tom === "perigo").length;
-  const caixas = [
-    { rotulo: "Metas acompanhadas", valor: com.length, detalhe: `${p.itens.length - com.length} indicador(es) sem meta ou sem dados`, cor: "bg-texto-suave/40" },
-    { rotulo: "No caminho", valor: bem, detalhe: "Batidas, no ritmo ou dentro do teto", cor: "bg-primaria" },
-    { rotulo: "Atenção", valor: atencao, detalhe: "Abaixo do ritmo ou no limite do teto", cor: "bg-destaque" },
-    { rotulo: "Fora da meta", valor: fora, detalhe: "Agir agora", cor: "bg-perigo" },
+export type SituacaoPlacar = "todas" | "bem" | "atencao" | "fora";
+export const SITUACOES_PLACAR: readonly SituacaoPlacar[] = ["todas", "bem", "atencao", "fora"];
+const NOME_SITUACAO: Record<SituacaoPlacar, string> = { todas: "Metas acompanhadas", bem: "No caminho", atencao: "Atenção", fora: "Fora da meta" };
+
+/** Metas com meta e dados no mês, na situação pedida (mesma regra da contagem do resumo). */
+export function filtrarPorSituacao(itens: ItemPlacar[], s: SituacaoPlacar): ItemPlacar[] {
+  const com = itens.filter((i) => i.atual.meta != null && i.atual.realizado != null);
+  if (s === "bem") return com.filter((i) => i.atual.tom === "secundaria" || i.atual.tom === "primaria");
+  if (s === "atencao") return com.filter((i) => i.atual.tom === "destaque");
+  if (s === "fora") return com.filter((i) => i.atual.tom === "perigo");
+  return com;
+}
+
+/**
+ * Contagem por situação: quantas metas estão bem, em atenção e fora.
+ * Com `href`, cada quadrado abre a lista dessas metas logo abaixo (`?situacao=`).
+ */
+export function ResumoPlacar({ p, href, situacao }: { p: Placar; href?: string; situacao?: SituacaoPlacar }) {
+  const com = filtrarPorSituacao(p.itens, "todas");
+  const bem = filtrarPorSituacao(p.itens, "bem").length;
+  const atencao = filtrarPorSituacao(p.itens, "atencao").length;
+  const fora = filtrarPorSituacao(p.itens, "fora").length;
+  const caixas: { chave: SituacaoPlacar; valor: number; detalhe: string; cor: string }[] = [
+    { chave: "todas", valor: com.length, detalhe: `${p.itens.length - com.length} indicador(es) sem meta ou sem dados`, cor: "bg-texto-suave/40" },
+    { chave: "bem", valor: bem, detalhe: "Batidas, no ritmo ou dentro do teto", cor: "bg-primaria" },
+    { chave: "atencao", valor: atencao, detalhe: "Abaixo do ritmo ou no limite do teto", cor: "bg-destaque" },
+    { chave: "fora", valor: fora, detalhe: "Agir agora", cor: "bg-perigo" },
   ];
+  const link = (s: SituacaoPlacar) => `${href}${href?.includes("?") ? "&" : "?"}situacao=${s}#metas-filtradas`;
   return (
     <section aria-label="Resumo das metas" className="relevo overflow-hidden rounded-3xl border border-borda bg-superficie">
       <div aria-hidden="true" className="fundo-marca h-1" />
@@ -135,16 +152,46 @@ export function ResumoPlacar({ p }: { p: Placar }) {
             <div className="bg-perigo" style={{ width: `${(fora / com.length) * 100}%` }} />
           </div>
         )}
-        <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {caixas.map((c) => (
-            <div key={c.rotulo} className="rounded-2xl bg-fundo p-3.5">
-              <dt className="flex items-center gap-2 text-xs font-semibold text-texto-suave"><span aria-hidden="true" className={`size-2.5 rounded-full ${c.cor}`} />{c.rotulo}</dt>
-              <dd className="numeros font-titulo text-3xl font-extrabold">{c.valor}</dd>
-              <dd className="text-[11.5px] text-texto-suave">{c.detalhe}</dd>
-            </div>
-          ))}
+        <dl className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 lg:grid-cols-4">
+          {caixas.map((c) => {
+            const ativo = situacao === c.chave;
+            return (
+              <div key={c.chave} className={`relative min-w-0 rounded-2xl p-3.5 transition-colors ${ativo ? "fundo-selecao" : "bg-fundo"} ${href ? "hover:brightness-[0.97]" : ""}`}>
+                <dt className="flex items-center gap-2 text-xs font-semibold text-texto-suave">
+                  <span aria-hidden="true" className={`size-2.5 shrink-0 rounded-full ${c.cor}`} />
+                  {href ? (
+                    <Link prefetch={false} href={link(c.chave)} aria-current={ativo ? "true" : undefined} className="after:absolute after:inset-0 after:rounded-2xl">
+                      {NOME_SITUACAO[c.chave]} <span aria-hidden="true">→</span>
+                    </Link>
+                  ) : NOME_SITUACAO[c.chave]}
+                </dt>
+                <dd className="numeros font-titulo text-3xl font-extrabold">{c.valor}</dd>
+                <dd className="text-[11.5px] text-texto-suave">{c.detalhe}</dd>
+              </div>
+            );
+          })}
         </dl>
       </div>
+    </section>
+  );
+}
+
+/** Lista das metas na situação escolhida no resumo, com o cartão de cada uma (que abre de onde vem o número). */
+export function MetasFiltradas({ p, situacao, limpar }: { p: Placar; situacao: SituacaoPlacar; limpar: string }) {
+  const itens = filtrarPorSituacao(p.itens, situacao);
+  return (
+    <section id="metas-filtradas" aria-labelledby="metas-filtradas-titulo" className="flex scroll-mt-24 flex-col gap-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="metas-filtradas-titulo" className="font-titulo text-lg font-extrabold tracking-tight">{NOME_SITUACAO[situacao]}: {itens.length} meta(s)</h2>
+        <Link prefetch={false} href={limpar} className="inline-flex min-h-11 items-center text-sm font-semibold text-primaria-texto underline">Fechar lista</Link>
+      </div>
+      {itens.length ? (
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-4">
+          {itens.map((i) => <CartaoPlacar key={i.chave} item={i} />)}
+        </div>
+      ) : (
+        <p className="rounded-2xl border border-borda bg-superficie p-4 text-sm text-texto-suave">Nenhuma meta nessa situação no mês.</p>
+      )}
     </section>
   );
 }
@@ -157,7 +204,7 @@ const LINK_AREA: Record<Area, { href: string; rotulo: string }> = {
 };
 
 /** Metas de uma área: um cartão com gráfico por indicador. */
-export function PlacarArea({ p, area, link = true }: { p: Placar; area: Area; link?: boolean }) {
+export function PlacarArea({ p, area, link = true, linkFerramentas = false }: { p: Placar; area: Area; link?: boolean; linkFerramentas?: boolean }) {
   const itens = p.itens.filter((i) => i.area === area);
   if (!itens.length) return null;
   const id = `placar-${area.toLowerCase()}`;
@@ -173,12 +220,12 @@ export function PlacarArea({ p, area, link = true }: { p: Placar; area: Area; li
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-4">
         {itens.map((i) => <CartaoPlacar key={i.chave} item={i} />)}
       </div>
-      {area === "DESPERDICIO" && p.desperdicio && <ComposicaoDesperdicio d={p.desperdicio} mes={p.mes} />}
+      {area === "DESPERDICIO" && p.desperdicio && <ComposicaoDesperdicio d={p.desperdicio} mes={p.mes} linkFerramentas={linkFerramentas} />}
     </section>
   );
 }
 
-function ComposicaoDesperdicio({ d, mes }: { d: NonNullable<Placar["desperdicio"]>; mes: string }) {
+function ComposicaoDesperdicio({ d, mes, linkFerramentas }: { d: NonNullable<Placar["desperdicio"]>; mes: string; linkFerramentas: boolean }) {
   const partes = [
     { rotulo: "Retrabalho (garantia)", valor: d.retrabalhoCentavos, detalhe: `${d.retornos} retorno(s) no mês: material e horas refeitas`, cor: "bg-perigo" },
     { rotulo: "Perdas de estoque", valor: d.perdasEstoqueCentavos, detalhe: "Ajustes de inventário para menos", cor: "bg-destaque" },
@@ -196,7 +243,7 @@ function ComposicaoDesperdicio({ d, mes }: { d: NonNullable<Placar["desperdicio"
           {partes.map((x) => <div key={x.rotulo} className={x.cor} style={{ width: `${(x.valor / total) * 100}%` }} />)}
         </div>
       )}
-      <dl className="grid gap-3 md:grid-cols-4">
+      <dl className="grid grid-cols-1 gap-3 md:grid-cols-4">
         {partes.map((x) => (
           <div key={x.rotulo} className="relative -m-2 rounded-2xl p-2 hover:bg-fundo">
             <dt className="flex items-center gap-2 text-xs font-semibold text-texto-suave"><span aria-hidden="true" className={`size-2.5 rounded-full ${x.cor}`} />
@@ -205,8 +252,10 @@ function ComposicaoDesperdicio({ d, mes }: { d: NonNullable<Placar["desperdicio"
             <dd className="text-[11.5px] text-texto-suave">{x.detalhe}</dd>
           </div>
         ))}
-        <div>
-          <dt className="text-xs font-semibold text-texto-suave">Ferramentas avariadas ou perdidas</dt>
+        <div className={linkFerramentas ? "relative -m-2 rounded-2xl p-2 hover:bg-fundo" : ""}>
+          <dt className="text-xs font-semibold text-texto-suave">
+            {linkFerramentas ? <Link prefetch={false} href="/ferramentas" className="after:absolute after:inset-0">Ferramentas avariadas ou perdidas <span aria-hidden="true">→</span></Link> : "Ferramentas avariadas ou perdidas"}
+          </dt>
           <dd className="numeros text-lg font-extrabold">{d.ferramentasPerdidas}</dd>
           <dd className="text-[11.5px] text-texto-suave">Devoluções com ocorrência no mês</dd>
         </div>

@@ -26,7 +26,7 @@ export default async function Arts({ searchParams }: PageProps<"/laudos/art">) {
       <CabecalhoPagina sobretitulo="Laudos e ART" titulo="Controle de ART" />
       <AbasLaudos atual="/laudos/art" />
       <p className="text-sm text-texto-suave">O registro é feito no site do CREA. Aqui é feito o controle: número, vínculo e baixa.</p>
-      <div className="grid gap-4 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-5">
         <div className="flex flex-col gap-4 xl:col-span-3">
           <Cartao titulo="Sem ART" idTitulo="pendentes">
             {pend.laudos.length + pend.projetos.length === 0 ? <p className="text-texto-suave">Todos os serviços possuem ART.</p> : (

@@ -37,7 +37,7 @@ export default async function NovaOS({ searchParams }: PageProps<"/ordens-de-ser
     <>
       <CabecalhoPagina sobretitulo={orc ? `Da venda #${orc.numero}` : proj ? `Da obra #${proj.numero}` : "Ordens de serviço"} titulo="Nova OS" acoes={<BotaoLink href="/ordens-de-servico" variante="contorno">Cancelar</BotaoLink>} />
       <Cartao>
-        <Formulario acao={novaOS} className="grid gap-3 sm:grid-cols-6" rotulo="Nova OS">
+        <Formulario acao={novaOS} className="grid grid-cols-1 gap-3 sm:grid-cols-6" rotulo="Nova OS">
           {orc && <input type="hidden" name="orcamentoId" value={orc.id} />}
           {proj && <input type="hidden" name="projetoId" value={proj.id} />}
           <div className="sm:col-span-2"><Selecao rotulo="Tipo" nome="tipo" opcoes={opcoes(TIPO_OS).filter((o) => o.valor !== "RETORNO_GARANTIA" && o.valor !== "ATENDIMENTO")} defaultValue={orc ? "INSTALACAO" : "MANUTENCAO"} /></div>

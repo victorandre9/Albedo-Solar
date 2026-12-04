@@ -35,7 +35,7 @@ export default async function EquipeComercial() {
           <BotaoEnviar>Salvar regra</BotaoEnviar>
         </Formulario>
       </Cartao>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {vendedores.map((v) => (
           <Cartao key={v.id} titulo={v.nome} idTitulo={`v-${v.id}`}>
             <p className="mb-3 text-sm text-texto-suave">{papel(v.perfis)} · {v._count.clientesDono} clientes na carteira</p>

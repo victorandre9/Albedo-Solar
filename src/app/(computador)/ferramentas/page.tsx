@@ -27,7 +27,7 @@ export default async function Ferramentas() {
         <Indicador rotulo="Calibração vencendo ou vencida" valor={String(alertas.calibracaoVencendo.length)} detalhe="Próximos 30 dias" tom={alertas.calibracaoVencendo.length ? "destaque" : undefined} />
         <Indicador rotulo="Avariadas ou perdidas" valor={String(alertas.problemas.length)} detalhe="Precisam de decisão" tom={alertas.problemas.length ? "destaque" : undefined} />
       </section>
-      <div className="grid gap-4 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-5">
         <Cartao titulo="Itens" idTitulo="itens" className="xl:col-span-3">
           {lista.length === 0 ? <p className="text-texto-suave">Nada cadastrado.</p> : (
             <ul className="divide-y divide-borda">

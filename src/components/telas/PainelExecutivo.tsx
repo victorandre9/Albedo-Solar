@@ -65,7 +65,7 @@ export function PainelExecutivo({ v, perfis }: { v: Visao; perfis: readonly Perf
           selo={v.obras.atrasadas ? { texto: `${v.obras.atrasadas} atrasada(s)`, tom: "perigo" } : { texto: "Em dia", tom: "primaria" }} />
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <section aria-labelledby="resultado" className="relevo flex flex-col gap-4 rounded-3xl border border-borda bg-superficie p-6">
           <Titulo id="resultado" detalhe="Últimos 3 meses, gerencial; mês atual até hoje">Receita × custo</Titulo>
           <ul className="flex h-56 items-end justify-around gap-6 border-b border-borda px-2">
@@ -125,7 +125,7 @@ export function PainelExecutivo({ v, perfis }: { v: Visao; perfis: readonly Perf
             ["Comissões a pagar", v.vencidas.comissoesCentavos, "Liberadas aos vendedores, ainda não pagas", v.vencidas.comissoesCentavos ? "destaque" : "primaria"],
           ] as const).map(([rot, val, det, tom]) => (
             <div key={rot} className="relative rounded-2xl bg-fundo p-4 hover:bg-borda/40">
-              <dt className="flex items-center justify-between gap-2 text-xs text-texto-suave"><Link prefetch={false} href={rot === "A receber vencidas" ? "/financeiro/inadimplencia" : "/financeiro"} className="after:absolute after:inset-0 after:rounded-2xl">{rot}</Link><Selo tom={tom}>{tom === "primaria" ? "Em dia" : "Atenção"}</Selo></dt>
+              <dt className="flex flex-wrap items-center justify-between gap-2 text-xs text-texto-suave"><Link prefetch={false} href={rot === "A receber vencidas" ? "/financeiro/inadimplencia" : "/financeiro"} className="after:absolute after:inset-0 after:rounded-2xl">{rot}</Link><Selo tom={tom}>{tom === "primaria" ? "Em dia" : "Atenção"}</Selo></dt>
               <dd className="mt-1 font-titulo text-2xl font-extrabold">{formatarCentavos(val)}</dd>
               <dd className="text-xs text-texto-suave">{det}</dd>
             </div>

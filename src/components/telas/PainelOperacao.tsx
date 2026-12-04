@@ -206,7 +206,7 @@ export function PainelEngenharia({ p, podeDefinir }: { p: PainelEng; podeDefinir
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,340px),1fr))] gap-4">
         {p.engenheiros.map((e) => (
           <article key={e.id} className="relevo flex flex-col gap-4 rounded-3xl border border-borda bg-superficie p-5">
-            <header className="flex items-center justify-between gap-2"><Pessoa nome={e.nome} sub="Responsável técnico" />{e.meta.meta > 0 && <Selo tom={SITUACAO[e.meta.situacao].tom}>{SITUACAO[e.meta.situacao].rotulo}</Selo>}</header>
+            <header className="flex flex-wrap items-center justify-between gap-2"><Pessoa nome={e.nome} sub="Responsável técnico" />{e.meta.meta > 0 && <Selo tom={SITUACAO[e.meta.situacao].tom}>{SITUACAO[e.meta.situacao].rotulo}</Selo>}</header>
             <Link prefetch={false} href={hrefDetalhe("LAUDOS", p.mes, { pessoa: e.id })} className="-m-2 rounded-2xl p-2 hover:bg-fundo" aria-label={`Laudos de ${e.nome}: ver de onde vem`}><CelulaMeta p={e.meta} rotulo={`Laudos de ${e.nome}`} /></Link>
             <dl className="numeros grid grid-cols-3 divide-x divide-borda border-t border-borda pt-3 text-center">
               <div><dt className="text-[10.5px] font-semibold tracking-wide text-texto-suave uppercase">Com ART</dt><dd className="font-bold">{pct(e.comArt)}</dd></div>
@@ -218,7 +218,7 @@ export function PainelEngenharia({ p, podeDefinir }: { p: PainelEng; podeDefinir
           </article>
         ))}
       </div>
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <Bloco id="carteira" titulo="Carteira de vencimentos" detalhe={`${formatarCentavos(total)} em renovações`}>
           <ul className="flex flex-col gap-3">
             {faixas.map(([rotulo, f, cor]) => (
@@ -275,7 +275,7 @@ export function PainelAtendimento({ p }: { p: PainelAtd }) {
         <CartaoAlvo href={hrefDetalhe("CHAMADOS", p.mes)} titulo="Tempo até o despacho" valor={t.despachoMedianoMin} alvo={p.metas.despachoMin} menorMelhor texto={minutos(t.despachoMedianoMin)} detalhe={`Mediana do mês · meta ${p.metas.despachoMin} min`} />
         <CartaoNumero href={hrefDetalhe("CHAMADOS", p.mes)} titulo="Chamados no mês" valor={String(t.abertos)} detalhe={`${t.emAberto} em andamento agora · ${t.cancelados} cancelado(s)`} />
       </div>
-      <div className="grid gap-4 xl:grid-cols-[1.4fr_1fr]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1.4fr_1fr]">
         <section aria-labelledby="atendentes" className="relevo overflow-hidden rounded-3xl border border-borda bg-superficie">
           <div className="px-6 pt-5 pb-3"><Titulo id="atendentes" detalhe="Chamados abertos por quem atendeu">Atendentes</Titulo></div>
           <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Atendentes">

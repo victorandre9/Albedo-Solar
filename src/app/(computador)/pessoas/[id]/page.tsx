@@ -44,7 +44,7 @@ export default async function Pessoa({ params, searchParams }: PageProps<"/pesso
         <Indicador rotulo="Plantão (sobreaviso)" valor={horas(esp.totais.sobreavisoMin)} detalhe="Separado da jornada" />
         <Indicador rotulo="Acionado no plantão" valor={horas(esp.totais.acionadoMin)} detalhe="Despacho até resolver" />
       </section>
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <Cartao titulo="Espelho de ponto (gerencial)" idTitulo="espelho" className="xl:col-span-2">
           {esp.dias.length === 0 ? <p className="text-texto-suave">Sem marcações no período.</p> : (
             <div className="overflow-x-auto">

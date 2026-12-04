@@ -61,7 +61,7 @@ export default async function Funil({ searchParams }: PageProps<"/comercial/funi
         </ol>
       </div>
       <Cartao titulo="Novo negócio" idTitulo="novo-neg">
-        <Formulario acao={novoNegocio} className="grid gap-3 sm:grid-cols-4" rotulo="Novo negócio">
+        <Formulario acao={novoNegocio} className="grid grid-cols-1 gap-3 sm:grid-cols-4" rotulo="Novo negócio">
           <input type="hidden" name="linhaId" value={linha.id} />
           <div className="sm:col-span-2"><Campo rotulo="Título" nome="titulo" placeholder="Ex.: Solar 8 kWp" /></div>
           <Selecao rotulo="Cliente" nome="clienteId" vazio="Escolha" opcoes={clientes.itens.map((c) => ({ valor: c.id, rotulo: c.nome }))} />

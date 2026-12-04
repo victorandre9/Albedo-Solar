@@ -43,7 +43,7 @@ export default async function Inadimplencia({ searchParams }: PageProps<"/financ
           {cliente && <li><Link href={link({ faixa })} aria-label="Tirar o filtro de cliente" className="fundo-primaria-suave inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-primaria-texto">{cliente} <span aria-hidden="true">×</span></Link></li>}
         </ul>
       )}
-      <div className="grid gap-4 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-5">
         <Cartao titulo={`Por cliente (${r.porCliente.length})`} idTitulo="por-cliente" className="xl:col-span-2">
           {r.porCliente.length === 0 ? <p className="text-texto-suave">Nenhuma conta vencida. Tudo em dia.</p> : (
             <ul className="divide-y divide-borda">

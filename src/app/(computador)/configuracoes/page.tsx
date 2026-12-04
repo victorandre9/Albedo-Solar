@@ -36,7 +36,7 @@ export default async function Configuracoes() {
       <AbasConfiguracao atual="/configuracoes" />
 
       <Cartao titulo="Empresa" idTitulo="empresa">
-        <Formulario acao={salvarEmpresa} className="grid gap-4 sm:grid-cols-3" rotulo="Configuração da empresa">
+        <Formulario acao={salvarEmpresa} className="grid grid-cols-1 gap-4 sm:grid-cols-3" rotulo="Configuração da empresa">
           <>
               <div className="sm:col-span-3">
                 <Selecao rotulo="Modo de carteira dos vendedores" nome="modoCarteira" opcoes={MODOS} defaultValue={empresa.modoCarteira} />
@@ -55,7 +55,7 @@ export default async function Configuracoes() {
       </Cartao>
 
       <Cartao titulo="Aparência" idTitulo="aparencia">
-        <Formulario acao={salvarEstiloEmpresa} className="grid gap-4 sm:grid-cols-3" rotulo="Visual padrão da empresa">
+        <Formulario acao={salvarEstiloEmpresa} className="grid grid-cols-1 gap-4 sm:grid-cols-3" rotulo="Visual padrão da empresa">
           <>
             <div className="sm:col-span-2">
               <Selecao rotulo="Visual padrão do app" nome="estilo" defaultValue={tema.estilo} opcoes={[

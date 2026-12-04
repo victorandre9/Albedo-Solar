@@ -36,7 +36,7 @@ export default async function OS({ params }: PageProps<"/ordens-de-servico/[id]"
         titulo={os.titulo}
         acoes={<BotaoLink href="/ordens-de-servico" variante="contorno">Agenda</BotaoLink>}
       />
-      <div className="grid gap-4 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-5">
         <div className="flex min-w-0 flex-col gap-4 xl:col-span-3">
           <Cartao titulo="Dados" idTitulo="dados">
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">

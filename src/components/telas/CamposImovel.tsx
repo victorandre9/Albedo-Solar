@@ -17,7 +17,7 @@ export function CamposImovel({ i = {}, prefixo = "", eletricos = true, idPrefixo
   const n = (c: string) => `${prefixo}${c}`;
   const id = (c: string) => (idPrefixo ? { idCampo: `${idPrefixo}${c}` } : {});
   return (
-    <div className="grid gap-3 sm:grid-cols-6">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-6">
       <div className="sm:col-span-4"><Campo rotulo="Rua / avenida" nome={n("logradouro")} {...id("logradouro")} defaultValue={i.logradouro} /></div>
       <div className="sm:col-span-2"><Campo rotulo="Número" nome={n("numero")} {...id("numero")} defaultValue={i.numero ?? ""} /></div>
       <div className="sm:col-span-3"><Campo rotulo="Complemento" nome={n("complemento")} {...id("complemento")} defaultValue={i.complemento ?? ""} /></div>

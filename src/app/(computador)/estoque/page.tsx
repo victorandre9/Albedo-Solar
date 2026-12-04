@@ -36,7 +36,7 @@ export default async function Catalogo({ searchParams }: PageProps<"/estoque">) 
       <form role="search" action="/estoque" className="flex gap-2">
         <input type="hidden" name="tipo" value={tipo} />
         <label htmlFor="q" className="sr-only">Buscar no catálogo</label>
-        <input id="q" name="q" defaultValue={q} placeholder="Nome ou código" className="min-h-11 flex-1 rounded-xl border border-borda-forte bg-superficie px-3" />
+        <input id="q" name="q" defaultValue={q} placeholder="Nome ou código" className="min-h-11 min-w-0 flex-1 rounded-xl border border-borda-forte bg-superficie px-3" />
         <button type="submit" className="min-h-11 rounded-xl border border-borda-forte bg-superficie px-4 font-semibold">Buscar</button>
       </form>
       <Cartao>

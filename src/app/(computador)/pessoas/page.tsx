@@ -28,7 +28,7 @@ export default async function Pessoas() {
         <Indicador rotulo="Fora da escala (treinamento)" valor={String(equipe.filter((t) => !t.apto).length)} detalhe="Não podem receber plantão nem despacho" tom={equipe.some((t) => !t.apto) ? "destaque" : undefined} />
         <Indicador rotulo="Correções de ponto" valor={String(correcoes.length)} detalhe="Aguardando decisão" tom={correcoes.length ? "destaque" : undefined} />
       </section>
-      <div className="grid gap-4 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-5">
         <Cartao titulo="Equipe de campo" idTitulo="equipe" className="xl:col-span-3">
           {equipe.length === 0 ? <p className="text-texto-suave">Nenhum técnico ativo.</p> : (
             <ul className="divide-y divide-borda">

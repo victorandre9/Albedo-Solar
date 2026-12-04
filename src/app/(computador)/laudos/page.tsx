@@ -22,7 +22,7 @@ export default async function Laudos() {
     <>
       <CabecalhoPagina sobretitulo="Documento técnico" titulo="Laudos e ART" acoes={temPerfil(ctx.perfis, "DONO", "ENGENHEIRO") ? <BotaoLink href="/laudos/desempenho" variante="contorno">Desempenho da engenharia</BotaoLink> : undefined} />
       <AbasLaudos atual="/laudos" />
-      <div className="grid gap-4 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-5">
         <Cartao titulo="Laudos" idTitulo="laudos" className="xl:col-span-3">
           {lista.length === 0 ? <p className="text-texto-suave">Nenhum laudo.</p> : (
             <ul className="divide-y divide-borda">

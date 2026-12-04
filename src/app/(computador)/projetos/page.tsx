@@ -43,7 +43,7 @@ export default async function Projetos({ searchParams }: PageProps<"/projetos">)
           <Indicador rotulo="Com processo em órgão" valor={String(lista.filter((p) => p.processosAbertos).length)} detalhe="CEMIG, prefeitura, bombeiros…" />
         </section>
       )}
-      <div className="grid gap-4 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-5">
         <Cartao titulo="Obras" idTitulo="obras" className="xl:col-span-3">
           {lista.length === 0 ? <p className="text-texto-suave">Nenhuma obra cadastrada. Orçamentos aprovados de solar, padrão de entrada ou projeto geram a obra automaticamente.</p> : (
             <ul className="divide-y divide-borda">

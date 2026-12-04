@@ -33,7 +33,7 @@ export default async function NovoOrcamento({ searchParams }: PageProps<"/comerc
         <Cartao titulo="1. Escolha o cliente" idTitulo="cliente">
           <form action="/comercial/orcamentos/novo" className="mb-3 flex gap-2" role="search">
             <label htmlFor="q" className="sr-only">Buscar cliente</label>
-            <input id="q" name="q" defaultValue={q} placeholder="Nome, telefone ou bairro" className="min-h-11 flex-1 rounded-xl border border-borda-forte bg-superficie px-3" />
+            <input id="q" name="q" defaultValue={q} placeholder="Nome, telefone ou bairro" className="min-h-11 min-w-0 flex-1 rounded-xl border border-borda-forte bg-superficie px-3" />
             <button className="min-h-11 rounded-xl border border-borda-forte px-4 font-semibold">Buscar</button>
           </form>
           <ul className="divide-y divide-borda">
@@ -54,7 +54,7 @@ export default async function NovoOrcamento({ searchParams }: PageProps<"/comerc
       <Formulario acao={novoOrcamento} className="flex flex-col gap-4" rotulo="Novo orçamento">
         <input type="hidden" name="clienteId" value={cliente.id} />
         <Cartao titulo="Dados" idTitulo="dados">
-          <div className="grid gap-3 sm:grid-cols-6">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-6">
             <div className="sm:col-span-3"><Campo rotulo="Título" nome="titulo" required placeholder="Ex.: Troca de quadro e disjuntores" /></div>
             <div className="sm:col-span-2"><Selecao rotulo="Linha de serviço" nome="linhaId" vazio="—" opcoes={linhas.map((l) => ({ valor: l.id, rotulo: l.nome }))} /></div>
             <div className="sm:col-span-1"><Campo rotulo="Validade (dias)" nome="validadeDias" type="number" min={1} defaultValue={15} /></div>
@@ -62,7 +62,7 @@ export default async function NovoOrcamento({ searchParams }: PageProps<"/comerc
             <div className="sm:col-span-3"><AreaTexto rotulo="Observações para o cliente" nome="observacoes" rows={2} /></div>
           </div>
         </Cartao>
-        <div className="grid gap-4 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
           {NIVEIS.map((n) => (
             <Cartao key={n.nivel} titulo={n.nome} idTitulo={`op-${n.nivel}`}>
               <p className="mb-3 text-sm text-texto-suave">{n.dica} Deixe em branco para não oferecer esta opção.</p>

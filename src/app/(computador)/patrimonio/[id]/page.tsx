@@ -27,7 +27,7 @@ export default async function Bem({ params }: PageProps<"/patrimonio/[id]">) {
       <CabecalhoPagina
         sobretitulo={<>Patrimônio · <span className="font-mono">{b.codigo}</span> {b.situacao === "BAIXA_SOLICITADA" && <Selo tom="destaque">Baixa em análise</Selo>}{b.situacao === "BAIXADO" && <Selo>Baixado</Selo>}</>}
         titulo={b.nome} acoes={<BotaoLink href="/patrimonio" variante="contorno">Voltar</BotaoLink>} />
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <Cartao titulo="Dados" idTitulo="dados">
           <dl className="grid grid-cols-2 gap-2 text-sm">
             <dt className="text-texto-suave">Categoria</dt><dd>{b.categoria ?? "—"}</dd>

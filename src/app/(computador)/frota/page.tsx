@@ -31,7 +31,7 @@ export default async function Frota() {
         <Indicador rotulo="Veículo mais caro" valor={caro ? reaisPorKm(caro.custoPorKmCentavos) : "—"} detalhe={caro ? `${caro.modelo} ${caro.placa}` : "Nenhum acima da média"} tom={caro ? "destaque" : undefined} />
         <Indicador rotulo="Bloqueados" valor={String(veiculos.filter((v) => v.bloqueado).length)} detalhe="Item crítico reprovado no checklist" tom={veiculos.some((v) => v.bloqueado) ? "destaque" : undefined} />
       </section>
-      <div className="grid gap-4 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-5">
         <Cartao titulo="Veículos" idTitulo="veiculos" className="xl:col-span-3">
           {veiculos.length === 0 ? <p className="text-texto-suave">Nenhum veículo cadastrado.</p> : (
             <ul className="divide-y divide-borda">

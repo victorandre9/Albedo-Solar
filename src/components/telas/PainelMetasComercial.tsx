@@ -181,7 +181,7 @@ export function PainelGestorComercial({ p }: { p: Painel }) {
         </div>
       </section>
 
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <section aria-labelledby="visitas-meta" className="relevo flex flex-col gap-4 rounded-3xl border border-borda bg-superficie p-6">
           <Titulo id="visitas-meta" detalhe="Vendedores externos">Visitas: meta × realizadas</Titulo>
           {externos.length === 0 ? <p className="text-texto-suave">Sem vendedores externos.</p> : (
@@ -229,7 +229,7 @@ export function PainelGestorComercial({ p }: { p: Painel }) {
 
       <section aria-labelledby="perdas" className="relevo flex flex-col gap-4 rounded-3xl border border-borda bg-superficie p-6">
         <Titulo id="perdas" detalhe="O que mais faz o negócio escapar">Perdas por motivo</Titulo>
-        <div className="grid gap-6 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
           {([["Leads perdidos", p.perdas.leads], ["Orçamentos recusados", p.perdas.orcamentos]] as const).map(([titulo, lista]) => (
             <div key={titulo}>
               <h3 className="mb-3 text-[12px] font-bold tracking-[0.08em] text-texto-suave uppercase">{titulo}</h3>

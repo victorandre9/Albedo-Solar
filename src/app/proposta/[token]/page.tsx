@@ -41,7 +41,7 @@ export default async function Proposta({ params }: PageProps<"/proposta/[token]"
       {p.status === "RECUSADO" && <p className="rounded-xl bg-fundo p-4">Esta proposta foi recusada.</p>}
       {p.status === "CANCELADO" && <p className="rounded-xl bg-fundo p-4">Esta proposta foi cancelada.</p>}
       {p.status === "ENVIADO" && p.vencido && <p className="rounded-xl fundo-destaque-suave p-4 text-destaque-texto">A validade desta proposta venceu. Fale com {p.vendedor} para uma atualização.</p>}
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         {p.opcoes.map((op) => (
           <section key={op.id} aria-labelledby={`t-${op.id}`} className={`relevo flex flex-col rounded-2xl border bg-superficie p-5 ${op.nivel === "RECOMENDADA" ? "border-2 border-primaria" : "border-borda"}`}>
             <div className="flex items-center justify-between gap-2">

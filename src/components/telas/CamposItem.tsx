@@ -9,7 +9,7 @@ type Item = Partial<{
 export function CamposItem({ i = {}, linhas, tipo }: { i?: Item; linhas: { id: string; nome: string }[]; tipo: "SERVICO" | "PRODUTO" }) {
   const servico = tipo === "SERVICO";
   return (
-    <div className="grid gap-3 sm:grid-cols-6">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-6">
       <div className="sm:col-span-4"><Campo rotulo="Nome" nome="nome" required defaultValue={i.nome} /></div>
       <div className="sm:col-span-2"><Campo rotulo="Código (opcional)" nome="codigo" defaultValue={i.codigo ?? ""} /></div>
       <div className="sm:col-span-3"><Selecao rotulo="Linha de serviço" nome="linhaId" vazio="Todas / nenhuma" opcoes={linhas.map((l) => ({ valor: l.id, rotulo: l.nome }))} defaultValue={i.linhaId ?? ""} /></div>

@@ -25,7 +25,7 @@ export default async function Ferramenta({ params }: PageProps<"/ferramentas/[id
   return (
     <>
       <CabecalhoPagina sobretitulo={<>{f.tipo === "INSTRUMENTO" ? "Instrumento" : "Ferramenta"} · <span className="font-mono">{f.codigo}</span> <Selo tom={e.tom}>{e.rotulo}</Selo></>} titulo={f.nome} acoes={<BotaoLink href="/ferramentas" variante="contorno">Voltar</BotaoLink>} />
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <Cartao titulo="Onde está" idTitulo="onde">
           {f.responsavelId ? (
             <>

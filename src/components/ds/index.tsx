@@ -193,15 +193,15 @@ export function CartaoKpi({ rotulo, icone: Icone, valor, formato, detalhe, varia
   const aviso = tom === "perigo" ? "border-perigo/40" : tom === "destaque" ? "border-destaque" : "border-borda";
   return (
     // Clássico: coluna (ícone no canto). Moderno: linha com ícone à esquerda, texto e anel à direita.
-    <article className={`relevo relative flex min-w-0 animate-entrar flex-col gap-2 rounded-2xl border bg-superficie p-4 moderno:grid ${Icone ? "moderno:grid-cols-[auto_minmax(0,1fr)_auto]" : "moderno:grid-cols-[minmax(0,1fr)_auto]"} moderno:items-center moderno:gap-x-4 moderno:gap-y-0 moderno:px-4 moderno:py-4 ${aviso} ${href ? "transition-colors hover:border-borda-forte" : ""}`}>
+    <article className={`relevo relative flex min-w-0 animate-entrar flex-col gap-2 rounded-2xl border bg-superficie p-4 moderno:@container moderno:grid ${Icone ? "moderno:grid-cols-[auto_minmax(0,1fr)_auto]" : "moderno:grid-cols-[minmax(0,1fr)_auto]"} moderno:items-center moderno:gap-x-4 moderno:gap-y-0 moderno:px-4 moderno:py-4 ${aviso} ${href ? "transition-colors hover:border-borda-forte" : ""}`}>
       {Icone && (
-        <span aria-hidden="true" className="hidden size-12 items-center justify-center rounded-2xl bg-primaria-suave text-primaria-texto moderno:flex">
-          <Icone size={24} strokeWidth={1.8} />
+        <span aria-hidden="true" className="hidden size-12 items-center justify-center rounded-2xl caixa-icone moderno:flex moderno:@max-[19rem]:size-10">
+          <Icone size={22} strokeWidth={1.8} />
         </span>
       )}
       <div className={`contents moderno:flex moderno:min-w-0 moderno:flex-col moderno:gap-1 ${Icone ? "moderno:border-l moderno:border-borda moderno:pl-4" : ""}`}>
         <header className="flex items-start justify-between gap-2">
-          <h3 className="text-[13px] leading-snug font-medium text-texto-suave moderno:font-sans moderno:text-[15px] moderno:tracking-normal moderno:text-texto">
+          <h3 className="text-[13px] leading-snug font-medium text-texto-suave moderno:font-sans moderno:text-[15px] moderno:tracking-normal moderno:text-texto moderno:@max-[19rem]:text-[14px] hyphens-auto">
             {href ? <Link prefetch={false} href={href} className="after:absolute after:inset-0 after:rounded-2xl">{rotulo}</Link> : rotulo}
           </h3>
           {Icone && <Icone aria-hidden="true" size={17} strokeWidth={1.8} className="shrink-0 text-primaria moderno:hidden" />}
@@ -241,7 +241,7 @@ export function CartaoReceita({ rotulo, icone: Icone, valor, formato, apoio, ane
       style={{ backgroundImage: "linear-gradient(115deg, var(--cor-superficie) 45%, color-mix(in srgb, var(--cor-primaria-suave) 70%, var(--cor-superficie)) 78%, var(--cor-destaque-suave))" }}
     >
       <div className="flex items-center gap-4">
-        <span aria-hidden="true" className="hidden size-12 shrink-0 items-center justify-center self-start rounded-2xl bg-primaria-suave text-primaria-texto min-[430px]:flex">
+        <span aria-hidden="true" className="hidden size-12 shrink-0 items-center justify-center self-start rounded-2xl caixa-icone min-[430px]:flex">
           <Icone size={24} strokeWidth={2} />
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-1">

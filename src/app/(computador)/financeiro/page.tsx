@@ -80,7 +80,7 @@ export default async function Financeiro({ searchParams }: PageProps<"/financeir
         <Indicador icone={Scale} progresso={r.margem === null ? null : Math.max(0, r.margem)} href={hrefDetalhe("MARGEM", qs)} rotulo="Resultado" valor={formatarCentavos(r.receitaCentavos - r.custoCentavos)} detalhe={r.margem === null ? "Sem receita no período" : `Margem ${percentual(r.margem)}`} tom={r.receitaCentavos - r.custoCentavos < 0 ? "destaque" : "primaria"} />
         <Indicador icone={CalendarClock} href={abertas.some((a) => a.atrasado && a.tipo === "RECEITA") ? "/financeiro/inadimplencia" : "#lancamentos"} rotulo="Contas em aberto" valor={String(abertas.length)} detalhe={`${abertas.filter((a) => a.atrasado).length} vencida(s)`} tom={abertas.some((a) => a.atrasado) ? "destaque" : undefined} />
       </section>
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <Cartao titulo="Por linha de serviço" idTitulo="linhas">
           <div className="overflow-x-auto" tabIndex={0} role="region" aria-labelledby="linhas">
             <table className="w-full min-w-[520px] text-sm">
@@ -113,7 +113,7 @@ export default async function Financeiro({ searchParams }: PageProps<"/financeir
           {porOrigem.length === 0 && <p className="text-texto-suave">Nenhum registro no período.</p>}
         </Cartao>
       </div>
-      <div className="grid gap-4 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-5">
         <Cartao titulo="Lançamentos manuais do período" idTitulo="lancamentos" className="xl:col-span-3">
           <p className="mb-2 text-sm text-texto-suave">Apenas valores não gerados pelo sistema (aluguel, folha, marketing…). OS, obras, contratos e frota são lançados automaticamente.</p>
           {abertas.length > 0 && (

@@ -26,7 +26,7 @@ export default async function Visitas({ searchParams }: PageProps<"/comercial/vi
       } />
       <AbasComercial atual="/comercial/visitas" perfis={ctx.perfis} />
       {rel.length === 0 && <Cartao><p className="text-texto-suave">Nenhuma visita neste dia.</p></Cartao>}
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {rel.map((v) => (
           <Cartao key={v.vendedorId} titulo={v.nome} idTitulo={`vis-${v.vendedorId}`}>
             <p className="mb-2 text-sm text-texto-suave">{v.feitas} de {v.agendadas} feitas · {v.minutosEmCliente} min em cliente</p>

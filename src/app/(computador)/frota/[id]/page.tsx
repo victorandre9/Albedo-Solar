@@ -49,7 +49,7 @@ export default async function Veiculo({ params }: PageProps<"/frota/[id]">) {
           ) : <p className="text-sm text-texto-suave">A liberação é feita pelo engenheiro ou pela diretoria, ou por um novo checklist aprovado do técnico.</p>}
         </Cartao>
       )}
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <Cartao titulo="Checklists de saída" idTitulo="checklists">
           <ul className="divide-y divide-borda text-sm">
             {checklists.map((c) => {

@@ -19,7 +19,7 @@ export default async function TiposEpi() {
     <>
       <CabecalhoPagina sobretitulo="Pessoas" titulo="Tipos de EPI" />
       <AbasPessoas atual="/pessoas/epi" dono={ctx.perfis.includes("DONO")} />
-      <div className="grid gap-4 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-5">
         <Cartao titulo="EPIs" idTitulo="lista" className="xl:col-span-3">
           <ul className="divide-y divide-borda text-sm">
             {tipos.map((t) => (

@@ -20,7 +20,7 @@ export default async function Carteira({ searchParams }: PageProps<"/vendedor/cl
       <main className="flex flex-col gap-3 px-3.5 py-3">
         <form role="search" className="flex gap-2" action="/vendedor/clientes">
           <label htmlFor="q" className="sr-only">Buscar cliente</label>
-          <input id="q" name="q" defaultValue={q} placeholder="Nome, telefone ou bairro" className="min-h-12 flex-1 rounded-xl border border-borda-forte bg-superficie px-3" />
+          <input id="q" name="q" defaultValue={q} placeholder="Nome, telefone ou bairro" className="min-h-12 min-w-0 flex-1 rounded-xl border border-borda-forte bg-superficie px-3" />
           <button className="min-h-12 rounded-xl border border-borda-forte bg-superficie px-4 font-semibold">Buscar</button>
         </form>
         <ul className="flex flex-col gap-2">

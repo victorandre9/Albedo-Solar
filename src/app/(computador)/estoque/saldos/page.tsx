@@ -42,7 +42,7 @@ export default async function Saldos() {
           </ul>
         </Cartao>
       )}
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         {ls.map((l) => {
           const doLocal = lista.filter((s) => s.localId === l.id);
           return (
@@ -62,7 +62,7 @@ export default async function Saldos() {
         })}
       </div>
       {opera && (
-        <div className="grid gap-4 xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
           <Cartao titulo="Entrada" idTitulo="entrada">
             <Formulario acao={movimentoEstoque} className="grid grid-cols-2 gap-3" rotulo="Entrada de estoque">
               <input type="hidden" name="acao" value="entrada" />

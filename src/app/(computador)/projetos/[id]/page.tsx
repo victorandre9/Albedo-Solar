@@ -36,7 +36,7 @@ export default async function Projeto({ params }: PageProps<"/projetos/[id]">) {
         sobretitulo={<>Obra #{p.numero} · {p.linha?.nome} <Selo tom={p.status === "ATIVO" ? "primaria" : "neutro"}>{STATUS[p.status]}</Selo></>}
         titulo={p.titulo}
         acoes={<><BotaoLink href={`/ordens-de-servico/nova?projetoId=${p.id}`}>Agendar OS da obra</BotaoLink><BotaoLink href="/projetos" variante="contorno">Voltar</BotaoLink></>} />
-      <div className="grid gap-4 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-5">
         <Cartao titulo="Etapas" idTitulo="etapas" className="xl:col-span-3">
           <ol className="flex flex-col gap-2">
             {p.etapas.map((e) => {

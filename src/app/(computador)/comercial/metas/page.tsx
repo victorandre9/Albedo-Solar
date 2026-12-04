@@ -78,7 +78,7 @@ export default async function Metas({ searchParams }: PageProps<"/comercial/meta
         <Indicador rotulo="Prevista" valor={formatarCentavos(ex.resumo.previstoCentavos)} detalhe="Libera no pagamento e na conclusão" />
         <Indicador rotulo="Já paga" valor={formatarCentavos(ex.resumo.pagoCentavos)} detalhe="Total pago até hoje" />
       </section>
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <Tabela titulo="Ranking externos" itens={r.externos} gestao={gestao} mes={mes} />
         <Tabela titulo="Ranking internos" itens={r.internos} gestao={gestao} mes={mes} />
       </div>
@@ -99,7 +99,7 @@ export default async function Metas({ searchParams }: PageProps<"/comercial/meta
         )}
       </Cartao>
       {temPerfil(ctx.perfis, "DONO", "GESTOR_COMERCIAL") && (
-        <div className="grid gap-4 xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
           <Cartao titulo="Metas do mês" idTitulo="metas" acao={
             <Formulario acao={copiarMetas}><input type="hidden" name="mes" value={mes} /><BotaoEnviar variante="contorno" className="text-sm">Copiar do mês anterior</BotaoEnviar></Formulario>
           }>
@@ -136,7 +136,7 @@ export default async function Metas({ searchParams }: PageProps<"/comercial/meta
               ))}
               {regras.length === 0 && <li className="text-texto-suave">Sem regras: nenhuma comissão é gerada.</li>}
             </ul>
-            <Formulario acao={salvarRegra} className="grid gap-3 sm:grid-cols-2" rotulo="Nova regra de comissão">
+            <Formulario acao={salvarRegra} className="grid grid-cols-1 gap-3 sm:grid-cols-2" rotulo="Nova regra de comissão">
               <Selecao rotulo="Perfil" nome="tipoVendedor" opcoes={[{ valor: "EXTERNO", rotulo: "Vendedor externo" }, { valor: "INTERNO", rotulo: "Vendedor interno" }]} />
               <Selecao rotulo="Linha" nome="linhaId" vazio="Todas (padrão)" opcoes={linhas.map((l) => ({ valor: l.id, rotulo: l.nome }))} />
               <Campo rotulo="% sobre a venda" nome="percentual" inputMode="decimal" />

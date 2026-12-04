@@ -109,7 +109,7 @@ export function MenuLateral({
         title="Perfil: visual do app e trocar usuário"
         className={`flex size-11 cursor-pointer list-none items-center justify-center rounded-xl [&::-webkit-details-marker]:hidden ${moderno ? "vidro-flutuante" : "border border-borda-forte bg-superficie"}`}
       >
-        <span aria-hidden="true" className="flex size-8 items-center justify-center rounded-full bg-primaria-suave text-[13px] font-bold text-primaria-texto">
+        <span aria-hidden="true" className="caixa-icone flex size-8 items-center justify-center rounded-full text-[13px] font-bold">
           {iniciais(usuario.nome)}
         </span>
         <span className="sr-only">Perfil (visual do app e trocar usuário)</span>

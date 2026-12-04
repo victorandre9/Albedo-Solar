@@ -20,7 +20,7 @@ export default async function Processo({ params }: PageProps<"/orgaos/[id]">) {
   return (
     <>
       <CabecalhoPagina sobretitulo={<>{ORGAOS.find((o) => o.valor === p.orgao)?.rotulo} · {p.cliente?.nome} <Selo tom={aberto ? "destaque" : "neutro"}>{STATUS_PROCESSO[p.status]}</Selo></>} titulo={p.tipo} acoes={<BotaoLink href="/orgaos" variante="contorno">Voltar</BotaoLink>} />
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <Cartao titulo="Dados" idTitulo="dados">
           <dl className="grid grid-cols-2 gap-2 text-sm">
             <dt className="text-texto-suave">Protocolo</dt><dd>{p.protocolo ?? "—"}</dd>

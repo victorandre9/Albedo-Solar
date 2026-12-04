@@ -31,7 +31,7 @@ export default async function Laudo({ params }: PageProps<"/laudos/[id]">) {
         titulo={l.titulo}
         acoes={<>{l.status === "EMITIDO" && <BotaoLink href={`/laudos/${l.id}/imprimir`}>Abrir para PDF</BotaoLink>}<BotaoLink href="/laudos" variante="contorno">Voltar</BotaoLink></>} />
       {!rascunho ? (
-        <div className="grid gap-4 xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
           <Cartao titulo="Resultado" idTitulo="resultado">
             <p className="mb-2"><strong>{l.conclusao && CONCLUSAO[l.conclusao]}</strong> · inspeção {fmtData.format(l.dataInspecao)} · {l.responsavel}</p>
             <p className="text-sm whitespace-pre-line">{l.parecer}</p>

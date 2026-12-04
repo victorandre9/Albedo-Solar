@@ -126,7 +126,7 @@
   background-color: color-mix(in srgb, var(--cor-superficie) 82%, transparent);
   -webkit-backdrop-filter: blur(18px) saturate(150%);
   backdrop-filter: blur(18px) saturate(150%);
-  border: 1px solid color-mix(in srgb, var(--cor-superficie) 60%, var(--cor-borda));
+  border: 1px solid color-mix(in srgb, var(--cor-borda-forte) 75%, transparent);
   box-shadow:
     0 10px 30px -12px color-mix(in srgb, var(--cor-texto) 22%, transparent),
     0 2px 6px -2px color-mix(in srgb, var(--cor-texto) 8%, transparent),
@@ -145,6 +145,21 @@
 @utility fundo-selecao {
   background-color: color-mix(in srgb, var(--cor-primaria) 20%, var(--cor-superficie));
   color: var(--cor-primaria-texto);
+  /* Aro: borda fina verde + brilho interno, para o selecionado se destacar. */
+  box-shadow:
+    inset 0 0 0 1.5px color-mix(in srgb, var(--cor-primaria) 55%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--cor-superficie) 70%, transparent),
+    0 2px 8px -3px color-mix(in srgb, var(--cor-primaria) 45%, transparent);
+  transition: background-color 200ms ease, box-shadow 200ms ease;
+}
+
+/* Caixa de ícone do moderno: verde suave com aro fino. */
+@utility caixa-icone {
+  background-color: var(--cor-primaria-suave);
+  color: var(--cor-primaria-texto);
+  box-shadow:
+    inset 0 0 0 1.5px color-mix(in srgb, var(--cor-primaria) 38%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--cor-superficie) 80%, transparent);
 }
 
 /* ---------- Visual moderno (GreenSol Light Glass) ---------- */
@@ -186,6 +201,10 @@
   [data-estilo="moderno"] .fundo-profundo {
     background-color: color-mix(in srgb, var(--cor-primaria) 20%, var(--cor-superficie));
     color: var(--cor-primaria-texto);
+    box-shadow:
+      inset 0 0 0 1.5px color-mix(in srgb, var(--cor-primaria) 55%, transparent),
+      inset 0 1px 0 color-mix(in srgb, var(--cor-superficie) 70%, transparent),
+      0 2px 8px -3px color-mix(in srgb, var(--cor-primaria) 45%, transparent);
   }
   [data-estilo="moderno"] .fundo-marca {
     background-image: linear-gradient(90deg, var(--grad-marca));
@@ -198,6 +217,13 @@
 }
 [data-estilo="moderno"] :is(button, summary, .fundo-acao):active {
   transform: scale(0.98);
+}
+
+/* Tela travada: nada arrasta a página para o lado e o efeito elástico não leva o menu fixo junto. */
+html,
+body {
+  overflow-x: clip;
+  overscroll-behavior: none;
 }
 
 body {

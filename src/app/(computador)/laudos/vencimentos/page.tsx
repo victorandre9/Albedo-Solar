@@ -56,7 +56,7 @@ export default async function Vencimentos() {
         <Indicador rotulo="Em 31 a 90 dias" valor={String(c.ate60.length + c.ate90.length)} detalhe="Planejar visita" />
         <Indicador rotulo="Receita de renovação" valor={formatarCentavos(c.valorEmRisco)} detalhe="Soma dos laudos na carteira" />
       </section>
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <Cartao titulo="Vencidos" idTitulo="vencidos"><Lista itens={c.vencidos} podeGerar={podeGerar} veComercial={veComercial} /></Cartao>
         <Cartao titulo="Até 30 dias" idTitulo="ate30"><Lista itens={c.ate30} podeGerar={podeGerar} veComercial={veComercial} /></Cartao>
         <Cartao titulo="31 a 60 dias" idTitulo="ate60"><Lista itens={c.ate60} podeGerar={podeGerar} veComercial={veComercial} /></Cartao>

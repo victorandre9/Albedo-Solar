@@ -30,7 +30,7 @@ export default async function NovoChamado({ searchParams }: PageProps<"/atendime
       </Cartao>
       <Formulario acao={novoChamado} className="flex flex-col gap-4" rotulo="Novo chamado">
         <Cartao titulo="2. Local e ocorrência" idTitulo="dados">
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Campo rotulo="Nome de quem ligou" nome="nomeContato" defaultValue={cli?.nome ?? ""} />
             <Campo rotulo="Telefone" nome="telefone" type="tel" defaultValue={tel ? formatarTelefone(tel) : ""} />
             {cli && <input type="hidden" name="clienteId" value={cli.id} />}
@@ -47,7 +47,7 @@ export default async function NovoChamado({ searchParams }: PageProps<"/atendime
         </Cartao>
         <Cartao titulo="3. Triagem de risco" idTitulo="triagem">
           <p className="mb-3 text-sm text-texto-suave">A urgência é calculada pelas respostas. Falta de energia em toda a rua é responsabilidade da concessionária.</p>
-          <fieldset className="grid gap-2 sm:grid-cols-2">
+          <fieldset className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <legend className="sr-only">Perguntas de risco</legend>
             {PERGUNTAS_TRIAGEM.map((p) => (
               <label key={p.chave} className="flex min-h-11 items-center gap-3 rounded-xl border border-borda-forte bg-superficie px-3">
