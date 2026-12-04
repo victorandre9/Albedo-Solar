@@ -7,6 +7,8 @@ import { exigirDono, exigirPerfil, type Contexto } from "./contexto";
 import { limitesMes } from "./comissoes";
 import { movimentos } from "./financeiro";
 import { validar } from "./erros";
+import { diasDoPrazo } from "./configuracao";
+import { metasDoIndicador } from "./placar";
 
 const DIA = 86_400_000;
 const mesValido = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Mês no formato AAAA-MM.");
@@ -35,7 +37,7 @@ export async function visaoExecutiva(ctx: Contexto, mes: string, agora = new Dat
   const db = dbDaEmpresa(ctx.empresaId);
   const em90 = new Date(agora.getTime() + 90 * DIA);
 
-  const [mov, empresa, metas, aprovados, abertos, contratos, obras, comissoes] = await Promise.all([
+  const [mov, empresa, metas, aprovados, abertos, contratos, obras, comissoes, metaPlacar] = await Promise.all([
     // Resultado só do que já aconteceu (contas com competência futura ficam no fluxo previsto).
     movimentos(ctx.empresaId, iniSerie, new Date(Math.max(iniSerie.getTime() + 1, Math.min(fim.getTime(), agora.getTime())))),
     db.empresa.findFirst({ select: { toleranciaRitmoPct: true } }),
@@ -48,6 +50,7 @@ export async function visaoExecutiva(ctx: Contexto, mes: string, agora = new Dat
     db.contrato.findMany({ where: { status: "ATIVO" }, select: { valorMensalCentavos: true } }),
     db.projeto.findMany({ where: { status: "ATIVO" }, select: { valorCentavos: true, previsaoEntrega: true } }),
     db.comissaoParcela.findMany({ where: { status: "LIBERADA" }, select: { valorCentavos: true } }),
+    metasDoIndicador(db, serieMeses),
   ]);
   // Serviços já agendados (avulsos, sem obra nem contrato) também entram no caixa previsto.
   const agendadas = await db.ordemServico.findMany({
@@ -61,7 +64,8 @@ export async function visaoExecutiva(ctx: Contexto, mes: string, agora = new Dat
     const doMes = mov.filter((x) => x.data >= l.ini && x.data < l.fim);
     const receita = doMes.filter((x) => x.tipo === "RECEITA").reduce((s, x) => s + x.valorCentavos, 0);
     const custo = doMes.filter((x) => x.tipo === "CUSTO").reduce((s, x) => s + x.valorCentavos, 0);
-    return { mes: m, receitaCentavos: receita, custoCentavos: custo, margem: receita > 0 ? (receita - custo) / receita : null };
+    // Margem boa = meta de margem do placar no mês; sem meta, 30%.
+    return { mes: m, receitaCentavos: receita, custoCentavos: custo, margem: receita > 0 ? (receita - custo) / receita : null, metaMargem: metaPlacar("MARGEM", m) ?? 0.3 };
   });
   const atual = serie[serie.length - 1];
   const anterior = serie[serie.length - 2];
@@ -123,7 +127,8 @@ export async function visaoExecutiva(ctx: Contexto, mes: string, agora = new Dat
 export async function pessoasEFrota(ctx: Contexto, agora = new Date()) {
   exigirDono(ctx);
   const db = dbDaEmpresa(ctx.empresaId);
-  const em30 = new Date(agora.getTime() + 30 * DIA);
+  const diasAviso = await diasDoPrazo(ctx.empresaId, "alerta.vencimento");
+  const limiteAviso = new Date(agora.getTime() + diasAviso * DIA);
   const [ativos, treinamentos, correcoes, veiculos, ferramentas] = await Promise.all([
     db.usuario.findMany({ where: { ativo: true }, select: { id: true, perfis: true } }),
     db.treinamento.findMany({ select: { usuarioId: true, tipo: true, validoAte: true } }),
@@ -141,13 +146,14 @@ export async function pessoasEFrota(ctx: Contexto, agora = new Date()) {
   const vigentes = [...validade.entries()].filter(([k]) => ids.has(k.split("|")[0]));
   const campo = ativos.filter((u) => u.perfis.includes("TECNICO"));
   const nr10 = campo.filter((u) => (validade.get(`${u.id}|NR10`) ?? new Date(0)) >= agora).length;
-  const vence = (d: Date | null) => d != null && d < em30;
+  const vence = (d: Date | null) => d != null && d < limiteAviso;
   return {
     equipe: ativos.length,
     tecnicos: campo.length,
     nr10EmDia: nr10,
     treinamentosVencidos: vigentes.filter(([, v]) => v < agora).length,
-    treinamentosVencendo: vigentes.filter(([, v]) => v >= agora && v < em30).length,
+    diasAviso,
+    treinamentosVencendo: vigentes.filter(([, v]) => v >= agora && v < limiteAviso).length,
     correcoesPonto: correcoes,
     veiculos: veiculos.length,
     veiculosParados: veiculos.filter((v) => v.bloqueado || v.situacao === "MANUTENCAO").length,

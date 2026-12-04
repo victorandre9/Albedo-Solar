@@ -4,6 +4,7 @@ import { dbDaEmpresa, prisma } from "@/lib/db";
 import { exigirPerfil, type Contexto } from "./contexto";
 import { ErroDominio, naoEncontrado, validar } from "./erros";
 import { totaisOpcao } from "@/lib/orcamento-calculo";
+import { diasDoPrazo } from "./configuracao";
 
 const GEREM = ["ENGENHEIRO", "GESTOR_COMERCIAL"] as const;
 
@@ -113,10 +114,11 @@ export async function listarProjetos(ctx: Contexto, f: { status?: "ATIVO" | "PAU
     orderBy: { numero: "desc" },
     take: 200,
   });
-  const [clientes, linhas, abertos] = await Promise.all([
+  const [clientes, linhas, abertos, diasParado] = await Promise.all([
     db.cliente.findMany({ where: { id: { in: [...new Set(lista.map((p) => p.clienteId))] } }, select: { id: true, nome: true } }),
     db.linhaServico.findMany({ select: { id: true, nome: true } }),
     db.processoOrgao.groupBy({ by: ["projetoId"], where: { projetoId: { in: lista.map((p) => p.id) }, status: { in: ["ABERTO", "EM_ANALISE", "EXIGENCIA"] } }, _count: true }),
+    diasDoPrazo(ctx.empresaId, "projeto.parado"),
   ]);
   return lista.map((p) => {
     const atual = p.etapas.find((e) => !e.concluidaEm);
@@ -127,6 +129,7 @@ export async function listarProjetos(ctx: Contexto, f: { status?: "ATIVO" | "PAU
       etapaAtual: p.status === "CONCLUIDO" ? "Concluída" : atual?.nome ?? "—",
       progresso: p.etapas.length ? p.etapas.filter((e) => e.concluidaEm).length / p.etapas.length : 0,
       diasNaEtapa: atual?.iniciadaEm ? Math.floor((agora.getTime() - atual.iniciadaEm.getTime()) / 86_400_000) : null,
+      parada: Boolean(atual?.iniciadaEm && agora.getTime() - atual.iniciadaEm.getTime() > diasParado * 86_400_000),
       processosAbertos: abertos.find((a) => a.projetoId === p.id)?._count ?? 0,
     };
   });

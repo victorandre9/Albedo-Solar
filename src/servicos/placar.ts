@@ -288,7 +288,7 @@ export async function placar(ctx: Contexto, mes: string, pedidas: readonly Area[
 }
 
 /** Meta de cada indicador no mês: gerais da diretoria ou soma das metas individuais. */
-async function metasDoIndicador(db: ReturnType<typeof dbDaEmpresa>, meses: readonly string[]) {
+export async function metasDoIndicador(db: ReturnType<typeof dbDaEmpresa>, meses: readonly string[]) {
   const [gerais, metasR$, metasQtd, empresa] = await Promise.all([
     db.metaEmpresa.findMany({ where: { mes: { in: [...meses] } }, select: { mes: true, indicador: true, valor: true } }),
     db.meta.findMany({ where: { mes: { in: [...meses] } }, select: { mes: true, valorCentavos: true } }),

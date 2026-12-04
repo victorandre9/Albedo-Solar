@@ -2,6 +2,7 @@ import { z } from "zod";
 import { dbDaEmpresa, prisma } from "@/lib/db";
 import { exigirDono, type Contexto } from "./contexto";
 import { naoEncontrado, validar } from "./erros";
+import { PRAZOS_PADRAO } from "@/lib/catalogo";
 
 export async function obterEmpresa(ctx: Contexto) {
   return prisma.empresa.findUniqueOrThrow({ where: { id: ctx.empresaId } });
@@ -43,8 +44,22 @@ export async function salvarEtapas(ctx: Contexto, linhaId: string, nomes: string
   });
 }
 
+/** Lista os prazos da empresa; chaves novas do catálogo entram com o valor padrão (empresa criada antes delas). */
 export async function listarPrazos(ctx: Contexto) {
-  return dbDaEmpresa(ctx.empresaId).prazo.findMany({ orderBy: { chave: "asc" } });
+  const db = dbDaEmpresa(ctx.empresaId);
+  const existentes = new Set((await db.prazo.findMany({ select: { chave: true } })).map((p) => p.chave));
+  const faltam = PRAZOS_PADRAO.filter((p) => !existentes.has(p.chave));
+  if (faltam.length) await prisma.prazo.createMany({ data: faltam.map((p) => ({ ...p, empresaId: ctx.empresaId })), skipDuplicates: true });
+  return db.prazo.findMany({ orderBy: { chave: "asc" } });
+}
+
+const DIAS_POR_UNIDADE = { MINUTOS: 1 / 1440, HORAS: 1 / 24, DIAS: 1, MESES: 30, ANOS: 365 } as const;
+
+/** Prazo em dias: o valor da empresa ou, se ela ainda não tem a chave, o padrão do catálogo. */
+export async function diasDoPrazo(empresaId: string, chave: string): Promise<number> {
+  const p = (await dbDaEmpresa(empresaId).prazo.findFirst({ where: { chave }, select: { valor: true, unidade: true } })) ?? PRAZOS_PADRAO.find((x) => x.chave === chave);
+  if (!p) throw new Error(`Prazo sem padrão no catálogo: ${chave}`);
+  return p.valor * DIAS_POR_UNIDADE[p.unidade];
 }
 
 /** Valor de um prazo pela chave, para uso interno das regras. */

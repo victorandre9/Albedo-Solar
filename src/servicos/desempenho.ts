@@ -7,6 +7,7 @@ import { temPerfil } from "@/lib/permissoes";
 import { exigirPerfil, type Contexto } from "./contexto";
 import { limitesMes } from "./comissoes";
 import { naoEncontrado, proibido, validar } from "./erros";
+import { diasDoPrazo } from "./configuracao";
 
 /** Indicadores comerciais com meta. FATURAMENTO usa a tabela Meta (R$); os outros, MetaIndicador. */
 export const INDICADORES_COMERCIAIS = ["FATURAMENTO", "CONTRATOS", "VISITAS", "PROPOSTAS", "AGENDAMENTOS"] as const;
@@ -161,17 +162,19 @@ export async function painelComercial(ctx: Contexto, mes: string, agora = new Da
   // Saúde do funil: propostas em aberto (valor da opção recomendada), ciclo de venda e ticket médio.
   const { ini, fim } = limitesMes(mes);
   const db = dbDaEmpresa(ctx.empresaId);
-  const [emAberto, fechados] = await Promise.all([
+  const [emAberto, fechados, diasParada] = await Promise.all([
     db.orcamento.findMany({ where: { status: "ENVIADO" }, select: { enviadoEm: true, opcoes: { select: { nivel: true, itens: { select: { quantidade: true, precoUnitCentavos: true, custoUnitCentavos: true } } } } } }),
     db.orcamento.findMany({ where: { status: "APROVADO", aprovadoEm: { gte: ini, lt: fim } }, select: { enviadoEm: true, criadoEm: true, aprovadoEm: true } }),
+    diasDoPrazo(ctx.empresaId, "proposta.parada"),
   ]);
   const valorAberto = emAberto.reduce((s, o) => s + totaisOpcao((o.opcoes.find((x) => x.nivel === "RECOMENDADA") ?? o.opcoes[0])?.itens ?? []).totalCentavos, 0);
-  const parados = emAberto.filter((o) => o.enviadoEm && agora.getTime() - o.enviadoEm.getTime() > 7 * 86_400_000).length;
+  const parados = emAberto.filter((o) => o.enviadoEm && agora.getTime() - o.enviadoEm.getTime() > diasParada * 86_400_000).length;
   const saude = {
     ticketMedioCentavos: t.vendas ? Math.round(t.faturamento / t.vendas) : null,
     propostasAbertas: emAberto.length,
     valorAbertoCentavos: valorAberto,
-    paradasMais7Dias: parados,
+    propostasParadas: parados,
+    diasPropostaParada: diasParada,
     cicloVendaDias: mediana(fechados.map((o) => Math.max(0, (o.aprovadoEm!.getTime() - (o.enviadoEm ?? o.criadoEm).getTime()) / 86_400_000))),
     conversao: t.propostas ? t.vendas / t.propostas : null,
   };

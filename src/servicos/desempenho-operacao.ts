@@ -7,6 +7,7 @@ import { limitesMes } from "./comissoes";
 import { naoEncontrado, proibido, validar } from "./erros";
 import { retornosNaJanela } from "./ordens";
 import { inicioDeHoje } from "@/lib/datas";
+import { metasDoIndicador } from "./placar";
 
 const D = 86_400_000;
 const mesValido = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Mês no formato AAAA-MM.");
@@ -86,8 +87,10 @@ async function calcularTecnicos(empresaId: string, mes: string, agora: Date) {
 /** Equipe técnica do mês. Diretoria e engenharia veem todos. */
 export async function painelTecnicos(ctx: Contexto, mes: string, agora = new Date()) {
   exigirPerfil(ctx, "ENGENHEIRO");
-  const r = await calcularTecnicos(ctx.empresaId, mes, agora);
+  const [r, meta] = await Promise.all([calcularTecnicos(ctx.empresaId, mes, agora), metasDoIndicador(dbDaEmpresa(ctx.empresaId), [mes])]);
   const t = r.totais;
+  // Teto de retrabalho do placar vira a meta de 1ª visita; sem meta, 90%.
+  const teto = meta("RETRABALHO", mes);
   const soma = { meta: t.metaOs, realizado: t.concluidas };
   const total = t.concluidas;
   const retornos = t.retornos;
@@ -100,6 +103,7 @@ export async function painelTecnicos(ctx: Contexto, mes: string, agora = new Dat
     toleranciaAtrasoMin: r.empresa.toleranciaAtrasoMin,
     equipe: progressoMeta({ ...soma, dias: r.dias, toleranciaPct: r.empresa.toleranciaRitmoPct }),
     primeiraVisita: fracao(total - retornos, total),
+    metaPrimeiraVisita: teto != null ? 1 - teto : 0.9,
     chegadaNoPrazo: fracao(noPrazo, chamados),
     retornos,
     tecnicos: r.lista,

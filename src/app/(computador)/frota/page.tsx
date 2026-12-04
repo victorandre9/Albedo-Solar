@@ -10,6 +10,7 @@ import { formatarCentavos } from "@/lib/dinheiro";
 import { fmtData } from "@/lib/datas";
 import { agoraMs } from "@/lib/tempo";
 import { novoVeiculo } from "./acoes";
+import { diasDoPrazo } from "@/servicos/configuracao";
 
 export const metadata: Metadata = { title: "Frota" };
 
@@ -18,9 +19,9 @@ const reaisPorKm = (c: number | null) => (c == null ? "—" : `${formatarCentavo
 export default async function Frota() {
   const ctx = await exigirModulo("frota");
   const agora = agoraMs();
-  const [veiculos, custos] = await Promise.all([listarVeiculos(ctx), custosFrota(ctx, new Date(agora - 30 * 86_400_000), new Date(agora))]);
+  const [veiculos, custos, diasAviso] = await Promise.all([listarVeiculos(ctx), custosFrota(ctx, new Date(agora - 30 * 86_400_000), new Date(agora)), diasDoPrazo(ctx.empresaId, "alerta.vencimento")]);
   const caro = custos.veiculos.filter((v) => v.acimaDaMedia).sort((a, b) => (b.custoPorKmCentavos ?? 0) - (a.custoPorKmCentavos ?? 0))[0];
-  const vence = (d: Date | null) => d && d.getTime() - agora < 30 * 86_400_000;
+  const vence = (d: Date | null) => d && d.getTime() - agora < diasAviso * 86_400_000;
   return (
     <>
       <CabecalhoPagina sobretitulo="Operação de campo" titulo="Frota" />

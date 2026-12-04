@@ -3,6 +3,7 @@ import { dbDaEmpresa, prisma } from "@/lib/db";
 import { somarPrazo } from "@/lib/prazos";
 import { exigirPerfil, type Contexto } from "./contexto";
 import { ErroDominio, naoEncontrado, validar } from "./erros";
+import { diasDoPrazo } from "./configuracao";
 
 const GEREM = ["ENGENHEIRO"] as const;
 export const ORGAOS = [
@@ -87,7 +88,10 @@ export async function listarProcessos(ctx: Contexto, f: { abertos?: boolean; org
     orderBy: { abertoEm: "asc" },
     take: 300,
   });
-  const clientes = await db.cliente.findMany({ where: { id: { in: [...new Set(lista.map((p) => p.clienteId))] } }, select: { id: true, nome: true } });
+  const [clientes, diasAviso] = await Promise.all([
+    db.cliente.findMany({ where: { id: { in: [...new Set(lista.map((p) => p.clienteId))] } }, select: { id: true, nome: true } }),
+    diasDoPrazo(ctx.empresaId, "alerta.vencimento"),
+  ]);
   return lista
     .map((p) => {
       const desde = p.eventos[0]?.em ?? p.abertoEm;
@@ -96,7 +100,7 @@ export async function listarProcessos(ctx: Contexto, f: { abertos?: boolean; org
         cliente: clientes.find((c) => c.id === p.clienteId)?.nome ?? "—",
         diasParado: diasEntre(desde, agora),
         atrasado: ABERTOS.includes(p.status) && p.status !== "EXIGENCIA" && p.prazoResposta != null && p.prazoResposta < agora,
-        parecerVencendo: p.parecerValidoAte != null && p.parecerValidoAte.getTime() - agora.getTime() < 30 * 86_400_000,
+        parecerVencendo: p.parecerValidoAte != null && p.parecerValidoAte.getTime() - agora.getTime() < diasAviso * 86_400_000,
       };
     })
     .sort((a, b) => Number(b.atrasado) - Number(a.atrasado) || b.diasParado - a.diasParado);

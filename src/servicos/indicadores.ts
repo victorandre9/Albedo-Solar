@@ -10,6 +10,7 @@ import { diasParadosPorOrgao, listarProcessos } from "./orgaos";
 import { quadroEquipe } from "./pessoas";
 import { espelhosInternos } from "./ponto";
 import { alertasFerramentas } from "./ferramentas";
+import { diasDoPrazo } from "./configuracao";
 
 const VEEM = ["FINANCEIRO", "GESTOR_COMERCIAL"] as const;
 const DIA = 86_400_000;
@@ -144,11 +145,12 @@ export async function indicadoresDono(ctx: Contexto, de: Date, ate: Date, agora 
 export async function decidaHoje(ctx: Contexto, agora = new Date()) {
   exigirPerfil(ctx, ...VEEM);
   const db = dbDaEmpresa(ctx.empresaId);
-  const tresDias = new Date(agora.getTime() - 3 * DIA);
+  const diasRetorno = await diasDoPrazo(ctx.empresaId, "orcamento.followup");
+  const semRetornoDesde = new Date(agora.getTime() - diasRetorno * DIA);
   const [carteira, processos, semRetorno, osAtrasadas, ferr, contas] = await Promise.all([
     carteiraVencimentos(ctx, agora),
     listarProcessos(ctx, { abertos: true }, agora),
-    db.orcamento.count({ where: { status: "ENVIADO", enviadoEm: { lt: tresDias } } }),
+    db.orcamento.count({ where: { status: "ENVIADO", enviadoEm: { lt: semRetornoDesde } } }),
     db.ordemServico.count({ where: { status: "AGENDADA", agendadaPara: { lt: new Date(agora.getTime() - DIA) } } }),
     alertasFerramentas(ctx, agora),
     db.lancamento.count({ where: { pagoEm: null, canceladoEm: null, vencimento: { lt: agora } } }),
@@ -158,7 +160,7 @@ export async function decidaHoje(ctx: Contexto, agora = new Date()) {
   if (n60) itens.push({ destaque: `${n60} laudo${n60 > 1 ? "s" : ""} de clientes`, texto: "vencidos ou vencendo em 60 dias", href: "/laudos/vencimentos" });
   const atrasados = processos.filter((p) => p.atrasado);
   if (atrasados.length) itens.push({ destaque: `${atrasados.length} processo${atrasados.length > 1 ? "s" : ""} em órgão`, texto: "com prazo de resposta estourado", href: "/orgaos" });
-  if (semRetorno) itens.push({ destaque: `${semRetorno} orçamento${semRetorno > 1 ? "s" : ""}`, texto: "enviados há mais de 3 dias sem resposta", href: "/comercial" });
+  if (semRetorno) itens.push({ destaque: `${semRetorno} orçamento${semRetorno > 1 ? "s" : ""}`, texto: `enviados há mais de ${diasRetorno} dia${diasRetorno === 1 ? "" : "s"} sem resposta`, href: "/comercial" });
   if (osAtrasadas) itens.push({ destaque: `${osAtrasadas} OS`, texto: "agendadas para antes de ontem e não iniciadas", href: "/ordens-de-servico" });
   const cal = ferr.calibracaoVencendo.length;
   if (cal) itens.push({ destaque: `${cal} instrumento${cal > 1 ? "s" : ""}`, texto: "com calibração vencendo", href: "/ferramentas" });

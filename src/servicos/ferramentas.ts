@@ -5,6 +5,7 @@ import { exigirPerfil, type Contexto } from "./contexto";
 import { ehViolacaoUnica, ErroDominio, naoEncontrado, validar } from "./erros";
 import { arquivoDaEmpresa } from "./arquivos";
 import { temPerfil } from "@/lib/permissoes";
+import { diasDoPrazo } from "./configuracao";
 
 const GEREM = ["ENGENHEIRO", "ATENDENTE"] as const;
 
@@ -127,10 +128,10 @@ export async function instrumentoValido(ctx: Contexto, id: string, quando = new 
   return Boolean(f && f.estado === "BOM" && (!f.calibravel || (f.calibracaoValidaAte && f.calibracaoValidaAte >= quando)));
 }
 
-/** Calibrações vencendo em 30 dias (ou vencidas) e itens com ocorrência sem resolver. */
+/** Calibrações vencendo no prazo de aviso da empresa (ou vencidas) e itens com ocorrência sem resolver. */
 export async function alertasFerramentas(ctx: Contexto, agora = new Date()) {
   const db = dbDaEmpresa(ctx.empresaId);
-  const limite = new Date(agora.getTime() + 30 * 86_400_000);
+  const limite = new Date(agora.getTime() + (await diasDoPrazo(ctx.empresaId, "alerta.vencimento")) * 86_400_000);
   const [calibracaoVencendo, problemas] = await Promise.all([
     db.ferramenta.findMany({ where: { calibravel: true, estado: { not: "BAIXADO" }, OR: [{ calibracaoValidaAte: null }, { calibracaoValidaAte: { lte: limite } }] }, orderBy: { calibracaoValidaAte: "asc" } }),
     db.ferramenta.findMany({ where: { estado: { in: ["AVARIADO", "PERDIDO"] } } }),

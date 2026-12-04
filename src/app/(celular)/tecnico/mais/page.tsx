@@ -7,15 +7,16 @@ import { minhasFerramentas } from "@/servicos/ferramentas";
 import { episDe, rotuloTreinamento, treinamentosDe } from "@/servicos/pessoas";
 import { fmtData } from "@/lib/datas";
 import { agoraMs } from "@/lib/tempo";
+import { diasDoPrazo } from "@/servicos/configuracao";
 
 export const metadata: Metadata = { title: "Técnico · Mais" };
 
 export default async function MaisTecnico() {
   const ctx = await exigirApp("tecnico");
-  const [ferramentas, epis, treinos] = await Promise.all([minhasFerramentas(ctx), episDe(ctx, ctx.usuarioId), treinamentosDe(ctx, ctx.usuarioId)]);
+  const [ferramentas, epis, treinos, diasAviso] = await Promise.all([minhasFerramentas(ctx), episDe(ctx, ctx.usuarioId), treinamentosDe(ctx, ctx.usuarioId), diasDoPrazo(ctx.empresaId, "alerta.vencimento")]);
   const agora = agoraMs();
   const ultimos = [...new Map([...treinos].reverse().map((t) => [t.tipo === "OUTRO" ? t.id : t.tipo, t])).values()];
-  const vence = (d: Date | null) => d != null && d.getTime() - agora < 30 * 86_400_000;
+  const vence = (d: Date | null) => d != null && d.getTime() - agora < diasAviso * 86_400_000;
   return (
     <>
       <CabecalhoCelular linha="Ferramentas, EPI e treinamentos" titulo="Mais" />

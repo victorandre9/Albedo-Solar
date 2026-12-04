@@ -119,7 +119,7 @@ export function PainelGestorComercial({ p }: { p: Painel }) {
       <section aria-labelledby="saude-funil" className="flex flex-col gap-4">
         <Titulo id="saude-funil" detalhe="Valor que ainda pode virar venda e a velocidade do fechamento">Saúde das vendas</Titulo>
         <GradeMetas>
-          <CartaoNumero href="/comercial/orcamentos?f=ENVIADO" titulo="Propostas em aberto" valor={formatarCentavos(p.saude.valorAbertoCentavos)} detalhe={`${p.saude.propostasAbertas} aguardando o cliente · ${p.saude.paradasMais7Dias} há mais de 7 dias`} />
+          <CartaoNumero href="/comercial/orcamentos?f=ENVIADO" titulo="Propostas em aberto" valor={formatarCentavos(p.saude.valorAbertoCentavos)} detalhe={`${p.saude.propostasAbertas} aguardando o cliente · ${p.saude.propostasParadas} há mais de ${p.saude.diasPropostaParada} dias`} />
           <CartaoNumero href={hrefDetalhe("VENDAS", p.mes)} titulo="Ticket médio" valor={p.saude.ticketMedioCentavos == null ? "—" : formatarCentavos(p.saude.ticketMedioCentavos)} detalhe="Vendas em R$ ÷ quantidade de vendas no mês" />
           <CartaoNumero href={hrefDetalhe("VENDAS", p.mes)} titulo="Ciclo de venda" valor={p.saude.cicloVendaDias == null ? "—" : `${Math.round(p.saude.cicloVendaDias)} dias`} detalhe="Mediana do envio da proposta ao aceite" />
           <CartaoNumero href={hrefDetalhe("PROPOSTAS", p.mes)} titulo="Proposta → venda" valor={p.saude.conversao == null ? "—" : `${Math.round(p.saude.conversao * 100)}%`} detalhe="Vendas fechadas ÷ propostas enviadas no mês" pct={p.saude.conversao} />

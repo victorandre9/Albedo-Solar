@@ -11,6 +11,7 @@ import { listarEquipe } from "@/servicos/usuarios";
 import { formatarCentavos } from "@/lib/dinheiro";
 import { agoraMs } from "@/lib/tempo";
 import { novoProjeto } from "./acoes";
+import { diasDoPrazo } from "@/servicos/configuracao";
 
 export const metadata: Metadata = { title: "Projetos e obras" };
 
@@ -20,12 +21,12 @@ export default async function Projetos({ searchParams }: PageProps<"/projetos">)
   const ctx = await exigirModulo("projetos");
   const sp = await searchParams;
   const status = FILTROS.find((f) => f.v && f.v === sp.status)?.v;
-  const [lista, clientes, linhas, equipe] = await Promise.all([
+  const [lista, clientes, linhas, equipe, diasParado] = await Promise.all([
     listarProjetos(ctx, status ? { status } : {}, new Date(agoraMs())),
-    buscarClientes(ctx, {}), listarLinhas(ctx, { soAtivas: true }), listarEquipe(ctx),
+    buscarClientes(ctx, {}), listarLinhas(ctx, { soAtivas: true }), listarEquipe(ctx), diasDoPrazo(ctx.empresaId, "projeto.parado"),
   ]);
   const linhasProjeto = linhas.filter((l) => l.fluxos.includes("PROJETO"));
-  const paradas = lista.filter((p) => (p.diasNaEtapa ?? 0) > 15).length;
+  const paradas = lista.filter((p) => p.parada).length;
   return (
     <>
       <CabecalhoPagina sobretitulo="Obras em etapas" titulo="Projetos e obras" />
@@ -38,7 +39,7 @@ export default async function Projetos({ searchParams }: PageProps<"/projetos">)
       {!status && (
         <section aria-label="Resumo" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <Indicador rotulo="Obras em andamento" valor={String(lista.length)} detalhe={formatarCentavos(lista.reduce((s, p) => s + p.valorCentavos, 0))} />
-          <Indicador rotulo="Paradas há mais de 15 dias" valor={String(paradas)} detalhe="Na mesma etapa" tom={paradas ? "destaque" : undefined} />
+          <Indicador rotulo={`Paradas há mais de ${diasParado} dias`} valor={String(paradas)} detalhe="Na mesma etapa" tom={paradas ? "destaque" : undefined} />
           <Indicador rotulo="Com processo em órgão" valor={String(lista.filter((p) => p.processosAbertos).length)} detalhe="CEMIG, prefeitura, bombeiros…" />
         </section>
       )}
@@ -54,7 +55,7 @@ export default async function Projetos({ searchParams }: PageProps<"/projetos">)
                       <span className="flex flex-wrap gap-1">
                         {p.status === "PAUSADO" && <Selo>Pausada</Selo>}
                         {p.processosAbertos > 0 && <Selo tom="secundaria">{p.processosAbertos} em órgão</Selo>}
-                        {(p.diasNaEtapa ?? 0) > 15 && <Selo tom="destaque">{p.diasNaEtapa} dias parada</Selo>}
+                        {p.parada && <Selo tom="destaque">{p.diasNaEtapa} dias parada</Selo>}
                       </span>
                     </span>
                     <span className="text-sm text-texto-suave">{p.cliente} · {p.linha} · {p.etapaAtual}</span>

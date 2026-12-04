@@ -107,7 +107,7 @@ export function RaioXOperacao({ t, a, mes }: { t: Tecnicos; a: Atendimento; mes:
     <Area id="rx-operacao" titulo="Operação de campo e plantão" href="/ordens-de-servico/desempenho" rotuloLink="Ver equipe técnica">
       <Grade>
         <Numero href={hrefDetalhe("OS_CONCLUIDAS", mes)} rotulo="OS concluídas" valor={pct(t.equipe.pct)} detalhe={`${t.equipe.realizado} de ${t.equipe.meta} na meta da equipe`} />
-        <Numero href={hrefDetalhe("RETRABALHO", mes)} rotulo="Sem retorno em garantia" valor={pct(t.primeiraVisita)} detalhe={`${t.retornos} retorno(s) em garantia`} tom={t.primeiraVisita != null && t.primeiraVisita < 0.9 ? "destaque" : undefined} />
+        <Numero href={hrefDetalhe("RETRABALHO", mes)} rotulo="Sem retorno em garantia" valor={pct(t.primeiraVisita)} detalhe={`${t.retornos} retorno(s) em garantia`} tom={t.primeiraVisita != null && t.primeiraVisita < t.metaPrimeiraVisita ? "destaque" : undefined} />
         <Numero href={hrefDetalhe("CHEGADA", mes)} rotulo="Plantão no prazo" valor={pct(a.total.chegadaNoPrazo)} detalhe={`Meta ${pct(metaChegada)} · ${a.total.abertos} chamado(s)`} tom={a.total.chegadaNoPrazo != null && a.total.chegadaNoPrazo < metaChegada ? "perigo" : "primaria"} />
         <Numero href={`/atendimento/desempenho?mes=${mes}`} rotulo="Despacho (mediana)" valor={min(a.total.despachoMedianoMin)} detalhe={`Meta ${a.metas.despachoMin} min · ${a.total.emAberto} em aberto agora`} tom={a.total.despachoMedianoMin != null && a.total.despachoMedianoMin > a.metas.despachoMin ? "destaque" : undefined} />
       </Grade>
@@ -145,11 +145,11 @@ export function RaioXPessoas({ p }: { p: Pessoas }) {
     <Area id="rx-pessoas" titulo="Pessoas, segurança e frota" href="/pessoas" rotuloLink="Ver pessoas">
       <Grade>
         <Numero href="/pessoas" rotulo="NR10 em dia" valor={`${p.nr10EmDia}/${p.tecnicos}`} detalhe="Técnicos aptos a operar" tom={p.nr10EmDia < p.tecnicos ? "perigo" : "primaria"} />
-        <Numero href="/pessoas" rotulo="Treinamentos" valor={String(p.treinamentosVencidos)} detalhe={`vencido(s) · ${p.treinamentosVencendo} vencendo em 30 dias`} tom={p.treinamentosVencidos ? "perigo" : p.treinamentosVencendo ? "destaque" : "primaria"} />
+        <Numero href="/pessoas" rotulo="Treinamentos" valor={String(p.treinamentosVencidos)} detalhe={`vencido(s) · ${p.treinamentosVencendo} vencendo em ${p.diasAviso} dias`} tom={p.treinamentosVencidos ? "perigo" : p.treinamentosVencendo ? "destaque" : "primaria"} />
         <Numero href="/pessoas" rotulo="Correções de ponto" valor={String(p.correcoesPonto)} detalhe="Aguardando aprovação" tom={p.correcoesPonto ? "destaque" : undefined} />
         <Numero href="/configuracoes/usuarios" rotulo="Equipe ativa" valor={String(p.equipe)} detalhe={`${p.tecnicos} técnico(s) em campo`} />
         <Numero href="/frota" rotulo="Veículos parados" valor={`${p.veiculosParados}/${p.veiculos}`} detalhe="Bloqueados ou em manutenção" tom={p.veiculosParados ? "perigo" : "primaria"} />
-        <Numero href="/frota" rotulo="Documentos da frota" valor={String(p.documentosVencendo)} detalhe="Licenciamento ou seguro em 30 dias" tom={p.documentosVencendo ? "destaque" : undefined} />
+        <Numero href="/frota" rotulo="Documentos da frota" valor={String(p.documentosVencendo)} detalhe={`Licenciamento ou seguro em ${p.diasAviso} dias`} tom={p.documentosVencendo ? "destaque" : undefined} />
         <Numero href="/frota" rotulo="Revisão por km" valor={String(p.revisaoPorKm)} detalhe="Veículos perto da revisão" tom={p.revisaoPorKm ? "destaque" : undefined} />
         <Numero href="/ferramentas" rotulo="Ferramentas" valor={String(p.ferramentasIndisponiveis)} detalhe={`indisponível(is) · ${p.calibracaoVencendo} calibração vencendo`} tom={p.ferramentasIndisponiveis || p.calibracaoVencendo ? "destaque" : undefined} />
       </Grade>
