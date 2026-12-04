@@ -1,4 +1,4 @@
-import { hrefDetalhe } from "./PlacarMetas";
+import { hrefDetalhe } from "@/lib/detalhe";
 import Link from "next/link";
 import { Selo } from "@/components/ui/primitivos";
 import type { DesempenhoVendedor, painelComercial } from "@/servicos/desempenho";
@@ -28,21 +28,22 @@ export function RitmoDoMes({ dias }: { dias: DiasUteis }) {
 export const iniciais = (nome: string) => nome.replace(/\(.*?\)/g, "").trim().split(/\s+/).slice(0, 2).map((x) => x[0]).join("").toUpperCase();
 
 /** Dashboard do vendedor (externo ou interno). */
-export function PainelVendedor({ d, dias }: { d: DesempenhoVendedor; dias: DiasUteis }) {
+export function PainelVendedor({ d, dias, mes }: { d: DesempenhoVendedor; dias: DiasUteis; mes: string }) {
   const [principal, ...outros] = [...d.cartoes].sort((x, y) => (x.dinheiro === y.dinheiro ? 0 : x.dinheiro ? -1 : 1));
+  const ver = (indicador: string) => (DETALHE_EMPRESA[indicador] ? hrefDetalhe(DETALHE_EMPRESA[indicador]!, mes, { pessoa: d.id }) : undefined);
   return (
     <section aria-label={`Metas de ${d.nome}`} className="flex flex-col gap-4">
       <RitmoDoMes dias={dias} />
-      {principal && <DestaqueMeta titulo={principal.titulo} progresso={principal.progresso} dinheiro={principal.dinheiro} />}
+      {principal && <DestaqueMeta titulo={principal.titulo} progresso={principal.progresso} dinheiro={principal.dinheiro} href={ver(principal.indicador)} />}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        {outros.map((c) => <CartaoMetaVisual key={c.indicador} titulo={c.titulo} progresso={c.progresso} dinheiro={c.dinheiro} />)}
+        {outros.map((c) => <CartaoMetaVisual key={c.indicador} titulo={c.titulo} progresso={c.progresso} dinheiro={c.dinheiro} href={ver(c.indicador)} />)}
       </div>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <CartaoNumero titulo="Taxa de fechamento" valor={pct(d.taxaFechamento)} detalhe="Propostas enviadas no mês que viraram venda" pct={d.taxaFechamento} />
+        <CartaoNumero href={ver("PROPOSTAS")} titulo="Taxa de fechamento" valor={pct(d.taxaFechamento)} detalhe="Propostas enviadas no mês que viraram venda" pct={d.taxaFechamento} />
         {d.tipo === "INTERNO" && (
           <>
-            <CartaoNumero titulo="Comparecimento" valor={pct(d.comparecimento)} detalhe="Visitas agendadas por você que aconteceram" pct={d.comparecimento} />
-            <CartaoNumero titulo="Tempo de resposta ao lead" valor={minutos(d.respostaLeadMin)} detalhe={d.respostaNoPrazo == null ? "Sem leads respondidos no mês" : `${pct(d.respostaNoPrazo)} dentro do prazo`} pct={d.respostaNoPrazo} />
+            <CartaoNumero href="/comercial" titulo="Comparecimento" valor={pct(d.comparecimento)} detalhe="Visitas agendadas por você que aconteceram" pct={d.comparecimento} />
+            <CartaoNumero href="/comercial" titulo="Tempo de resposta ao lead" valor={minutos(d.respostaLeadMin)} detalhe={d.respostaNoPrazo == null ? "Sem leads respondidos no mês" : `${pct(d.respostaNoPrazo)} dentro do prazo`} pct={d.respostaNoPrazo} />
           </>
         )}
       </div>
@@ -62,13 +63,13 @@ export function Titulo({ id, children, detalhe }: { id: string; children: React.
 }
 
 /** Célula da tabela da equipe: realizado/meta e % com a cor da situação. */
-function Celula({ c, nome }: { c: DesempenhoVendedor["cartoes"][number] | undefined; nome: string }) {
+function Celula({ c, nome, href }: { c: DesempenhoVendedor["cartoes"][number] | undefined; nome: string; href?: string }) {
   if (!c) return <td className="px-3 py-3.5 text-texto-suave">—</td>;
   const s = SITUACAO[c.progresso.situacao];
   return (
-    <td className="min-w-36 px-3 py-3.5">
+    <td className="relative min-w-36 px-3 py-3.5 hover:bg-fundo">
       <div className="flex items-center gap-2">
-        <span className="numeros font-bold">{formatarValor(c.progresso.realizado, c.dinheiro)}</span>
+        <span className="numeros font-bold">{href ? <Link prefetch={false} href={href} aria-label={`${c.titulo} de ${nome}: ver de onde vem`} className="after:absolute after:inset-0">{formatarValor(c.progresso.realizado, c.dinheiro)}</Link> : formatarValor(c.progresso.realizado, c.dinheiro)}</span>
         {c.progresso.meta > 0 && <span className="numeros text-xs text-texto-suave">/ {formatarValor(c.progresso.meta, c.dinheiro)}</span>}
       </div>
       {c.progresso.meta > 0 ? (
@@ -82,6 +83,15 @@ function Celula({ c, nome }: { c: DesempenhoVendedor["cartoes"][number] | undefi
 }
 
 /** Dashboard do gestor comercial e da diretoria. */
+/** Etapa do funil → onde estão os registros. */
+function hrefFunil(etapa: string, mes: string) {
+  const e = etapa.toLowerCase();
+  if (e.includes("visita")) return hrefDetalhe("VISITAS", mes);
+  if (e.includes("proposta")) return hrefDetalhe("PROPOSTAS", mes);
+  if (e.includes("venda") || e.includes("fech")) return hrefDetalhe("CONTRATOS", mes);
+  return "/comercial/leads";
+}
+
 /** Cartões da meta da empresa que têm detalhe no placar. */
 const DETALHE_EMPRESA: Record<string, string | undefined> = { FATURAMENTO: "VENDAS", CONTRATOS: "CONTRATOS", PROPOSTAS: "PROPOSTAS", VISITAS: "VISITAS" };
 
@@ -142,16 +152,16 @@ export function PainelGestorComercial({ p }: { p: Painel }) {
                         <span className="numeros w-4 text-xs font-bold text-texto-suave">{n + 1}</span>
                         <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-primaria-suave text-xs font-extrabold text-primaria-texto">{iniciais(v.nome)}</span>
                         <span>
-                          <Link className="hover:underline" href={`/comercial/desempenho?mes=${p.mes}&v=${v.id}`}>{v.nome}</Link>
+                          <Link prefetch={false} className="relative z-10 underline decoration-borda-forte hover:decoration-texto" href={`/comercial/desempenho?mes=${p.mes}&v=${v.id}`}>{v.nome}</Link>
                           <span className="block text-xs font-normal text-texto-suave">{v.tipo === "EXTERNO" ? "Vendedor externo" : "Vendedor interno"}</span>
                         </span>
                       </span>
                     </th>
-                    <td className="min-w-56 px-3 py-3.5">
+                    <td className="relative min-w-56 px-3 py-3.5 hover:bg-fundo">
                       {f && sf ? (
                         <>
                           <div className="flex items-baseline justify-between gap-2">
-                            <span className="numeros font-extrabold">{formatarValor(f.progresso.realizado, true)}</span>
+                            <span className="numeros font-extrabold"><Link prefetch={false} href={hrefDetalhe("VENDAS", p.mes, { pessoa: v.id })} aria-label={`Vendas de ${v.nome}: ver de onde vem`} className="after:absolute after:inset-0">{formatarValor(f.progresso.realizado, true)}</Link></span>
                             <Selo tom={faixaPct(f.progresso.pct).tom}>{Math.round((f.progresso.pct ?? 0) * 100)}%</Selo>
                           </div>
                           <div className="mt-1.5"><BarraMeta progresso={f.progresso} rotulo={`Vendas de ${v.nome}`} fina /></div>
@@ -159,7 +169,7 @@ export function PainelGestorComercial({ p }: { p: Painel }) {
                         </>
                       ) : "—"}
                     </td>
-                    {colunas.map((i) => <Celula key={i} c={v.cartoes.find((x) => x.indicador === i)} nome={v.nome} />)}
+                    {colunas.map((i) => <Celula key={i} c={v.cartoes.find((x) => x.indicador === i)} nome={v.nome} href={DETALHE_EMPRESA[i] ? hrefDetalhe(DETALHE_EMPRESA[i]!, p.mes, { pessoa: v.id }) : undefined} />)}
                     <td className="numeros py-3.5 pr-6 pl-3 text-right text-base font-extrabold">{pct(v.taxaFechamento)}</td>
                   </tr>
                 );
@@ -178,7 +188,8 @@ export function PainelGestorComercial({ p }: { p: Painel }) {
                 {externos.map((v) => {
                   const x = visitas(v);
                   return (
-                    <li key={v.id} className="flex h-full w-full max-w-20 flex-col items-center justify-end gap-1.5" role="img" aria-label={`${v.nome}: ${x.realizado} visitas realizadas, meta ${x.meta || "não definida"}`}>
+                    <li key={v.id} className="relative flex h-full w-full max-w-20 flex-col items-center justify-end gap-1.5 rounded-t-xl hover:bg-fundo">
+                      <Link prefetch={false} href={hrefDetalhe("VISITAS", p.mes, { pessoa: v.id })} className="absolute inset-0" aria-label={`${v.nome}: ${x.realizado} visitas realizadas, meta ${x.meta || "não definida"}. Ver de onde vem`} />
                       <span className="numeros text-sm font-extrabold">{x.realizado}<span className="text-xs font-semibold text-texto-suave">/{x.meta || "—"}</span></span>
                       <div className="relative w-full rounded-t-xl border-2 border-dashed border-borda-forte" style={{ height: `${(Math.max(x.meta, x.realizado) / maiorVisitas) * 80}%` }}>
                         <div className={`absolute inset-x-0 bottom-0 rounded-t-lg ${faixaPct(x.pct).barra}`} style={{ height: `${Math.max(x.meta, x.realizado) ? (x.realizado / Math.max(x.meta, x.realizado)) * 100 : 0}%`, minHeight: x.realizado ? 6 : 0 }} />
@@ -204,10 +215,10 @@ export function PainelGestorComercial({ p }: { p: Painel }) {
             {p.funil.map((e) => (
               <li key={e.nome} className="flex w-full flex-col items-center gap-1">
                 {e.conversao != null && <span className="numeros rounded-full bg-fundo px-2.5 py-0.5 text-[11px] font-bold text-texto-suave">↓ {pct(e.conversao)} avançam</span>}
-                <div className="fundo-primaria-suave flex min-h-12 items-center justify-between gap-3 rounded-xl border border-borda px-4 text-primaria-texto" style={{ width: `${Math.max(38, (e.quantidade / topo) * 100)}%` }}>
+                <Link prefetch={false} href={hrefFunil(e.nome, p.mes)} className="fundo-primaria-suave flex min-h-12 items-center hover:brightness-95 justify-between gap-3 rounded-xl border border-borda px-4 text-primaria-texto" style={{ width: `${Math.max(38, (e.quantidade / topo) * 100)}%` }}>
                   <span className="truncate text-sm font-semibold">{e.nome}</span>
                   <span className="numeros font-titulo text-lg font-extrabold">{e.quantidade}</span>
-                </div>
+                </Link>
               </li>
             ))}
           </ol>
@@ -223,8 +234,8 @@ export function PainelGestorComercial({ p }: { p: Painel }) {
               {lista.length === 0 ? <p className="text-sm text-texto-suave">Nenhum no mês.</p> : (
                 <ul className="flex flex-col gap-2.5 text-sm">
                   {lista.map((x) => (
-                    <li key={x.motivo}>
-                      <div className="flex justify-between gap-2"><span>{x.motivo}</span><span className="numeros font-bold">{x.quantidade}</span></div>
+                    <li key={x.motivo} className="relative -mx-2 rounded-xl px-2 py-1 hover:bg-fundo">
+                      <div className="flex justify-between gap-2"><Link prefetch={false} href={titulo === "Leads perdidos" ? "/comercial/leads" : "/comercial/orcamentos?f=RECUSADO"} className="after:absolute after:inset-0">{x.motivo}</Link><span className="numeros font-bold">{x.quantidade}</span></div>
                       <div className="mt-1 h-1.5 rounded-full bg-fundo"><div className="h-full rounded-full bg-perigo" style={{ width: `${(x.quantidade / maiorPerda) * 100}%` }} /></div>
                     </li>
                   ))}

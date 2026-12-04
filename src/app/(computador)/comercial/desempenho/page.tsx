@@ -57,7 +57,7 @@ export default async function Desempenho({ searchParams }: PageProps<"/comercial
       <CabecalhoPagina sobretitulo={`Comercial · ${nomeMes(mes)}`} titulo={vendedor ? `Desempenho de ${d.nome}` : "Meu desempenho"} acoes={filtro} />
       <AbasComercial atual="/comercial/desempenho" perfis={ctx.perfis} />
       {vendedor && <p><Link className="font-semibold underline" href={`/comercial/desempenho?mes=${mes}`}>← Voltar para a equipe</Link></p>}
-      <PainelVendedor d={d} dias={d.dias} />
+      <PainelVendedor d={d} dias={d.dias} mes={mes} />
     </>
   );
 }

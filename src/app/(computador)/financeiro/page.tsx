@@ -11,6 +11,8 @@ import { lerPeriodo, PERIODOS } from "@/lib/periodo";
 import { agoraMs } from "@/lib/tempo";
 import { CATEGORIAS, PERIODO_MAXIMO_DIAS, contasEmAberto, listarLancamentos, resultado, ROTULO_ORIGEM } from "@/servicos/financeiro";
 import { listarLinhas } from "@/servicos/configuracao";
+import { ROTULO_ORIGEM_CUSTO, ROTULO_ORIGEM_RECEITA } from "@/servicos/placar";
+import { hrefDetalhe } from "@/lib/detalhe";
 import { acaoLancamento, novoLancamento } from "./acoes";
 
 export const metadata: Metadata = { title: "Financeiro gerencial" };
@@ -29,7 +31,12 @@ export default async function Financeiro({ searchParams }: PageProps<"/financeir
       (acc[k] ??= { tipo: m.tipo, valor: 0 }).valor += m.valorCentavos;
       return acc;
     }, {}),
-  ).map(([k, v]) => ({ origem: ROTULO_ORIGEM[k.split("|")[1] as keyof typeof ROTULO_ORIGEM], ...v }));
+  ).map(([k, v]) => {
+    const origem = k.split("|")[1] as keyof typeof ROTULO_ORIGEM;
+    // mesmo rótulo de grupo do detalhe, para o link já abrir filtrado
+    const grupo = v.tipo === "RECEITA" ? ROTULO_ORIGEM_RECEITA[origem] : ROTULO_ORIGEM_CUSTO[origem];
+    return { origem: ROTULO_ORIGEM[origem], grupo, ...v };
+  });
   const qs = p.chave === "personalizado" ? `de=${p.deIso}&ate=${p.ateIso}` : `p=${p.chave}`;
   const nomeLinha = (id: string | null) => linhas.find((l) => l.id === id)?.nome ?? "—";
   return (
@@ -51,10 +58,10 @@ export default async function Financeiro({ searchParams }: PageProps<"/financeir
         </form>
       </nav>
       <section aria-label="Resumo do período" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Indicador rotulo="Receita" valor={formatarCentavos(r.receitaCentavos)} detalhe="OS, obras, contratos, laudos e avulsos" />
-        <Indicador rotulo="Custos" valor={formatarCentavos(r.custoCentavos)} detalhe="Material, mão de obra, frota e despesas" />
-        <Indicador rotulo="Resultado" valor={formatarCentavos(r.receitaCentavos - r.custoCentavos)} detalhe={r.margem === null ? "Sem receita no período" : `Margem ${percentual(r.margem)}`} tom={r.receitaCentavos - r.custoCentavos < 0 ? "destaque" : "primaria"} />
-        <Indicador rotulo="Contas em aberto" valor={String(abertas.length)} detalhe={`${abertas.filter((a) => a.atrasado).length} vencida(s)`} tom={abertas.some((a) => a.atrasado) ? "destaque" : undefined} />
+        <Indicador href={hrefDetalhe("RECEITA", qs)} rotulo="Receita" valor={formatarCentavos(r.receitaCentavos)} detalhe="OS, obras, contratos, laudos e avulsos" />
+        <Indicador href={hrefDetalhe("DESPESAS", qs)} rotulo="Custos" valor={formatarCentavos(r.custoCentavos)} detalhe="Material, mão de obra, frota e despesas" />
+        <Indicador href={hrefDetalhe("MARGEM", qs)} rotulo="Resultado" valor={formatarCentavos(r.receitaCentavos - r.custoCentavos)} detalhe={r.margem === null ? "Sem receita no período" : `Margem ${percentual(r.margem)}`} tom={r.receitaCentavos - r.custoCentavos < 0 ? "destaque" : "primaria"} />
+        <Indicador href="#lancamentos" rotulo="Contas em aberto" valor={String(abertas.length)} detalhe={`${abertas.filter((a) => a.atrasado).length} vencida(s)`} tom={abertas.some((a) => a.atrasado) ? "destaque" : undefined} />
       </section>
       <div className="grid gap-4 xl:grid-cols-2">
         <Cartao titulo="Por linha de serviço" idTitulo="linhas">
@@ -64,9 +71,9 @@ export default async function Financeiro({ searchParams }: PageProps<"/financeir
               <tbody className="numeros">
                 {r.porLinha.map((l) => (
                   <tr key={l.id ?? "sem"} className="border-t border-borda">
-                    <th scope="row" className="px-1.5 py-2 text-left font-semibold">{l.nome}</th>
-                    <td className="px-1.5 py-2">{formatarCentavos(l.receitaCentavos)}</td>
-                    <td className="px-1.5 py-2">{formatarCentavos(l.custoCentavos)}</td>
+                    <th scope="row" className="px-1.5 py-2 text-left font-semibold">{l.id ? <Link prefetch={false} className="inline-flex min-h-11 items-center underline decoration-borda-forte hover:decoration-texto" href={hrefDetalhe("RECEITA", qs, { linha: l.id })}>{l.nome}</Link> : l.nome}</th>
+                    <td className="px-1.5 py-2">{l.id ? <Link prefetch={false} className="underline decoration-borda-forte hover:decoration-texto" href={hrefDetalhe("RECEITA", qs, { linha: l.id })}>{formatarCentavos(l.receitaCentavos)}</Link> : formatarCentavos(l.receitaCentavos)}</td>
+                    <td className="px-1.5 py-2">{l.id ? <Link prefetch={false} className="underline decoration-borda-forte hover:decoration-texto" href={hrefDetalhe("DESPESAS", qs, { linha: l.id })}>{formatarCentavos(l.custoCentavos)}</Link> : formatarCentavos(l.custoCentavos)}</td>
                     <td className="px-1.5 py-2">{l.margem === null ? "—" : percentual(l.margem)}</td>
                     <td className="px-1.5 py-2">{l.ticketMedioCentavos === null ? "—" : formatarCentavos(l.ticketMedioCentavos)}</td>
                   </tr>
@@ -75,13 +82,13 @@ export default async function Financeiro({ searchParams }: PageProps<"/financeir
             </table>
             {r.porLinha.length === 0 && <p className="py-2 text-texto-suave">Nenhum registro no período.</p>}
           </div>
-          <p className="mt-2 text-xs text-texto-suave">Custos sem linha (frota, aluguel…) são rateados pela receita de cada linha.</p>
+          <p className="mt-2 text-xs text-texto-suave">Custos sem linha (frota, aluguel…) são rateados pela receita de cada linha; o detalhe do custo mostra só o custo direto da linha.</p>
         </Cartao>
         <Cartao titulo="Origem e destino dos valores" idTitulo="origens">
           <ul className="divide-y divide-borda">
             {porOrigem.map((o) => (
-              <li key={`${o.tipo}${o.origem}`} className="flex min-h-11 items-center justify-between gap-2">
-                <span>{o.origem} <Selo tom={o.tipo === "RECEITA" ? "primaria" : "neutro"}>{o.tipo === "RECEITA" ? "receita" : "custo"}</Selo></span>
+              <li key={`${o.tipo}${o.origem}`} className="relative -mx-2 flex min-h-11 items-center justify-between gap-2 rounded-xl px-2 hover:bg-fundo">
+                <span><Link prefetch={false} href={hrefDetalhe(o.tipo === "RECEITA" ? "RECEITA" : "DESPESAS", qs, { grupo: o.grupo })} className="underline decoration-borda-forte after:absolute after:inset-0 hover:decoration-texto">{o.origem}</Link> <Selo tom={o.tipo === "RECEITA" ? "primaria" : "neutro"}>{o.tipo === "RECEITA" ? "receita" : "custo"}</Selo></span>
                 <span className="numeros font-semibold">{formatarCentavos(o.valor)}</span>
               </li>
             ))}

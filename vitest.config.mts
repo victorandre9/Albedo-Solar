@@ -33,6 +33,8 @@ export default defineConfig({
           globalSetup: ["./src/test/banco-global.ts"],
           setupFiles: ["./src/test/banco-setup.ts"],
           fileParallelism: false,
+          // cada cenário cria empresa e usuários com hash de senha: passa de 5 s em máquina lenta
+          testTimeout: 20_000,
         },
       },
     ],

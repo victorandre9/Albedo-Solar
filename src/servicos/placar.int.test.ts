@@ -101,10 +101,39 @@ describe("placar de metas", () => {
   it("detalhe respeita o perfil e o indicador", async () => {
     const c = await cenario("ph");
     await expect(detalheIndicador(c.gestor, "RECEITA", "2026-12", AGORA)).rejects.toMatchObject({ codigo: "PROIBIDO" });
-    await expect(detalheIndicador(c.tec, "OS_CONCLUIDAS", "2026-12", AGORA)).rejects.toMatchObject({ codigo: "PROIBIDO" });
+    await expect(detalheIndicador(c.tec, "LAUDOS", "2026-12", AGORA)).rejects.toMatchObject({ codigo: "PROIBIDO" });
     await expect(detalheIndicador(c.dono, "XYZ", "2026-12", AGORA)).rejects.toMatchObject({ codigo: "NAO_ENCONTRADO" });
     await expect(detalheIndicador(c.dono, "RECEITA", "2026-13", AGORA)).rejects.toMatchObject({ codigo: "INVALIDO" });
     expect((await detalheIndicador(c.gestor, "VENDAS", "2026-12", AGORA)).linhas).toEqual([]);
+  });
+
+  it("detalhe: técnico vê só as OS dele; filtros e período livre", async () => {
+    const c = await cenario("pi");
+    const e = c.empresaId;
+    const outro = await criarUsuario(c.dono, { nome: "Tec2", email: "tec2@pi.exemplo", senha: SENHA, perfis: ["TECNICO"] });
+    const cliente = await prisma.cliente.create({ data: { empresaId: e, nome: "Loja", tipo: "PJ", origem: "INDICACAO" } });
+    const os = (numero: number, tecnicoId: string, dia: string) =>
+      prisma.ordemServico.create({ data: { empresaId: e, numero, tipo: "ATENDIMENTO", titulo: `OS ${numero}`, clienteId: cliente.id, tecnicoId, status: "CONCLUIDA", concluidaEm: br(dia), criadoPorId: c.dono.usuarioId } });
+    await os(1, c.tec.usuarioId, "2026-12-02");
+    await os(2, outro.id, "2026-12-03");
+    await os(3, c.tec.usuarioId, "2026-11-20");
+    await prisma.metaIndicador.create({ data: { empresaId: e, usuarioId: c.tec.usuarioId, mes: "2026-12", indicador: "OS_CONCLUIDAS", valor: 5 } });
+    const meu = await detalheIndicador(c.tec, "OS_CONCLUIDAS", "2026-12", AGORA, { pessoa: outro.id });
+    expect(meu.linhas.map((l) => l.referencia)).toEqual(["OS 1"]);
+    expect(meu.proprio).toBe(true);
+    expect(meu.meta).toBe(5); // meta individual do técnico
+    await expect(detalheIndicador(c.tec, "RECEITA", "2026-12", AGORA)).rejects.toMatchObject({ codigo: "PROIBIDO" });
+    const doOutro = await detalheIndicador(c.dono, "OS_CONCLUIDAS", "2026-12", AGORA, { pessoa: outro.id });
+    expect(doOutro.linhas.map((l) => l.referencia)).toEqual(["OS 2"]);
+    expect(doOutro.filtros).toEqual([{ campo: "pessoa", rotulo: "Tec2" }]);
+    const periodo = await detalheIndicador(c.dono, "OS_CONCLUIDAS", { de: br("2026-11-15"), ate: br("2026-12-15"), rotulo: "X" }, AGORA);
+    expect(periodo.realizado).toBe(3);
+    await expect(detalheIndicador(c.dono, "OS_CONCLUIDAS", { de: br("2026-12-15"), ate: br("2026-11-15"), rotulo: "X" }, AGORA)).rejects.toMatchObject({ codigo: "INVALIDO" });
+    // chamados: indicador só de detalhe, aberto ao atendente; não aparece no placar
+    const p = await placar(c.dono, "2026-12", ["OPERACAO"], AGORA);
+    expect(p.itens.map((i) => i.chave)).not.toContain("CHAMADOS");
+    await expect(detalheIndicador(c.gestor, "CHAMADOS", "2026-12", AGORA)).rejects.toMatchObject({ codigo: "PROIBIDO" });
+    expect((await detalheIndicador(c.dono, "CHAMADOS", "2026-12", AGORA)).realizado).toBe(0);
   });
 
   it("não mistura empresas", async () => {

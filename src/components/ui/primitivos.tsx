@@ -59,16 +59,19 @@ export function Indicador({
   valor,
   detalhe,
   tom,
+  href,
 }: {
   rotulo: string;
   valor: string;
   detalhe: string;
   tom?: Exclude<Tom, "neutro">;
+  /** Com href, o cartão inteiro abre a tela de onde o número vem. */
+  href?: string;
 }) {
   const cores = tom ? TOM_SUAVE[tom] : "bg-superficie";
   return (
-    <div className={`relevo min-w-0 rounded-2xl border border-borda p-4 ${cores}`}>
-      <p className={`text-sm ${tom ? "" : "text-texto-suave"}`}>{rotulo}</p>
+    <div className={`relevo relative min-w-0 rounded-2xl border border-borda p-4 ${cores} ${href ? "hover:border-borda-forte" : ""}`}>
+      <p className={`text-sm ${tom ? "" : "text-texto-suave"}`}>{href ? <Link prefetch={false} href={href} className="after:absolute after:inset-0 after:rounded-2xl">{rotulo} <span aria-hidden="true">→</span></Link> : rotulo}</p>
       <p className="numeros mt-1 font-titulo text-[28px] leading-tight font-extrabold text-texto">{valor}</p>
       <p className={`mt-1.5 text-xs ${tom ? "" : "text-texto-suave"}`}>{detalhe}</p>
     </div>

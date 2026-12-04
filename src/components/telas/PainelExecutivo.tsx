@@ -7,7 +7,7 @@ import type { visaoExecutiva } from "@/servicos/diretoria";
 import { Anel, DestaqueMeta } from "./Metas";
 import { RitmoDoMes, Titulo } from "./PainelMetasComercial";
 import { nomeMes } from "./PainelOperacao";
-import { hrefDetalhe } from "./PlacarMetas";
+import { hrefDetalhe } from "@/lib/detalhe";
 
 type Visao = Awaited<ReturnType<typeof visaoExecutiva>>;
 const pct = (x: number | null) => (x == null ? "—" : `${Math.round(x * 100)}%`);
@@ -41,7 +41,7 @@ function Kpi({ titulo, valor, detalhe, selo, anel, href }: { titulo: string; val
     <article className={`relevo relative flex min-w-0 items-center justify-between gap-3 rounded-3xl border border-borda bg-superficie p-5 ${href ? "hover:border-borda-forte hover:bg-fundo" : ""}`}>
       <div className="flex min-w-0 flex-col gap-1">
         <header className="flex flex-wrap items-center gap-2">
-          <h3 className="text-[12px] font-bold tracking-wide text-texto-suave uppercase">{href ? <Link href={href} className="after:absolute after:inset-0 after:rounded-3xl">{titulo}</Link> : titulo}</h3>
+          <h3 className="text-[12px] font-bold tracking-wide text-texto-suave uppercase">{href ? <Link prefetch={false} href={href} className="after:absolute after:inset-0 after:rounded-3xl">{titulo}</Link> : titulo}</h3>
           {selo && <Selo tom={selo.tom}>{selo.texto}</Selo>}
         </header>
         <p className="numeros font-titulo text-[26px] leading-tight font-extrabold tracking-tight">{valor}</p>
@@ -79,10 +79,10 @@ export function PainelExecutivo({ v, perfis }: { v: Visao; perfis: readonly Perf
           <ul className="flex h-56 items-end justify-around gap-6 border-b border-borda px-2">
             {v.serie.map((s) => (
               <li key={s.mes} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
-                <Link href={hrefDetalhe("MARGEM", s.mes)} aria-label={`Margem de ${nomeMes(s.mes)}: ${pct(s.margem)}. Ver de onde vem`} className="inline-flex min-h-8 items-center"><Selo tom={s.margem != null && s.margem >= 0.3 ? "primaria" : "destaque"}>{pct(s.margem)}</Selo></Link>
+                <Link prefetch={false} href={hrefDetalhe("MARGEM", s.mes)} aria-label={`Margem de ${nomeMes(s.mes)}: ${pct(s.margem)}. Ver de onde vem`} className="inline-flex min-h-8 items-center"><Selo tom={s.margem != null && s.margem >= 0.3 ? "primaria" : "destaque"}>{pct(s.margem)}</Selo></Link>
                 <div className="flex h-full w-full max-w-36 items-end justify-center gap-1.5">
-                  <Link href={hrefDetalhe("RECEITA", s.mes)} aria-label={`Receita de ${nomeMes(s.mes)}: ver de onde vem`} className="flex h-full w-1/2 flex-col justify-end rounded-t-lg hover:bg-fundo"><span className="numeros mb-1 text-center text-[11px] font-bold">{curto(s.receitaCentavos)}</span><div className="rounded-t-lg bg-primaria" style={{ height: `${(s.receitaCentavos / maior) * 78}%`, minHeight: s.receitaCentavos ? 4 : 0 }} /></Link>
-                  <Link href={hrefDetalhe("DESPESAS", s.mes)} aria-label={`Custo de ${nomeMes(s.mes)}: ver de onde vem`} className="flex h-full w-1/2 flex-col justify-end rounded-t-lg hover:bg-fundo"><span className="numeros mb-1 text-center text-[11px] font-bold text-texto-suave">{curto(s.custoCentavos)}</span><div className="rounded-t-lg bg-perigo/80" style={{ height: `${(s.custoCentavos / maior) * 78}%`, minHeight: s.custoCentavos ? 4 : 0 }} /></Link>
+                  <Link prefetch={false} href={hrefDetalhe("RECEITA", s.mes)} aria-label={`Receita de ${nomeMes(s.mes)}: ver de onde vem`} className="flex h-full w-1/2 flex-col justify-end rounded-t-lg hover:bg-fundo"><span className="numeros mb-1 text-center text-[11px] font-bold">{curto(s.receitaCentavos)}</span><div className="rounded-t-lg bg-primaria" style={{ height: `${(s.receitaCentavos / maior) * 78}%`, minHeight: s.receitaCentavos ? 4 : 0 }} /></Link>
+                  <Link prefetch={false} href={hrefDetalhe("DESPESAS", s.mes)} aria-label={`Custo de ${nomeMes(s.mes)}: ver de onde vem`} className="flex h-full w-1/2 flex-col justify-end rounded-t-lg hover:bg-fundo"><span className="numeros mb-1 text-center text-[11px] font-bold text-texto-suave">{curto(s.custoCentavos)}</span><div className="rounded-t-lg bg-perigo/80" style={{ height: `${(s.custoCentavos / maior) * 78}%`, minHeight: s.custoCentavos ? 4 : 0 }} /></Link>
                 </div>
               </li>
             ))}
@@ -133,13 +133,13 @@ export function PainelExecutivo({ v, perfis }: { v: Visao; perfis: readonly Perf
             ["Comissões a pagar", v.vencidas.comissoesCentavos, "Liberadas aos vendedores, ainda não pagas", v.vencidas.comissoesCentavos ? "destaque" : "primaria"],
           ] as const).map(([rot, val, det, tom]) => (
             <div key={rot} className="relative rounded-2xl bg-fundo p-4 hover:bg-borda/40">
-              <dt className="flex items-center justify-between gap-2 text-xs text-texto-suave"><Link href="/financeiro" className="after:absolute after:inset-0 after:rounded-2xl">{rot}</Link><Selo tom={tom}>{tom === "primaria" ? "Em dia" : "Atenção"}</Selo></dt>
+              <dt className="flex items-center justify-between gap-2 text-xs text-texto-suave"><Link prefetch={false} href="/financeiro" className="after:absolute after:inset-0 after:rounded-2xl">{rot}</Link><Selo tom={tom}>{tom === "primaria" ? "Em dia" : "Atenção"}</Selo></dt>
               <dd className="mt-1 font-titulo text-2xl font-extrabold">{formatarCentavos(val)}</dd>
               <dd className="text-xs text-texto-suave">{det}</dd>
             </div>
           ))}
         </dl>
-        <p className="text-sm"><Link href="/financeiro" className="font-semibold underline">Abrir o financeiro</Link> <span className="text-texto-suave">para baixar pagamentos e lançar contas.</span></p>
+        <p className="text-sm"><Link prefetch={false} href="/financeiro" className="font-semibold underline">Abrir o financeiro</Link> <span className="text-texto-suave">para baixar pagamentos e lançar contas.</span></p>
       </section>
     </>
   );

@@ -134,5 +134,5 @@ describe("metas e desempenho da operação", () => {
     const p = await painelTecnicos(a.dono, MES, AGORA);
     expect(p.equipe.realizado).toBe(0);
     expect(p.tecnicos.map((t) => t.id)).not.toContain(b.tec.usuarioId);
-  }, 20_000); // duas empresas completas (senhas com hash): passa dos 5 s em máquina lenta
+  });
 });

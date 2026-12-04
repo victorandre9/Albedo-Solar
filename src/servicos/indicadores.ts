@@ -98,7 +98,7 @@ export async function indicadoresDono(ctx: Contexto, de: Date, ate: Date, agora 
     geral: conv(enviados),
     porLinha: [...agrupar(enviados, (o) => o.linhaId ?? "")].map(([id, l]) => ({ nome: linhas.find((x) => x.id === id)?.nome ?? "Sem linha", ...conv(l) })),
     porOrigem: [...agrupar(enviados, (o) => origemCliente(o.clienteId))].map(([origem, l]) => ({ nome: origem, ...conv(l) })),
-    porVendedor: [...agrupar(enviados, (o) => o.vendedorId)].map(([id, l]) => ({ nome: vendedores.find((v) => v.id === id)?.nome ?? "—", tipo: tipoVendedor(id), ...conv(l) })).sort((a, b) => a.tipo.localeCompare(b.tipo) || b.enviados - a.enviados),
+    porVendedor: [...agrupar(enviados, (o) => o.vendedorId)].map(([id, l]) => ({ id, nome: vendedores.find((v) => v.id === id)?.nome ?? "—", tipo: tipoVendedor(id), ...conv(l) })).sort((a, b) => a.tipo.localeCompare(b.tipo) || b.enviados - a.enviados),
     porTipoVendedor: [...agrupar(enviados, (o) => tipoVendedor(o.vendedorId))].map(([tipo, l]) => ({ nome: tipo, ...conv(l) })),
   };
 

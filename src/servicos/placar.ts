@@ -43,7 +43,7 @@ export type ItemPlacar = {
   atual: Leitura;
 };
 
-type Def = { chave: string; rotulo: string; detalhe: string; area: Area; unidade: Unidade; sentido: Sentido; acumula: boolean };
+type Def = { chave: string; rotulo: string; detalhe: string; area: Area; unidade: Unidade; sentido: Sentido; acumula: boolean; soDetalhe?: boolean };
 const DEFS: Def[] = [
   { chave: "RECEITA", rotulo: "Receita", detalhe: "Serviços, obras entregues, contratos e laudos", area: "FINANCEIRO", unidade: "REAIS", sentido: "MAIOR", acumula: true },
   { chave: "MARGEM", rotulo: "Margem", detalhe: "Receita menos custos, sobre a receita", area: "FINANCEIRO", unidade: "PCT", sentido: "MAIOR", acumula: false },
@@ -58,6 +58,7 @@ const DEFS: Def[] = [
   { chave: "LAUDOS", rotulo: "Laudos emitidos", detalhe: "Soma das metas dos engenheiros", area: "OPERACAO", unidade: "QTD", sentido: "MAIOR", acumula: true },
   { chave: "CHEGADA", rotulo: "Plantão: chegada no prazo", detalhe: "Inclui chamados que venceram sem chegada", area: "OPERACAO", unidade: "PCT", sentido: "MAIOR", acumula: false },
   { chave: "DESPERDICIO", rotulo: "Custo de falhas e perdas", detalhe: "Teto: retrabalho, perdas de estoque, avarias e multas", area: "DESPERDICIO", unidade: "REAIS", sentido: "MENOR", acumula: true },
+  { chave: "CHAMADOS", rotulo: "Chamados do plantão", detalhe: "Chamados abertos no período, com urgência e tempo até o despacho", area: "OPERACAO", unidade: "QTD", sentido: "MAIOR", acumula: true, soDetalhe: true },
   { chave: "RETRABALHO", rotulo: "Retrabalho", detalhe: "Teto: OS do mês que voltaram em garantia na janela", area: "DESPERDICIO", unidade: "PCT", sentido: "MENOR", acumula: false },
 ];
 
@@ -93,6 +94,10 @@ export type LinhaFonte = {
   grupo: string;
   referencia: string | null;
   href: string | null;
+  /** quem responde pelo registro (vendedor, técnico, atendente, engenheiro): filtro "só o meu" */
+  pessoas: string[];
+  /** linha de serviço (valores do financeiro) */
+  linhaId: string | null;
 };
 
 /** Numerador dos percentuais: grupo que conta a favor. Denominador: todas as linhas (margem: receita). */
@@ -111,8 +116,8 @@ export function agregar(chave: string, linhas: readonly LinhaFonte[]): number | 
   return soma(linhas);
 }
 
-const ROTULO_ORIGEM_RECEITA: Partial<Record<Movimento["origem"], string>> = { OS: "Serviços concluídos", OBRA: "Obras entregues", CONTRATO: "Contratos (mensalidade)", LAUDO: "Laudos emitidos", MANUAL: "Lançamentos manuais" };
-const ROTULO_ORIGEM_CUSTO: Partial<Record<Movimento["origem"], string>> = { MATERIAL: "Material em OS", MAO_DE_OBRA: "Mão de obra em OS", FROTA: "Frota", MANUAL: "Despesas lançadas" };
+export const ROTULO_ORIGEM_RECEITA: Partial<Record<Movimento["origem"], string>> = { OS: "Serviços concluídos", OBRA: "Obras entregues", CONTRATO: "Contratos (mensalidade)", LAUDO: "Laudos emitidos", MANUAL: "Lançamentos manuais" };
+export const ROTULO_ORIGEM_CUSTO: Partial<Record<Movimento["origem"], string>> = { MATERIAL: "Material em OS", MAO_DE_OBRA: "Mão de obra em OS", FROTA: "Frota", MANUAL: "Despesas lançadas" };
 
 /** Registros por indicador no período [ini, fim), das áreas pedidas. */
 async function fontes(empresaId: string, areas: readonly Area[], ini: Date, fim: Date, ferramentasDe: Date) {
@@ -124,8 +129,9 @@ async function fontes(empresaId: string, areas: readonly Area[], ini: Date, fim:
   const cli = (id: string | null | undefined) => { if (id) clientesPendentes.add(id); return id ?? null; };
   // cliente é resolvido no fim (um select só); até lá a linha guarda o id
   const comCliente: { linha: LinhaFonte; clienteId: string | null }[] = [];
-  const push = (chave: string, l: Omit<LinhaFonte, "cliente">, clienteId: string | null = null, cliente: string | null = null) => {
-    const linha = { ...l, cliente };
+  type Nova = Omit<LinhaFonte, "cliente" | "pessoas" | "linhaId"> & { pessoas?: (string | null)[]; linhaId?: string | null };
+  const push = (chave: string, l: Nova, clienteId: string | null = null, cliente: string | null = null) => {
+    const linha: LinhaFonte = { ...l, cliente, pessoas: (l.pessoas ?? []).filter((x): x is string => Boolean(x)), linhaId: l.linhaId ?? null };
     (out[chave] ??= []).push(linha);
     if (clienteId) comCliente.push({ linha, clienteId: cli(clienteId) });
   };
@@ -141,7 +147,7 @@ async function fontes(empresaId: string, areas: readonly Area[], ini: Date, fim:
     const placa = (id: string) => veiculos.find((v) => v.id === id)?.placa ?? "?";
     for (const a of abast) push("COMBUSTIVEL", { data: a.em, descricao: `Abastecimento ${placa(a.veiculoId)} (${a.litros.toLocaleString("pt-BR")} L)`, valor: a.valorCentavos, grupo: placa(a.veiculoId), referencia: null, href: `/frota/${a.veiculoId}` });
     for (const m of mov) {
-      const base = { data: m.data, descricao: m.descricao, valor: m.valorCentavos, referencia: m.referencia, href: m.href ?? (m.origem === "MANUAL" ? "/financeiro" : null) };
+      const base = { data: m.data, descricao: m.descricao, valor: m.valorCentavos, referencia: m.referencia, href: m.href ?? (m.origem === "MANUAL" ? "/financeiro" : null), linhaId: m.linhaId };
       if (m.tipo === "RECEITA") {
         push("RECEITA", { ...base, grupo: ROTULO_ORIGEM_RECEITA[m.origem] ?? "Outras" }, null, m.cliente);
         push("MARGEM", { ...base, grupo: GRUPO_RECEITA }, null, m.cliente);
@@ -167,37 +173,43 @@ async function fontes(empresaId: string, areas: readonly Area[], ini: Date, fim:
     const vend = (id: string) => vendedores.find((u) => u.id === id)?.nome ?? "Vendedor";
     for (const o of aprovados) {
       const total = totaisOpcao(o.opcoes.find((x) => x.id === o.opcaoAprovadaId)?.itens ?? []).totalCentavos;
-      const base = { data: o.aprovadoEm!, descricao: o.titulo, grupo: vend(o.vendedorId), referencia: `Orçamento ${o.numero}`, href: `/comercial/orcamentos/${o.id}` };
+      const base = { data: o.aprovadoEm!, descricao: o.titulo, grupo: vend(o.vendedorId), referencia: `Orçamento ${o.numero}`, href: `/comercial/orcamentos/${o.id}`, pessoas: [o.vendedorId] };
       push("VENDAS", { ...base, valor: total }, o.clienteId);
       push("CONTRATOS", { ...base, valor: 1 }, o.clienteId);
     }
-    for (const o of enviados) push("PROPOSTAS", { data: o.enviadoEm!, descricao: o.titulo, valor: 1, grupo: vend(o.vendedorId), referencia: `Orçamento ${o.numero}`, href: `/comercial/orcamentos/${o.id}` }, o.clienteId);
-    for (const v of visitas) push("VISITAS", { data: v.checkoutEm!, descricao: v.objetivo, valor: 1, grupo: vend(v.vendedorId), referencia: null, href: `/clientes/${v.clienteId}` }, v.clienteId);
+    for (const o of enviados) push("PROPOSTAS", { data: o.enviadoEm!, descricao: o.titulo, valor: 1, grupo: vend(o.vendedorId), referencia: `Orçamento ${o.numero}`, href: `/comercial/orcamentos/${o.id}`, pessoas: [o.vendedorId] }, o.clienteId);
+    for (const v of visitas) push("VISITAS", { data: v.checkoutEm!, descricao: v.objetivo, valor: 1, grupo: vend(v.vendedorId), referencia: null, href: `/clientes/${v.clienteId}`, pessoas: [v.vendedorId] }, v.clienteId);
     for (const k of ["VENDAS", "CONTRATOS", "PROPOSTAS", "VISITAS"]) out[k] ??= [];
   })());
 
   if (tem("OPERACAO")) tarefas.push((async () => {
-    const [concluidas, laudos, chamados, pessoas] = await Promise.all([
+    const [concluidas, laudos, chamados, abertos, pessoas] = await Promise.all([
       db.ordemServico.findMany({ where: { status: "CONCLUIDA", concluidaEm: { gte: ini, lt: fim }, tipo: { not: "RETORNO_GARANTIA" } }, select: { id: true, numero: true, titulo: true, clienteId: true, tecnicoId: true, concluidaEm: true } }),
       db.laudo.findMany({ where: { status: "EMITIDO", emitidoEm: { gte: ini, lt: fim } }, select: { id: true, numero: true, titulo: true, clienteId: true, responsavelId: true, emitidoEm: true } }),
       // Chegaram no período, ou venceram o prazo no período sem ninguém chegar (contam como fora do prazo).
-      db.chamado.findMany({ where: { OR: [{ chegadaEm: { gte: ini, lt: fim } }, { chegadaEm: null, status: { not: "CANCELADO" }, prazoChegada: { gte: ini, lt: fim } }] }, select: { id: true, numero: true, clienteId: true, nomeContato: true, sintoma: true, chegadaEm: true, prazoChegada: true } }),
+      db.chamado.findMany({ where: { OR: [{ chegadaEm: { gte: ini, lt: fim } }, { chegadaEm: null, status: { not: "CANCELADO" }, prazoChegada: { gte: ini, lt: fim } }] }, select: { id: true, numero: true, clienteId: true, nomeContato: true, sintoma: true, chegadaEm: true, prazoChegada: true, tecnicoId: true, atendenteId: true } }),
+      db.chamado.findMany({ where: { abertoEm: { gte: ini, lt: fim } }, select: { id: true, numero: true, clienteId: true, nomeContato: true, sintoma: true, urgencia: true, status: true, abertoEm: true, despachadoEm: true, tecnicoId: true, atendenteId: true } }),
       db.usuario.findMany({ select: { id: true, nome: true } }),
     ]);
     const nome = (id: string | null) => (id ? pessoas.find((u) => u.id === id)?.nome ?? "—" : "Sem responsável");
-    for (const o of concluidas) push("OS_CONCLUIDAS", { data: o.concluidaEm!, descricao: o.titulo, valor: 1, grupo: nome(o.tecnicoId), referencia: `OS ${o.numero}`, href: `/ordens-de-servico/${o.id}` }, o.clienteId);
-    for (const l of laudos) push("LAUDOS", { data: l.emitidoEm!, descricao: l.titulo, valor: 1, grupo: nome(l.responsavelId), referencia: `Laudo ${l.numero}`, href: `/laudos/${l.id}` }, l.clienteId);
+    for (const o of concluidas) push("OS_CONCLUIDAS", { data: o.concluidaEm!, descricao: o.titulo, valor: 1, grupo: nome(o.tecnicoId), referencia: `OS ${o.numero}`, href: `/ordens-de-servico/${o.id}`, pessoas: [o.tecnicoId] }, o.clienteId);
+    for (const l of laudos) push("LAUDOS", { data: l.emitidoEm!, descricao: l.titulo, valor: 1, grupo: nome(l.responsavelId), referencia: `Laudo ${l.numero}`, href: `/laudos/${l.id}`, pessoas: [l.responsavelId] }, l.clienteId);
     for (const c of chamados) {
       const noPrazo = Boolean(c.chegadaEm && c.chegadaEm <= c.prazoChegada);
-      push("CHEGADA", { data: c.chegadaEm ?? c.prazoChegada, descricao: `${c.sintoma}${c.chegadaEm ? "" : " (ninguém chegou no prazo)"}`, valor: 1, grupo: noPrazo ? "No prazo" : "Fora do prazo", referencia: `Chamado ${c.numero}`, href: `/atendimento/${c.id}` }, c.clienteId, c.clienteId ? null : c.nomeContato);
+      push("CHEGADA", { data: c.chegadaEm ?? c.prazoChegada, descricao: `${c.sintoma}${c.chegadaEm ? "" : " (ninguém chegou no prazo)"}`, valor: 1, grupo: noPrazo ? "No prazo" : "Fora do prazo", referencia: `Chamado ${c.numero}`, href: `/atendimento/${c.id}`, pessoas: [c.tecnicoId, c.atendenteId] }, c.clienteId, c.clienteId ? null : c.nomeContato);
     }
-    for (const k of ["OS_CONCLUIDAS", "LAUDOS", "CHEGADA"]) out[k] ??= [];
+    for (const c of abertos) {
+      const despacho = c.despachadoEm ? Math.round((c.despachadoEm.getTime() - c.abertoEm.getTime()) / 60_000) : null;
+      const situacao = c.status === "CANCELADO" ? " · cancelado" : despacho == null ? " · sem despacho" : ` · despacho em ${despacho} min`;
+      push("CHAMADOS", { data: c.abertoEm, descricao: `${c.sintoma}${situacao}`, valor: 1, grupo: ROTULO_URGENCIA[c.urgencia] ?? c.urgencia, referencia: `Chamado ${c.numero}`, href: `/atendimento/${c.id}`, pessoas: [c.atendenteId, c.tecnicoId] }, c.clienteId, c.clienteId ? null : c.nomeContato);
+    }
+    for (const k of ["OS_CONCLUIDAS", "LAUDOS", "CHEGADA", "CHAMADOS"]) out[k] ??= [];
   })());
 
   if (tem("DESPERDICIO")) tarefas.push((async () => {
     const [retornos, concluidas, ajustes, manut, cautelas, custosHora, veiculos] = await Promise.all([
       db.ordemServico.findMany({ where: { tipo: "RETORNO_GARANTIA", status: { not: "CANCELADA" }, criadaEm: { gte: ini, lt: fim } }, select: { id: true, numero: true, titulo: true, clienteId: true, criadaEm: true, status: true, concluidaEm: true, iniciadaEm: true, duracaoMin: true, tecnicoId: true, itens: { select: { quantidade: true, custoUnitCentavos: true } } } }),
-      db.ordemServico.findMany({ where: { status: "CONCLUIDA", concluidaEm: { gte: ini, lt: fim }, tipo: { not: "RETORNO_GARANTIA" } }, select: { id: true, numero: true, titulo: true, clienteId: true, concluidaEm: true } }),
+      db.ordemServico.findMany({ where: { status: "CONCLUIDA", concluidaEm: { gte: ini, lt: fim }, tipo: { not: "RETORNO_GARANTIA" } }, select: { id: true, numero: true, titulo: true, clienteId: true, concluidaEm: true, tecnicoId: true } }),
       db.movimentoEstoque.findMany({ where: { tipo: "AJUSTE", quantidade: { lt: 0 }, em: { gte: ini, lt: fim } }, select: { em: true, quantidade: true, custoUnitCentavos: true, itemId: true, motivo: true } }),
       db.manutencaoVeiculo.findMany({ where: { tipo: { in: ["CORRETIVA", "AVARIA", "MULTA"] }, em: { gte: ini, lt: fim } }, select: { em: true, valorCentavos: true, veiculoId: true, tipo: true, descricao: true } }),
       db.cautelaFerramenta.count({ where: { devolvidaEm: { gte: ferramentasDe, lt: fim }, estadoDevolucao: { in: ["AVARIADO", "PERDIDO"] } } }),
@@ -212,7 +224,7 @@ async function fontes(empresaId: string, areas: readonly Area[], ini: Date, fim:
       const material = o.itens.reduce((s, i) => s + i.quantidade * i.custoUnitCentavos, 0);
       const ch = custosHora.find((u) => u.id === o.tecnicoId)?.custoHoraCentavos ?? 0;
       const mao = o.status === "CONCLUIDA" ? (minutosOS(o) / 60) * ch : 0;
-      push("DESPERDICIO", { data: o.criadaEm, descricao: o.titulo, valor: Math.round(material + mao), grupo: GRUPO_DESPERDICIO.RETRABALHO, referencia: `OS ${o.numero}`, href: `/ordens-de-servico/${o.id}` }, o.clienteId);
+      push("DESPERDICIO", { data: o.criadaEm, descricao: o.titulo, valor: Math.round(material + mao), grupo: GRUPO_DESPERDICIO.RETRABALHO, referencia: `OS ${o.numero}`, href: `/ordens-de-servico/${o.id}`, pessoas: [o.tecnicoId] }, o.clienteId);
     }
     for (const a of ajustes) {
       const item = itens.find((i) => i.id === a.itemId);
@@ -220,7 +232,7 @@ async function fontes(empresaId: string, areas: readonly Area[], ini: Date, fim:
     }
     const placa = (id: string) => veiculos.find((v) => v.id === id)?.placa ?? "?";
     for (const m of manut) push("DESPERDICIO", { data: m.em, descricao: `${placa(m.veiculoId)}: ${m.descricao}`, valor: m.valorCentavos, grupo: GRUPO_DESPERDICIO.FROTA, referencia: null, href: `/frota/${m.veiculoId}` });
-    for (const o of concluidas) push("RETRABALHO", { data: o.concluidaEm!, descricao: o.titulo, valor: 1, grupo: comRetorno.has(o.id) ? "Voltou em garantia" : "Sem retorno", referencia: `OS ${o.numero}`, href: `/ordens-de-servico/${o.id}` }, o.clienteId);
+    for (const o of concluidas) push("RETRABALHO", { data: o.concluidaEm!, descricao: o.titulo, valor: 1, grupo: comRetorno.has(o.id) ? "Voltou em garantia" : "Sem retorno", referencia: `OS ${o.numero}`, href: `/ordens-de-servico/${o.id}`, pessoas: [o.tecnicoId] }, o.clienteId);
     for (const k of ["DESPERDICIO", "RETRABALHO"]) out[k] ??= [];
   })());
 
@@ -231,6 +243,8 @@ async function fontes(empresaId: string, areas: readonly Area[], ini: Date, fim:
   }
   return { linhas: out, ferramentasPerdidas };
 }
+
+const ROTULO_URGENCIA: Record<string, string> = { EMERGENCIA: "Emergência", URGENTE: "Urgente", AGENDAR: "Agendar", CEMIG: "Concessionária" };
 
 export const GRUPO_DESPERDICIO = { RETRABALHO: "Retrabalho (garantia)", PERDAS: "Perdas de estoque", FROTA: "Frota evitável" } as const;
 
@@ -253,7 +267,7 @@ export async function placar(ctx: Contexto, mes: string, pedidas: readonly Area[
 
   const dias = diasUteisDoMes(mes, agora);
   const fracao = dias.total ? dias.decorridos / dias.total : 1;
-  const itens: ItemPlacar[] = DEFS.filter((d) => areas.includes(d.area) && linhas[d.chave]).map((d) => {
+  const itens: ItemPlacar[] = DEFS.filter((d) => !d.soDetalhe && areas.includes(d.area) && linhas[d.chave]).map((d) => {
     const serie = meses.map((m) => ({ mes: m, meta: metas(d.chave, m), realizado: agregar(d.chave, porMes(linhas[d.chave], m)) }));
     const ult = serie[serie.length - 1];
     return {
@@ -292,16 +306,62 @@ async function metasDoIndicador(db: ReturnType<typeof dbDaEmpresa>, meses: reado
   };
 }
 
-/** De onde vem o número: os registros de um indicador num mês, com subtotais por grupo e por cliente. */
-export async function detalheIndicador(ctx: Contexto, chave: string, mes: string, agora = new Date()) {
-  validar(mesValido, mes);
+/** Meta individual do mês (vendedor: vendas em R$; demais: metas de quantidade por pessoa). */
+async function metaIndividual(db: ReturnType<typeof dbDaEmpresa>, chave: string, mes: string, usuarioId: string) {
+  if (chave === "VENDAS") return (await db.meta.findFirst({ where: { mes, vendedorId: usuarioId }, select: { valorCentavos: true } }))?.valorCentavos ?? null;
+  if (!["CONTRATOS", "PROPOSTAS", "VISITAS", "OS_CONCLUIDAS", "LAUDOS"].includes(chave)) return null;
+  return (await db.metaIndicador.findFirst({ where: { mes, usuarioId, indicador: chave as "CONTRATOS" }, select: { valor: true } }))?.valor ?? null;
+}
+
+/** Técnico e vendedor veem o detalhe só dos próprios registros. */
+const PROPRIOS: Partial<Record<Perfil, string[]>> = {
+  TECNICO: ["OS_CONCLUIDAS", "RETRABALHO", "CHEGADA"],
+  VENDEDOR_INTERNO: ["VENDAS", "CONTRATOS", "PROPOSTAS", "VISITAS"],
+  VENDEDOR_EXTERNO: ["VENDAS", "CONTRATOS", "PROPOSTAS", "VISITAS"],
+};
+/** Fora da área, o plantão é do atendente também (tela de desempenho do atendimento). */
+const EXTRAS: Partial<Record<Perfil, string[]>> = { ATENDENTE: ["CHAMADOS", "CHEGADA"] };
+
+/** "tudo", "proprio" (só registros da pessoa) ou null (sem acesso). */
+export function acessoDetalhe(perfis: readonly Perfil[], chave: string): "tudo" | "proprio" | null {
+  const def = DEFS.find((d) => d.chave === chave);
+  if (!def) return null;
+  if (areasPermitidas(perfis).includes(def.area) || perfis.some((p) => EXTRAS[p]?.includes(chave))) return "tudo";
+  return perfis.some((p) => PROPRIOS[p]?.includes(chave)) ? "proprio" : null;
+}
+
+export type FiltroDetalhe = { pessoa?: string; grupo?: string; cliente?: string; linha?: string };
+export type Periodo = { mes: string } | { de: Date; ate: Date; rotulo: string };
+const textoFiltro = z.string().max(120).optional();
+const filtroValido = z.object({ pessoa: textoFiltro, grupo: textoFiltro, cliente: textoFiltro, linha: textoFiltro });
+
+/**
+ * De onde vem o número: os registros de um indicador no mês (ou num período), com subtotais por origem e por cliente.
+ * Filtros opcionais por pessoa, origem, cliente ou linha; técnico e vendedor sempre veem só o que é deles.
+ */
+export async function detalheIndicador(ctx: Contexto, chave: string, quando: Periodo | string, agora = new Date(), filtro: FiltroDetalhe = {}) {
+  const periodo: Periodo = typeof quando === "string" ? { mes: quando } : quando;
   const def = DEFS.find((d) => d.chave === chave);
   if (!def) throw new ErroDominio("NAO_ENCONTRADO", "Indicador não encontrado.");
-  if (!areasPermitidas(ctx.perfis).includes(def.area)) throw proibido();
-  const { ini } = limitesMes(mes);
-  const fim = fimAteAgora(ini, mes, agora);
-  const [{ linhas }, metas] = await Promise.all([fontes(ctx.empresaId, [def.area], ini, fim, ini), metasDoIndicador(dbDaEmpresa(ctx.empresaId), [mes])]);
-  const xs = (linhas[chave] ?? []).sort((a, b) => b.data.getTime() - a.data.getTime());
+  if ("mes" in periodo) validar(mesValido, periodo.mes);
+  const acesso = acessoDetalhe(ctx.perfis, chave);
+  if (!acesso) throw proibido();
+  const f = validar(filtroValido, filtro);
+  if (acesso === "proprio") f.pessoa = ctx.usuarioId;
+  const ini = "mes" in periodo ? limitesMes(periodo.mes).ini : periodo.de;
+  const ateFim = "mes" in periodo ? limitesMes(periodo.mes).fim : periodo.ate;
+  if (!(ateFim > ini) || ateFim.getTime() - ini.getTime() > 400 * 86_400_000) throw new ErroDominio("INVALIDO", "Período inválido.");
+  const fim = new Date(Math.max(ini.getTime() + 1, Math.min(ateFim.getTime(), agora.getTime())));
+  const db = dbDaEmpresa(ctx.empresaId);
+  const [{ linhas }, metas, pessoa, linha] = await Promise.all([
+    fontes(ctx.empresaId, [def.area], ini, fim, ini),
+    "mes" in periodo ? metasDoIndicador(db, [periodo.mes]) : null,
+    f.pessoa ? db.usuario.findFirst({ where: { id: f.pessoa }, select: { nome: true } }) : null,
+    f.linha ? db.linhaServico.findFirst({ where: { id: f.linha }, select: { nome: true } }) : null,
+  ]);
+  const xs = (linhas[chave] ?? [])
+    .filter((l) => (!f.pessoa || l.pessoas.includes(f.pessoa)) && (!f.grupo || l.grupo === f.grupo) && (!f.cliente || (l.cliente ?? "Sem cliente") === f.cliente) && (!f.linha || l.linhaId === f.linha))
+    .sort((a, b) => b.data.getTime() - a.data.getTime());
   const subtotal = (chaveDe: (l: LinhaFonte) => string) => {
     const m = new Map<string, { nome: string; registros: number; valor: number }>();
     for (const l of xs) {
@@ -313,11 +373,24 @@ export async function detalheIndicador(ctx: Contexto, chave: string, mes: string
     }
     return [...m.values()].sort((a, b) => b.valor - a.valor || b.registros - a.registros);
   };
+  const filtros = [
+    f.pessoa && acesso === "tudo" ? { campo: "pessoa", rotulo: pessoa?.nome ?? "Pessoa" } : null,
+    f.grupo ? { campo: "grupo", rotulo: f.grupo } : null,
+    f.cliente ? { campo: "cliente", rotulo: f.cliente } : null,
+    f.linha ? { campo: "linha", rotulo: linha?.nome ?? "Linha" } : null,
+  ].filter((x): x is { campo: string; rotulo: string } => Boolean(x));
+  // Meta: da empresa sem filtro; filtrado só por pessoa, a meta individual dela (vendas e metas de quantidade).
+  const mesMeta = "mes" in periodo ? periodo.mes : null;
+  const soPessoa = Boolean(f.pessoa) && !f.grupo && !f.cliente && !f.linha;
+  const meta = !mesMeta ? null
+    : !filtros.length && acesso === "tudo" ? metas!(chave, mesMeta)
+      : soPessoa ? await metaIndividual(db, chave, mesMeta, f.pessoa!) : null;
   return {
-    ...def, mes, meta: metas(chave, mes), realizado: agregar(chave, xs), linhas: xs,
+    ...def, periodo: "mes" in periodo ? { mes: periodo.mes } : { rotulo: periodo.rotulo }, meta, realizado: agregar(chave, xs), linhas: xs,
     grupos: subtotal((l) => l.grupo),
     clientes: subtotal((l) => l.cliente ?? "Sem cliente"),
-    emAndamento: fim < limitesMes(mes).fim,
+    detalhe: acesso === "proprio" || soPessoa ? "Registros da pessoa no período" : def.detalhe,
+    emAndamento: fim < ateFim, proprio: acesso === "proprio", filtros,
   };
 }
 

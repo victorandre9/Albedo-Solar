@@ -3,6 +3,7 @@ import { Selo } from "@/components/ui/primitivos";
 import { formatarCentavos } from "@/lib/dinheiro";
 import { lerIndicador, type TomLeitura } from "@/lib/metas-calculo";
 import { ROTULO_AREA, type Area, type ItemPlacar, type placar, type Unidade } from "@/servicos/placar";
+import { hrefDetalhe } from "@/lib/detalhe";
 import { nomeMes } from "./PainelOperacao";
 
 type Placar = Awaited<ReturnType<typeof placar>>;
@@ -26,8 +27,7 @@ function leituras(item: ItemPlacar) {
   );
 }
 
-/** Endereço do detalhe ("de onde vem o número") de um indicador num mês. */
-export const hrefDetalhe = (chave: string, mes: string) => `/painel/detalhe/${chave.toLowerCase()}?mes=${mes}`;
+export { hrefDetalhe };
 
 // Escala: o maior valor ocupa 76% da altura, sobrando espaço para o rótulo acima da barra e da linha.
 const TOPO = 76;
@@ -51,7 +51,7 @@ function GraficoSerie({ item }: { item: ItemPlacar }) {
           const rotulo = cruza ? Math.max(barra, linha!) + 4 : barra + 2;
           return (
             <li key={s.mes} className="relative h-full flex-1">
-              <Link href={hrefDetalhe(item.chave, s.mes)} className="group absolute inset-0 block rounded-t-md outline-offset-2 hover:bg-fundo"
+              <Link prefetch={false} href={hrefDetalhe(item.chave, s.mes)} className="group absolute inset-0 block rounded-t-md outline-offset-2 hover:bg-fundo"
                 aria-label={`${nomeMes(s.mes)}: ${formatarUnidade(s.realizado, item.unidade)}${s.meta != null ? `, ${palavraMeta} ${formatarUnidade(s.meta, item.unidade)}` : ", sem meta"}${i === ultimo ? " (mês em andamento)" : ""}. Ver de onde vem.`}>
                 <span aria-hidden="true" className={`absolute inset-x-0 bottom-0 mx-auto w-full max-w-12 rounded-t-md transition-[filter] group-hover:brightness-95 ${BARRA[ls[i].tom]} ${i === ultimo ? "" : "opacity-80"}`}
                   style={{ height: `${barra}%`, minHeight: s.realizado ? 3 : 0 }} />
@@ -80,7 +80,7 @@ export function CartaoPlacar({ item }: { item: ItemPlacar }) {
   const mes = item.serie[item.serie.length - 1].mes;
   return (
     <article className="relevo flex min-w-0 flex-col gap-3 rounded-3xl border border-borda bg-superficie p-4">
-      <Link href={hrefDetalhe(item.chave, mes)} className="-m-2 flex flex-col gap-3 rounded-2xl p-2 hover:bg-fundo">
+      <Link prefetch={false} href={hrefDetalhe(item.chave, mes)} className="-m-2 flex flex-col gap-3 rounded-2xl p-2 hover:bg-fundo">
         <header className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <h4 className="text-[12px] font-bold tracking-wide text-texto-suave uppercase">{item.rotulo}</h4>
@@ -167,7 +167,7 @@ export function PlacarArea({ p, area, link = true }: { p: Placar; area: Area; li
         <h2 id={id} className="font-titulo text-lg font-extrabold tracking-tight">{ROTULO_AREA[area]}: realizado × meta</h2>
         <p className="text-xs text-texto-suave">
           Últimos 3 meses · linha tracejada = {area === "DESPERDICIO" ? "teto" : "meta"}
-          {link && <> · <Link className="font-semibold text-texto underline" href={LINK_AREA[area].href}>{LINK_AREA[area].rotulo}</Link></>}
+          {link && <> · <Link prefetch={false} className="font-semibold text-texto underline" href={LINK_AREA[area].href}>{LINK_AREA[area].rotulo}</Link></>}
         </p>
       </div>
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-4">
@@ -200,7 +200,7 @@ function ComposicaoDesperdicio({ d, mes }: { d: NonNullable<Placar["desperdicio"
         {partes.map((x) => (
           <div key={x.rotulo} className="relative -m-2 rounded-2xl p-2 hover:bg-fundo">
             <dt className="flex items-center gap-2 text-xs font-semibold text-texto-suave"><span aria-hidden="true" className={`size-2.5 rounded-full ${x.cor}`} />
-              <Link href={`${hrefDetalhe("DESPERDICIO", mes)}#grupos`} className="after:absolute after:inset-0">{x.rotulo}</Link></dt>
+              <Link prefetch={false} href={`${hrefDetalhe("DESPERDICIO", mes)}#grupos`} className="after:absolute after:inset-0">{x.rotulo}</Link></dt>
             <dd className="numeros text-lg font-extrabold">{formatarCentavos(x.valor)}</dd>
             <dd className="text-[11.5px] text-texto-suave">{x.detalhe}</dd>
           </div>

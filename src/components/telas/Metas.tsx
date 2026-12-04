@@ -119,7 +119,7 @@ export function GradeMetas({ children }: { children: ReactNode }) {
 
 /** Título do cartão; com `href`, o cartão inteiro vira link (área de toque = cartão). */
 function TituloLink({ titulo, href }: { titulo: string; href?: string }) {
-  return href ? <Link href={href} className="after:absolute after:inset-0 after:rounded-3xl">{titulo} <span aria-hidden="true" className="text-primaria-texto">→</span></Link> : <>{titulo}</>;
+  return href ? <Link prefetch={false} href={href} className="after:absolute after:inset-0 after:rounded-3xl">{titulo} <span aria-hidden="true" className="text-primaria-texto">→</span></Link> : <>{titulo}</>;
 }
 
 /** Indicador sem meta (taxa, tempo), no mesmo visual. Com pct, mostra o anel. */
@@ -160,7 +160,7 @@ export function DestaqueMeta({ titulo, progresso, dinheiro, legenda, href }: { t
           <div>
             <p className="numeros font-titulo text-[44px] leading-none font-extrabold tracking-tight">{fmt(progresso.realizado)}</p>
             <p className="numeros mt-2 text-sm text-texto-suave">{temMeta ? <>de <b className="text-texto">{fmt(progresso.meta)}</b> {legenda ?? "de meta no mês"}</> : "Meta ainda não definida"}</p>
-            {href && <Link href={href} className="inline-flex min-h-11 items-center text-sm font-semibold text-primaria-texto underline">Ver de onde vem →</Link>}
+            {href && <Link prefetch={false} href={href} className="inline-flex min-h-11 items-center text-sm font-semibold text-primaria-texto underline">Ver de onde vem →</Link>}
           </div>
           {temMeta && (
             <div className="flex flex-col gap-2">

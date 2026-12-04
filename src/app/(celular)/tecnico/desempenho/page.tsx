@@ -16,7 +16,7 @@ export default async function MetasTecnico() {
     <>
       <CabecalhoCelular linha={`${d.dias.decorridos} de ${d.dias.total} dias úteis`} titulo="Minhas metas" />
       <main className="flex flex-col gap-3 px-3.5 py-3">
-        <PainelTecnico d={d} acabamento="vidro" />
+        <PainelTecnico d={d} acabamento="vidro" base="/tecnico/detalhe" />
       </main>
     </>
   );

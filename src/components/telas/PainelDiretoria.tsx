@@ -7,7 +7,7 @@ import type { painelAtendimento, painelEngenharia, painelTecnicos } from "@/serv
 import type { pessoasEFrota } from "@/servicos/diretoria";
 import { Anel, faixaPct } from "./Metas";
 import { iniciais } from "./PainelMetasComercial";
-import { hrefDetalhe } from "./PlacarMetas";
+import { hrefDetalhe } from "@/lib/detalhe";
 
 type Comercial = Awaited<ReturnType<typeof painelComercial>>;
 type Tecnicos = Awaited<ReturnType<typeof painelTecnicos>>;
@@ -23,7 +23,7 @@ function Area({ id, titulo, href, rotuloLink, children }: { id: string; titulo: 
     <section aria-labelledby={id} className="relevo flex min-w-0 flex-col gap-4 rounded-3xl border border-borda bg-superficie p-5">
       <header className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 id={id} className="font-titulo text-base font-extrabold tracking-tight">{titulo}</h3>
-        <Link href={href} className="inline-flex min-h-11 items-center text-sm font-semibold underline">{rotuloLink}</Link>
+        <Link prefetch={false} href={href} className="inline-flex min-h-11 items-center text-sm font-semibold underline">{rotuloLink}</Link>
       </header>
       {children}
     </section>
@@ -34,7 +34,7 @@ function Area({ id, titulo, href, rotuloLink, children }: { id: string; titulo: 
 function Numero({ rotulo, valor, detalhe, tom, href }: { rotulo: string; valor: string; detalhe?: string; tom?: Tom; href?: string }) {
   return (
     <div className={`relative min-w-0 rounded-2xl bg-fundo p-3 ${href ? "hover:bg-borda/40" : ""}`}>
-      <dt className="flex items-center justify-between gap-1 text-[11px] font-semibold tracking-wide text-texto-suave uppercase">{href ? <Link href={href} className="after:absolute after:inset-0 after:rounded-2xl">{rotulo}</Link> : rotulo}</dt>
+      <dt className="flex items-center justify-between gap-1 text-[11px] font-semibold tracking-wide text-texto-suave uppercase">{href ? <Link prefetch={false} href={href} className="after:absolute after:inset-0 after:rounded-2xl">{rotulo}</Link> : rotulo}</dt>
       <dd className="numeros mt-0.5 flex flex-wrap items-center gap-2 text-xl font-extrabold">{valor}{tom && <Selo tom={tom}>{tom === "perigo" ? "Atenção" : tom === "destaque" ? "Acompanhar" : "OK"}</Selo>}</dd>
       {detalhe && <dd className="text-[11.5px] text-texto-suave">{detalhe}</dd>}
     </div>
@@ -128,7 +128,7 @@ export function RaioXEngenharia({ e, mes }: { e: Engenharia; mes: string }) {
     <Area id="rx-engenharia" titulo="Engenharia, laudos e obras" href="/laudos/desempenho" rotuloLink="Ver engenharia">
       <div className="flex items-center gap-4">
         <Anel pct={e.laudos.pct ?? 0} tamanho={72} />
-        <p className="text-sm"><Link href={hrefDetalhe("LAUDOS", mes)} className="float-right inline-flex min-h-11 items-center text-xs font-semibold text-primaria-texto underline">Ver laudos do mês →</Link><b className="numeros text-lg">{e.laudos.realizado}</b> de <b className="numeros">{e.laudos.meta}</b> laudos da meta do mês<br /><span className="text-xs text-texto-suave">Projeção {e.laudos.projecao} · {e.engenheiros.reduce((s, x) => s + x.rascunhos, 0)} rascunho(s) parados</span></p>
+        <p className="text-sm"><Link prefetch={false} href={hrefDetalhe("LAUDOS", mes)} className="float-right inline-flex min-h-11 items-center text-xs font-semibold text-primaria-texto underline">Ver laudos do mês →</Link><b className="numeros text-lg">{e.laudos.realizado}</b> de <b className="numeros">{e.laudos.meta}</b> laudos da meta do mês<br /><span className="text-xs text-texto-suave">Projeção {e.laudos.projecao} · {e.engenheiros.reduce((s, x) => s + x.rascunhos, 0)} rascunho(s) parados</span></p>
       </div>
       <Grade>
         <Numero href="/laudos/vencimentos" rotulo="Laudos a renovar" valor={String(urgentes)} detalhe="Vencidos ou vencendo em 60 dias" tom={urgentes ? "destaque" : "primaria"} />
@@ -166,7 +166,7 @@ export function DecidaHoje({ itens }: { itens: { destaque: string; texto: string
       <ul className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
         {itens.map((i) => (
           <li key={i.href + i.destaque}>
-            <Link href={i.href} className="flex min-h-11 items-center gap-3 rounded-2xl bg-fundo px-4 py-3 text-sm hover:bg-borda/40">
+            <Link prefetch={false} href={i.href} className="flex min-h-11 items-center gap-3 rounded-2xl bg-fundo px-4 py-3 text-sm hover:bg-borda/40">
               <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full bg-destaque" />
               <span><b>{i.destaque}</b> {i.texto}</span>
             </Link>

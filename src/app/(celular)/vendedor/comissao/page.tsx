@@ -7,6 +7,8 @@ import { desempenhoVendedor } from "@/servicos/desempenho";
 import { CartaoMetaVisual, CartaoNumero } from "@/components/telas/Metas";
 import { formatarCentavos } from "@/lib/dinheiro";
 import { hojeIso } from "@/lib/datas";
+import { hrefDetalhe } from "@/lib/detalhe";
+import Link from "next/link";
 import { agoraMs } from "@/lib/tempo";
 
 export const metadata: Metadata = { title: "Metas e comissão" };
@@ -26,14 +28,17 @@ export default async function MinhaComissao() {
     g.parcelas.push(p);
     grupos.set(p.orcamento.numero, g);
   }
+  // Cada meta abre os registros que a formam (só os do próprio vendedor).
+  const chave: Record<string, string> = { FATURAMENTO: "VENDAS", CONTRATOS: "CONTRATOS", PROPOSTAS: "PROPOSTAS", VISITAS: "VISITAS" };
+  const ver = (indicador: string) => (chave[indicador] ? hrefDetalhe(chave[indicador], mes, { pessoa: d.id }, "/vendedor/detalhe") : undefined);
   const vendas = [...grupos.values()].map((g) => ({ ...g, parcelas: [...g.parcelas].sort((a, b) => ordem[a.marco] - ordem[b.marco]) }));
   return (
     <>
       <CabecalhoCelular linha={`${d.dias.decorridos} de ${d.dias.total} dias úteis`} titulo="Metas e comissão" />
       <main className="flex flex-col gap-3 px-3.5 py-3">
         <h2 className="px-1 text-[12px] font-bold tracking-wide text-texto-suave uppercase">Minhas metas do mês</h2>
-        {d.cartoes.map((c) => <CartaoMetaVisual key={c.indicador} titulo={c.titulo} progresso={c.progresso} dinheiro={c.dinheiro} acabamento="vidro" />)}
-        <CartaoNumero titulo="Taxa de fechamento" valor={d.taxaFechamento == null ? "—" : `${Math.round(d.taxaFechamento * 100)}%`} detalhe="Propostas enviadas no mês que viraram venda" pct={d.taxaFechamento} acabamento="vidro" />
+        {d.cartoes.map((c) => <CartaoMetaVisual key={c.indicador} titulo={c.titulo} progresso={c.progresso} dinheiro={c.dinheiro} acabamento="vidro" href={ver(c.indicador)} />)}
+        <CartaoNumero href={ver("PROPOSTAS")} titulo="Taxa de fechamento" valor={d.taxaFechamento == null ? "—" : `${Math.round(d.taxaFechamento * 100)}%`} detalhe="Propostas enviadas no mês que viraram venda" pct={d.taxaFechamento} acabamento="vidro" />
         <h2 className="px-1 pt-3 text-[12px] font-bold tracking-wide text-texto-suave uppercase">Comissão</h2>
         <section className="vidro vidro-verde rounded-3xl text-primaria-texto">
           <div className="px-4 pt-4 pb-3">
@@ -51,7 +56,7 @@ export default async function MinhaComissao() {
             <li key={v.numero} className="vidro vidro-claro rounded-3xl p-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="truncate text-[15px] font-bold">{v.cliente}</p>
+                  <p className="truncate text-[15px] font-bold"><Link prefetch={false} href="/vendedor/propostas" className="inline-flex min-h-11 items-center underline decoration-borda-forte">{v.cliente}</Link></p>
                   <p className="text-xs text-texto-suave">Proposta #{v.numero}</p>
                 </div>
                 <p className="numeros shrink-0 text-right text-[15px] font-extrabold">{formatarCentavos(v.total)}</p>
