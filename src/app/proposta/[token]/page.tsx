@@ -10,6 +10,7 @@ import { formatarCentavos } from "@/lib/dinheiro";
 import { criarTema, TEMA_GREENSOL, temaParaVariaveisCss } from "@/lib/tema/tema";
 import { lerTemaBase } from "@/lib/tema/validacao";
 import { respostaProposta } from "./acoes";
+import { formatarKwp } from "@/lib/formato";
 
 export const metadata: Metadata = { title: "Proposta", robots: { index: false, follow: false } };
 
@@ -45,6 +46,7 @@ export default async function Proposta({ params }: PageProps<"/proposta/[token]"
           <section key={op.id} aria-labelledby={`t-${op.id}`} className={`relevo flex flex-col rounded-2xl border bg-superficie p-5 ${op.nivel === "RECOMENDADA" ? "border-2 border-primaria" : "border-borda"}`}>
             <div className="flex items-center justify-between gap-2">
               <h2 id={`t-${op.id}`} className="text-xl font-bold">{op.nome}</h2>
+              {op.potenciaKwp != null && <p className="text-sm font-semibold">Sistema de {formatarKwp(op.potenciaKwp)}</p>}
               {op.nivel === "RECOMENDADA" && <Selo tom="primaria">Recomendada</Selo>}
               {op.id === p.opcaoAprovadaId && <Selo tom="primaria">Escolhida</Selo>}
             </div>

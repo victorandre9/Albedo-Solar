@@ -18,3 +18,6 @@ export function moedaCompacta(valor: number): string {
 export function percentual(fracao: number): string {
   return `${Math.round(fracao * 100)}%`;
 }
+
+/** Potência solar: "5,5 kWp". */
+export const formatarKwp = (n: number) => `${n.toLocaleString("pt-BR", { maximumFractionDigits: 2 })} kWp`;

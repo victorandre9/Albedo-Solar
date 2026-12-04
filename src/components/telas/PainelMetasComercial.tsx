@@ -5,6 +5,7 @@ import type { DesempenhoVendedor, painelComercial } from "@/servicos/desempenho"
 import type { DiasUteis } from "@/lib/metas-calculo";
 import { BarraMeta, CartaoMetaVisual, CartaoNumero, DestaqueMeta, GradeMetas, SITUACAO, faixaPct, formatarValor } from "./Metas";
 import { formatarCentavos } from "@/lib/dinheiro";
+import { formatarKwp } from "@/lib/formato";
 
 const pct = (x: number | null) => (x == null ? "—" : `${Math.round(x * 100)}%`);
 const minutos = (m: number | null) => (m == null ? "—" : m < 60 ? `${Math.round(m)} min` : `${(m / 60).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} h`);
@@ -122,6 +123,7 @@ export function PainelGestorComercial({ p }: { p: Painel }) {
           <CartaoNumero href="/comercial/orcamentos?f=ENVIADO" titulo="Propostas em aberto" valor={formatarCentavos(p.saude.valorAbertoCentavos)} detalhe={`${p.saude.propostasAbertas} aguardando o cliente · ${p.saude.propostasParadas} há mais de ${p.saude.diasPropostaParada} dias`} />
           <CartaoNumero href={hrefDetalhe("VENDAS", p.mes)} titulo="Ticket médio" valor={p.saude.ticketMedioCentavos == null ? "—" : formatarCentavos(p.saude.ticketMedioCentavos)} detalhe="Vendas em R$ ÷ quantidade de vendas no mês" />
           <CartaoNumero href={hrefDetalhe("VENDAS", p.mes)} titulo="Ciclo de venda" valor={p.saude.cicloVendaDias == null ? "—" : `${Math.round(p.saude.cicloVendaDias)} dias`} detalhe="Mediana do envio da proposta ao aceite" />
+          <CartaoNumero href={hrefDetalhe("VENDAS", p.mes)} titulo="Potência solar vendida" valor={formatarKwp(p.saude.kwpVendidos)} detalhe="Soma dos kWp das propostas aprovadas no mês" />
           <CartaoNumero href={hrefDetalhe("PROPOSTAS", p.mes)} titulo="Proposta → venda" valor={p.saude.conversao == null ? "—" : `${Math.round(p.saude.conversao * 100)}%`} detalhe="Vendas fechadas ÷ propostas enviadas no mês" pct={p.saude.conversao} />
         </GradeMetas>
       </section>

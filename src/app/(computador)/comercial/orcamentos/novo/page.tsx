@@ -68,6 +68,7 @@ export default async function NovoOrcamento({ searchParams }: PageProps<"/comerc
               <p className="mb-3 text-sm text-texto-suave">{n.dica} Deixe em branco para não oferecer esta opção.</p>
               <div className="flex flex-col gap-3">
                 <Campo rotulo="Nome da opção" nome={`op.${n.nivel}.nome`} defaultValue={n.nome} />
+                <Campo rotulo="Potência do sistema (kWp)" nome={`op.${n.nivel}.kwp`} idCampo={`op-${n.nivel}-kwp`} inputMode="decimal" ajuda="Só para energia solar. Ex.: 5,5" />
                 {[0, 1, 2, 3, 4].map((i) => (
                   <div key={i} className="grid grid-cols-[1fr_4.5rem] gap-2">
                     <Selecao rotulo={`Item ${i + 1}`} nome={`op.${n.nivel}.item`} idCampo={`op-${n.nivel}-item-${i}`} vazio="—" opcoes={opItens} />

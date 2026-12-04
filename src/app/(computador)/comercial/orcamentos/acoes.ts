@@ -25,7 +25,8 @@ function lerOpcoes(f: FormData) {
     const avulsos = descs
       .map((descricao, i) => ({ descricao: descricao.trim(), precoUnitCentavos: lerReais(precos[i] || ""), quantidade: Number((qa[i] || "1").replace(",", ".")) }))
       .filter((i) => i.descricao);
-    return { nivel, nome: textoCru(f, `${p}nome`)?.trim() || nivel, descricao: texto(f, `${p}descricao`), itens: [...doCatalogo, ...avulsos] };
+    const kwp = texto(f, `${p}kwp`);
+    return { nivel, nome: textoCru(f, `${p}nome`)?.trim() || nivel, descricao: texto(f, `${p}descricao`), potenciaKwp: kwp ? Number(kwp.replace(",", ".")) : undefined, itens: [...doCatalogo, ...avulsos] };
   }).filter((o) => o.itens.length > 0);
 }
 

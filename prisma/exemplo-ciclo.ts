@@ -19,6 +19,16 @@ export async function cicloDeExemplo(empresaId: string, dominio: string, agora =
   if (!donoId || !tecnicos.length) return;
   const exemplo = { empresaId, titulo: { endsWith: "(exemplo)" } };
 
+  // 0) Propostas solares de exemplo ganham a potência do sistema (estimada pelo valor: ~R$ 3.500 por kWp).
+  const semKwp = await prisma.opcaoOrcamento.findMany({
+    where: { empresaId, potenciaKwp: null, orcamento: { ...exemplo, linha: { tipo: "ENERGIA_SOLAR" } } },
+    select: { id: true, itens: { select: { quantidade: true, precoUnitCentavos: true } } },
+  });
+  for (const op of semKwp) {
+    const total = op.itens.reduce((s, i) => s + i.quantidade * i.precoUnitCentavos, 0);
+    if (total > 0) await prisma.opcaoOrcamento.update({ where: { id: op.id }, data: { potenciaKwp: Math.max(1, Math.round(total / 350_000 * 10) / 10) } });
+  }
+
   // 1) Propostas paradas: passou de 10 dias sem resposta, sai de "enviada".
   const paradas = await prisma.orcamento.findMany({ where: { ...exemplo, status: "ENVIADO", enviadoEm: { lt: new Date(agora.getTime() - 10 * DIA) } }, select: { id: true, numero: true, enviadoEm: true, validadeDias: true } });
   for (const o of paradas) {

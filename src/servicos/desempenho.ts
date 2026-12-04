@@ -47,6 +47,8 @@ export type DesempenhoVendedor = Vendedor & {
   /** interno: mediana do tempo até a 1ª resposta ao lead, em minutos */
   respostaLeadMin: number | null;
   respostaNoPrazo: number | null;
+  /** potência solar vendida no mês (kWp) */
+  kwpVendidos: number;
 };
 
 
@@ -62,7 +64,7 @@ async function calcularMes(empresaId: string, mes: string, agora: Date) {
     db.metaIndicador.findMany({ where: { mes, indicador: { in: QTD_COMERCIAIS } }, select: { usuarioId: true, indicador: true, valor: true } }),
     db.orcamento.findMany({
       where: { status: "APROVADO", aprovadoEm: { gte: ini, lt: fim } },
-      select: { vendedorId: true, opcaoAprovadaId: true, opcoes: { select: { id: true, itens: { select: { quantidade: true, precoUnitCentavos: true, custoUnitCentavos: true } } } } },
+      select: { vendedorId: true, opcaoAprovadaId: true, opcoes: { select: { id: true, potenciaKwp: true, itens: { select: { quantidade: true, precoUnitCentavos: true, custoUnitCentavos: true } } } } },
     }),
     db.orcamento.findMany({ where: { enviadoEm: { gte: ini, lt: fim } }, select: { vendedorId: true } }),
     db.visita.findMany({ where: { status: "FEITA", checkoutEm: { gte: ini, lt: fim } }, select: { vendedorId: true } }),
@@ -74,6 +76,8 @@ async function calcularMes(empresaId: string, mes: string, agora: Date) {
   const dias = diasUteisDoMes(mes, agora);
   const tol = empresa?.toleranciaRitmoPct ?? 10;
   const totalAprovado = (o: (typeof aprovados)[number]) => totaisOpcao(o.opcoes.find((x) => x.id === o.opcaoAprovadaId)?.itens ?? []).totalCentavos;
+  // Potência solar vendida (kWp) da opção aprovada; arredonda em 2 casas para não acumular erro de ponto flutuante.
+  const kwp = (xs: typeof aprovados) => Math.round(xs.reduce((s, o) => s + (o.opcoes.find((x) => x.id === o.opcaoAprovadaId)?.potenciaKwp ?? 0), 0) * 100) / 100;
 
   const realizado = (u: string): Record<IndicadorComercial, number> => {
     const meus = aprovados.filter((o) => o.vendedorId === u);
@@ -106,6 +110,7 @@ async function calcularMes(empresaId: string, mes: string, agora: Date) {
       nome: u.nome,
       tipo,
       cartoes,
+      kwpVendidos: kwp(aprovados.filter((o) => o.vendedorId === u.id)),
       taxaFechamento: r.PROPOSTAS > 0 ? r.CONTRATOS / r.PROPOSTAS : null,
       comparecimento: passadas.length ? passadas.filter((v) => v.status === "FEITA").length / passadas.length : null,
       respostaLeadMin: tipo === "INTERNO" ? mediana(tempos) : null,
@@ -123,7 +128,7 @@ async function calcularMes(empresaId: string, mes: string, agora: Date) {
     dias,
     tol,
     vendedores,
-    totais: { leads: leads.length, visitas: visitasFeitas.length, propostas: enviados.length, vendas: aprovados.length, faturamento: aprovados.reduce((s, o) => s + totalAprovado(o), 0) },
+    totais: { leads: leads.length, visitas: visitasFeitas.length, propostas: enviados.length, vendas: aprovados.length, faturamento: aprovados.reduce((s, o) => s + totalAprovado(o), 0), kwp: kwp(aprovados) },
     perdas: { leads: agrupar(leadsPerdidos.map((l) => l.motivoPerda)), orcamentos: agrupar(recusados.map((o) => o.motivo)) },
     metas: { reais: metasR$, quantidade: metasQtd },
   };
@@ -173,6 +178,7 @@ export async function painelComercial(ctx: Contexto, mes: string, agora = new Da
     ticketMedioCentavos: t.vendas ? Math.round(t.faturamento / t.vendas) : null,
     propostasAbertas: emAberto.length,
     valorAbertoCentavos: valorAberto,
+    kwpVendidos: t.kwp,
     propostasParadas: parados,
     diasPropostaParada: diasParada,
     cicloVendaDias: mediana(fechados.map((o) => Math.max(0, (o.aprovadoEm!.getTime() - (o.enviadoEm ?? o.criadoEm).getTime()) / 86_400_000))),

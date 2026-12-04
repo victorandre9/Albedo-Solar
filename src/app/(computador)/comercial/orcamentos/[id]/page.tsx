@@ -14,6 +14,7 @@ import { STATUS_ORC } from "@/lib/rotulos-dominio";
 import { temPerfil } from "@/lib/permissoes";
 import { acaoOrcamento } from "../acoes";
 import { marcoVenda } from "../../metas/acoes";
+import { formatarKwp } from "@/lib/formato";
 
 export const metadata: Metadata = { title: "Orçamento" };
 
@@ -45,6 +46,7 @@ export default async function Orcamento({ params }: PageProps<"/comercial/orcame
         {o.opcoes.map((op) => (
           <Cartao key={op.id} titulo={op.nome} idTitulo={`o-${op.id}`} className={op.id === o.opcaoAprovadaId ? "border-2 border-primaria" : ""}>
             {op.id === o.opcaoAprovadaId && <p className="mb-2"><Selo tom="primaria">Opção aprovada</Selo></p>}
+            {op.potenciaKwp != null && <p className="mb-2 text-sm font-semibold">Sistema de {formatarKwp(op.potenciaKwp)}</p>}
             <ul className="flex flex-col gap-1 text-sm">
               {op.itens.map((i) => (
                 <li key={i.id} className="flex justify-between gap-2"><span>{i.quantidade.toLocaleString("pt-BR")} × {i.descricao}</span><span className="numeros">{formatarCentavos(Math.round(i.quantidade * i.precoUnitCentavos))}</span></li>

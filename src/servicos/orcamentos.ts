@@ -35,7 +35,7 @@ const novo = z.object({
   observacoes: z.string().trim().max(4000).optional(),
   validadeDias: z.number().int().min(1).max(365).optional(),
   opcoes: z
-    .array(z.object({ nivel: z.enum(["BASICA", "RECOMENDADA", "COMPLETA"]), nome: z.string().trim().min(1).max(60), descricao: z.string().trim().max(1000).optional(), itens: z.array(item).max(40) }))
+    .array(z.object({ nivel: z.enum(["BASICA", "RECOMENDADA", "COMPLETA"]), nome: z.string().trim().min(1).max(60), descricao: z.string().trim().max(1000).optional(), potenciaKwp: z.number({ error: "Potência inválida." }).positive("Potência deve ser maior que zero.").max(100_000, "Potência acima do limite.").optional(), itens: z.array(item).max(40) }))
     .max(3)
     .min(1, "Inclua pelo menos uma opção com itens.")
     .refine((o) => o.every((x) => x.itens.length > 0), "Toda opção oferecida precisa ter itens.")
@@ -92,6 +92,7 @@ export async function criarOrcamento(ctx: Contexto, entrada: z.input<typeof novo
             nivel: o.nivel,
             nome: o.nome,
             descricao: o.descricao,
+            potenciaKwp: o.potenciaKwp,
             itens: {
               create: o.itens.map((i, ordem) => {
                 const c = i.itemCatalogoId ? catalogo.get(i.itemCatalogoId)! : null;
@@ -316,6 +317,7 @@ export async function verPropostaPublica(token: string, agora = new Date()) {
         nivel: op.nivel,
         nome: op.nome,
         descricao: op.descricao,
+        potenciaKwp: op.potenciaKwp,
         totalCentavos: totaisOpcao(op.itens).totalCentavos,
         itens: op.itens.map((i) => ({ descricao: i.descricao, quantidade: i.quantidade, precoUnitCentavos: i.precoUnitCentavos })),
       })),

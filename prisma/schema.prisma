@@ -537,6 +537,8 @@ model OpcaoOrcamento {
   nivel       NivelOpcao
   nome        String
   descricao   String?
+  /// Potência do sistema fotovoltaico desta opção (kWp), quando for solar.
+  potenciaKwp Float?
 
   itens ItemOrcamento[]
 

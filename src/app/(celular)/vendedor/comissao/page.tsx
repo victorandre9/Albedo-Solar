@@ -10,6 +10,7 @@ import { hojeIso } from "@/lib/datas";
 import { hrefDetalhe } from "@/lib/detalhe";
 import Link from "next/link";
 import { agoraMs } from "@/lib/tempo";
+import { formatarKwp } from "@/lib/formato";
 
 export const metadata: Metadata = { title: "Metas e comissão" };
 
@@ -38,6 +39,7 @@ export default async function MinhaComissao() {
       <main className="flex flex-col gap-3 px-3.5 py-3">
         <h2 className="px-1 text-[12px] font-bold tracking-wide text-texto-suave uppercase">Minhas metas do mês</h2>
         {d.cartoes.map((c) => <CartaoMetaVisual key={c.indicador} titulo={c.titulo} progresso={c.progresso} dinheiro={c.dinheiro} acabamento="vidro" href={ver(c.indicador)} />)}
+        {d.kwpVendidos > 0 && <CartaoNumero titulo="Potência solar vendida" valor={formatarKwp(d.kwpVendidos)} detalhe="Soma dos kWp das suas vendas no mês" acabamento="vidro" href={ver("FATURAMENTO")} />}
         <CartaoNumero href={ver("PROPOSTAS")} titulo="Taxa de fechamento" valor={d.taxaFechamento == null ? "—" : `${Math.round(d.taxaFechamento * 100)}%`} detalhe="Propostas enviadas no mês que viraram venda" pct={d.taxaFechamento} acabamento="vidro" />
         <h2 className="px-1 pt-3 text-[12px] font-bold tracking-wide text-texto-suave uppercase">Comissão</h2>
         <section className="vidro vidro-verde rounded-3xl text-primaria-texto">
