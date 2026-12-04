@@ -98,6 +98,26 @@ describe("MenuLateral no visual moderno (celular)", () => {
   });
 });
 
+describe("MenuLateral no visual clássico (celular)", () => {
+  const abas = [
+    { slug: "inicio", rotulo: "Início", href: "/painel/executivo", icone: "inicio" as const, fase: 0 as const, descricao: "" },
+    { slug: "painel", rotulo: "Indicadores", href: "/painel", icone: "indicadores" as const, fase: 0 as const, descricao: "" },
+  ];
+
+  it("também tem o menu inferior flutuante, com o nome visível e o Mais", async () => {
+    rota.atual = "/painel";
+    render(<MenuLateral abasInferior={abas} marca={marca} grupos={MENU_COMPUTADOR} />);
+    const barra = screen.getByRole("navigation", { name: "Atalhos" });
+    const indicadores = screen.getByRole("link", { name: "Indicadores" });
+    expect(barra).toContainElement(indicadores);
+    expect(indicadores).toHaveAttribute("aria-current", "page");
+    expect(indicadores.querySelector(".sr-only")).toBeNull();
+    const mais = screen.getByRole("button", { name: "Mais" });
+    await userEvent.click(mais);
+    expect(mais).toHaveAttribute("aria-expanded", "true");
+  });
+});
+
 describe("perfil no topo (troca de visual e de usuário)", () => {
   it("clássico também tem o botão de perfil com o visual e o trocar usuário", () => {
     const sair = async () => {};

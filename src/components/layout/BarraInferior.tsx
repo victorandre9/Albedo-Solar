@@ -16,9 +16,9 @@ export function BarraInferior({ abas, rotulo }: { abas: ItemMenu[]; rotulo: stri
   return (
     <nav
       aria-label={rotulo}
-      className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-md border-t border-borda bg-superficie pb-[env(safe-area-inset-bottom)] sm:border-x moderno:vidro-verde moderno:inset-x-3 moderno:bottom-[calc(0.75rem+env(safe-area-inset-bottom))] moderno:max-w-md moderno:rounded-full moderno:pb-0"
+      className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-30 mx-auto max-w-md classico:relevo classico:rounded-[28px] classico:border classico:border-borda-forte classico:bg-superficie moderno:vidro-verde moderno:rounded-full"
     >
-      <ul className="flex justify-around px-1 pt-1.5 pb-2 moderno:gap-0.5 moderno:p-1.5">
+      <ul className="flex justify-around gap-0.5 p-1.5">
         {abas.map((aba, i) => {
           const ativo = estaAtivo(rota, aba.href, i === 0);
           return (
@@ -27,8 +27,8 @@ export function BarraInferior({ abas, rotulo }: { abas: ItemMenu[]; rotulo: stri
                 href={aba.href}
                 aria-current={ativo ? "page" : undefined}
                 title={aba.rotulo}
-                className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-center text-xs leading-tight transition-colors duration-200 moderno:h-14 moderno:rounded-full ${
-                  ativo ? "font-bold text-primaria-texto moderno:pilula-ativa" : "text-texto-suave moderno:text-texto moderno:hover:bg-superficie/40"
+                className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-[22px] px-1 text-center text-xs leading-tight transition-colors duration-200 classico:min-h-14 moderno:h-14 moderno:rounded-full ${
+                  ativo ? "font-bold text-primaria-texto classico:fundo-selecao moderno:pilula-ativa" : "text-texto-suave moderno:text-texto moderno:hover:bg-superficie/40"
                 }`}
               >
                 <Icone nome={aba.icone} size={22} strokeWidth={ativo ? 2.4 : 1.9} className={`moderno:size-[26px] ${ativo ? "text-primaria moderno:text-primaria-texto" : ""}`} />

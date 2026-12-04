@@ -10,7 +10,6 @@ import { modoDemonstracao } from "@/lib/demonstracao";
 
 export default async function LayoutComputador({ children }: LayoutProps<"/">) {
   const [ctx, tema, estilo, preferencia] = await Promise.all([obterContexto(), temaDaEmpresaAtual(), estiloAtual(), preferenciaDeEstilo()]);
-  const moderno = estilo === "moderno";
   return (
     <div className="min-h-dvh lg:flex">
       <a
@@ -27,11 +26,11 @@ export default async function LayoutComputador({ children }: LayoutProps<"/">) {
         acaoSair={sair}
         rotuloSair={modoDemonstracao() ? "Trocar usuário" : "Sair"}
         estilo={estilo}
-        abasInferior={moderno ? abasEscritorio(ctx.perfis) : undefined}
+        abasInferior={abasEscritorio(ctx.perfis)}
         extraPerfil={<SeletorEstilo preferencia={preferencia} daEmpresa={tema.estilo} />}
       />
-      {/* No moderno, o menu inferior flutua sobre o conteúdo: o fim da página ganha espaço para não ficar atrás dele. */}
-      <main id="conteudo" className={`min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-8 lg:py-7 ${moderno ? "max-lg:pb-[calc(7rem+env(safe-area-inset-bottom))]" : ""}`}>
+      {/* O menu inferior flutua sobre o conteúdo (os dois visuais): o fim da página ganha espaço para não ficar atrás dele. */}
+      <main id="conteudo" className={`min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-8 lg:py-7 max-lg:pb-[calc(7rem+env(safe-area-inset-bottom))]`}>
         <div className="mx-auto flex max-w-6xl flex-col gap-5">{children}</div>
       </main>
     </div>

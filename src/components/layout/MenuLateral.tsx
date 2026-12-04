@@ -118,8 +118,58 @@ export function MenuLateral({
     </details>
   );
 
+  // Menu inferior flutuante (celular), nos dois visuais: atalhos do perfil + Mais (abre o menu completo).
+  // Moderno: vidro verde só com ícones. Clássico: cápsula sólida com o nome embaixo do ícone.
+  const alternarMais = () => {
+    setAberto((v) => !v);
+    if (!moderno) window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const barraAtalhos = abasInferior && abasInferior.length > 0 && (
+    <nav
+      aria-label="Atalhos"
+      className={`fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-md p-1.5 print:hidden lg:hidden ${moderno ? "vidro-verde rounded-full" : "relevo rounded-[28px] border border-borda-forte bg-superficie"}`}
+    >
+      <ul className="grid" style={{ gridTemplateColumns: `repeat(${abasInferior.length + 1}, minmax(0, 1fr))` }}>
+        {abasInferior.map((aba, i) => {
+          const ativo = !aberto && estaAtivo(rota, aba.href, i === 0 || aba.href === "/painel");
+          return (
+            <li key={aba.slug}>
+              <Link
+                href={aba.href}
+                aria-current={ativo ? "page" : undefined}
+                title={aba.rotulo}
+                className={moderno
+                  ? `flex h-14 items-center justify-center rounded-full transition-colors duration-200 ${ativo ? "pilula-ativa" : "text-texto hover:bg-superficie/40"}`
+                  : `flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-[22px] px-1 text-center text-xs leading-tight transition-colors duration-200 ${ativo ? "fundo-selecao font-bold" : "text-texto-suave hover:text-texto"}`}
+              >
+                <Icone nome={aba.icone} size={moderno ? 26 : 22} strokeWidth={ativo ? 2.4 : 1.9} />
+                <span className={moderno ? "sr-only" : undefined}>{aba.rotulo}</span>
+              </Link>
+            </li>
+          );
+        })}
+        <li>
+          <button
+            type="button"
+            aria-expanded={aberto}
+            aria-controls="menu-principal"
+            onClick={alternarMais}
+            title="Mais"
+            className={moderno
+              ? `flex h-14 w-full items-center justify-center rounded-full transition-colors duration-200 ${aberto ? "pilula-ativa" : "text-texto hover:bg-superficie/40"}`
+              : `flex min-h-14 w-full flex-col items-center justify-center gap-0.5 rounded-[22px] px-1 text-xs leading-tight transition-colors duration-200 ${aberto ? "fundo-selecao font-bold" : "text-texto-suave hover:text-texto"}`}
+          >
+            <Ellipsis aria-hidden="true" size={moderno ? 26 : 22} strokeWidth={aberto ? 2.4 : 1.9} />
+            <span className={moderno ? "sr-only" : undefined}>Mais</span>
+          </button>
+        </li>
+      </ul>
+    </nav>
+  );
+
   if (!moderno) {
     return (
+      <>
       <aside className="print:hidden border-b border-borda bg-superficie lg:sticky lg:top-0 lg:h-dvh lg:w-60 lg:shrink-0 lg:overflow-y-auto lg:border-r lg:border-b-0">
         <div className="flex items-center justify-between px-4 py-3 lg:px-5 lg:pt-6 lg:pb-4 [body:has(#voltar-flutuante)_&]:max-lg:pl-15">
           <Link href="/painel" className="flex min-h-11 items-center rounded-lg">
@@ -148,6 +198,8 @@ export function MenuLateral({
           <p className="px-3 pt-6 text-xs text-texto-suave">Plataforma Albedo</p>
         </nav>
       </aside>
+      {barraAtalhos}
+      </>
     );
   }
 
@@ -185,48 +237,7 @@ export function MenuLateral({
           <p className="px-3 pt-6 text-xs text-texto-suave">Plataforma Albedo</p>
         </nav>
       </aside>
-      {abasInferior && abasInferior.length > 0 && (
-        <nav
-          aria-label="Atalhos"
-          className="vidro-verde fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-md rounded-full p-1.5 print:hidden lg:hidden"
-        >
-          <ul className="grid" style={{ gridTemplateColumns: `repeat(${abasInferior.length + 1}, minmax(0, 1fr))` }}>
-            {abasInferior.map((aba, i) => {
-              const ativo = !aberto && estaAtivo(rota, aba.href, i === 0 || aba.href === "/painel");
-              return (
-                <li key={aba.slug}>
-                  <Link
-                    href={aba.href}
-                    aria-current={ativo ? "page" : undefined}
-                    title={aba.rotulo}
-                    className={`flex h-14 items-center justify-center rounded-full transition-colors duration-200 ${
-                      ativo ? "pilula-ativa" : "text-texto hover:bg-superficie/40"
-                    }`}
-                  >
-                    <Icone nome={aba.icone} size={26} strokeWidth={ativo ? 2.4 : 1.9} />
-                    <span className="sr-only">{aba.rotulo}</span>
-                  </Link>
-                </li>
-              );
-            })}
-            <li>
-              <button
-                type="button"
-                aria-expanded={aberto}
-                aria-controls="menu-principal"
-                onClick={() => setAberto((v) => !v)}
-                title="Mais"
-                className={`flex h-14 w-full items-center justify-center rounded-full transition-colors duration-200 ${
-                  aberto ? "pilula-ativa" : "text-texto hover:bg-superficie/40"
-                }`}
-              >
-                <Ellipsis aria-hidden="true" size={26} strokeWidth={aberto ? 2.4 : 1.9} />
-                <span className="sr-only">Mais</span>
-              </button>
-            </li>
-          </ul>
-        </nav>
-      )}
+      {barraAtalhos}
     </>
   );
 }

@@ -34,7 +34,7 @@ export function ShellCelular({
       <BotaoVoltar inicio={inicio} />
       <IndicadorFila usuarioId={usuarioId} />
       {/* Espaço do menu fixo do rodapé, para o fim da página não ficar escondido atrás dele. */}
-      <div className="flex-1 pb-[calc(4.5rem+env(safe-area-inset-bottom))] moderno:pb-[calc(6.5rem+env(safe-area-inset-bottom))]">
+      <div className="flex-1 pb-[calc(6.5rem+env(safe-area-inset-bottom))]">
         {children}
         {extra && <div className="px-4 pt-4">{extra}</div>}
         {acaoSair && (
