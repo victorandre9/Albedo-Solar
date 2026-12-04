@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { Selo, type Tom } from "@/components/ui/primitivos";
 import { formatarCentavos } from "@/lib/dinheiro";
@@ -75,15 +76,15 @@ function Mini({ rotulo, valor }: { rotulo: string; valor: string }) {
 const CAIXA = { padrao: "relevo border border-borda bg-superficie", vidro: "vidro vidro-claro" } as const;
 export type Acabamento = keyof typeof CAIXA;
 
-export function CartaoMetaVisual({ titulo, progresso, dinheiro, acabamento = "padrao" }: { titulo: string; progresso: Progresso; dinheiro: boolean; acabamento?: Acabamento }) {
+export function CartaoMetaVisual({ titulo, progresso, dinheiro, acabamento = "padrao", href }: { titulo: string; progresso: Progresso; dinheiro: boolean; acabamento?: Acabamento; href?: string }) {
   const s = SITUACAO[progresso.situacao];
   const fmt = (n: number) => formatarValor(n, dinheiro);
   const temMeta = progresso.meta > 0;
   const ritmo = progresso.porDia != null ? `${porDiaTexto(progresso.porDia, dinheiro)}${dinheiro || progresso.porDia >= 1 ? "/dia" : ""}` : "—";
   return (
-    <article className={`${CAIXA[acabamento]} flex min-w-0 flex-col gap-3.5 rounded-3xl p-4`}>
+    <article className={`${CAIXA[acabamento]} relative flex min-w-0 flex-col gap-3.5 rounded-3xl p-4 ${href ? "hover:border-borda-forte" : ""}`}>
       <header className="flex items-center justify-between gap-2">
-        <h3 className="text-[12px] font-bold tracking-wide text-texto-suave uppercase">{titulo}</h3>
+        <h3 className="text-[12px] font-bold tracking-wide text-texto-suave uppercase"><TituloLink titulo={titulo} href={href} /></h3>
         <Selo tom={s.tom}>{s.rotulo}</Selo>
       </header>
       <div className="flex items-center justify-between gap-3">
@@ -116,12 +117,17 @@ export function GradeMetas({ children }: { children: ReactNode }) {
   return <div className="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-4">{children}</div>;
 }
 
+/** Título do cartão; com `href`, o cartão inteiro vira link (área de toque = cartão). */
+function TituloLink({ titulo, href }: { titulo: string; href?: string }) {
+  return href ? <Link href={href} className="after:absolute after:inset-0 after:rounded-3xl">{titulo} <span aria-hidden="true" className="text-primaria-texto">→</span></Link> : <>{titulo}</>;
+}
+
 /** Indicador sem meta (taxa, tempo), no mesmo visual. Com pct, mostra o anel. */
-export function CartaoNumero({ titulo, valor, detalhe, pct, acabamento = "padrao" }: { titulo: string; valor: string; detalhe: string; pct?: number | null; acabamento?: Acabamento }) {
+export function CartaoNumero({ titulo, valor, detalhe, pct, acabamento = "padrao", href }: { titulo: string; valor: string; detalhe: string; pct?: number | null; acabamento?: Acabamento; href?: string }) {
   return (
-    <article className={`${CAIXA[acabamento]} flex min-w-0 items-center justify-between gap-3 rounded-3xl p-4`}>
+    <article className={`${CAIXA[acabamento]} relative flex min-w-0 items-center justify-between gap-3 rounded-3xl p-4 ${href ? "hover:border-borda-forte" : ""}`}>
       <div className="flex min-w-0 flex-col gap-1">
-        <h3 className="text-[12px] font-bold tracking-wide text-texto-suave uppercase">{titulo}</h3>
+        <h3 className="text-[12px] font-bold tracking-wide text-texto-suave uppercase"><TituloLink titulo={titulo} href={href} /></h3>
         <p className="numeros font-titulo text-[26px] leading-tight font-extrabold tracking-tight">{valor}</p>
         <p className="text-xs text-texto-suave">{detalhe}</p>
       </div>
@@ -131,7 +137,7 @@ export function CartaoNumero({ titulo, valor, detalhe, pct, acabamento = "padrao
 }
 
 /** Meta principal em destaque (faturamento): número grande, anel, barra e quatro apoios. */
-export function DestaqueMeta({ titulo, progresso, dinheiro, legenda }: { titulo: string; progresso: Progresso; dinheiro: boolean; legenda?: string }) {
+export function DestaqueMeta({ titulo, progresso, dinheiro, legenda, href }: { titulo: string; progresso: Progresso; dinheiro: boolean; legenda?: string; href?: string }) {
   const s = SITUACAO[progresso.situacao];
   const fmt = (n: number) => formatarValor(n, dinheiro);
   const temMeta = progresso.meta > 0;
@@ -154,6 +160,7 @@ export function DestaqueMeta({ titulo, progresso, dinheiro, legenda }: { titulo:
           <div>
             <p className="numeros font-titulo text-[44px] leading-none font-extrabold tracking-tight">{fmt(progresso.realizado)}</p>
             <p className="numeros mt-2 text-sm text-texto-suave">{temMeta ? <>de <b className="text-texto">{fmt(progresso.meta)}</b> {legenda ?? "de meta no mês"}</> : "Meta ainda não definida"}</p>
+            {href && <Link href={href} className="inline-flex min-h-11 items-center text-sm font-semibold text-primaria-texto underline">Ver de onde vem →</Link>}
           </div>
           {temMeta && (
             <div className="flex flex-col gap-2">

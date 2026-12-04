@@ -1,3 +1,4 @@
+import { hrefDetalhe } from "./PlacarMetas";
 import Link from "next/link";
 import { Selo } from "@/components/ui/primitivos";
 import type { DesempenhoVendedor, painelComercial } from "@/servicos/desempenho";
@@ -81,6 +82,9 @@ function Celula({ c, nome }: { c: DesempenhoVendedor["cartoes"][number] | undefi
 }
 
 /** Dashboard do gestor comercial e da diretoria. */
+/** Cartões da meta da empresa que têm detalhe no placar. */
+const DETALHE_EMPRESA: Record<string, string | undefined> = { FATURAMENTO: "VENDAS", CONTRATOS: "CONTRATOS", PROPOSTAS: "PROPOSTAS", VISITAS: "VISITAS" };
+
 export function PainelGestorComercial({ p }: { p: Painel }) {
   const externos = p.vendedores.filter((v) => v.tipo === "EXTERNO");
   const visitas = (v: DesempenhoVendedor) => v.cartoes.find((c) => c.indicador === "VISITAS")!.progresso;
@@ -96,19 +100,19 @@ export function PainelGestorComercial({ p }: { p: Painel }) {
       <section aria-labelledby="meta-empresa" className="flex flex-col gap-4">
         <Titulo id="meta-empresa" detalhe="Soma das metas de todos os vendedores">Meta da empresa</Titulo>
         <RitmoDoMes dias={p.dias} />
-        <DestaqueMeta titulo={faturamento.titulo} progresso={faturamento.progresso} dinheiro legenda="de meta da empresa no mês" />
+        <DestaqueMeta titulo={faturamento.titulo} progresso={faturamento.progresso} dinheiro legenda="de meta da empresa no mês" href={hrefDetalhe("VENDAS", p.mes)} />
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          {outros.map((e) => <CartaoMetaVisual key={e.indicador} titulo={e.titulo} progresso={e.progresso} dinheiro={e.dinheiro} />)}
+          {outros.map((e) => <CartaoMetaVisual key={e.indicador} titulo={e.titulo} progresso={e.progresso} dinheiro={e.dinheiro} href={DETALHE_EMPRESA[e.indicador] ? hrefDetalhe(DETALHE_EMPRESA[e.indicador]!, p.mes) : undefined} />)}
         </div>
       </section>
 
       <section aria-labelledby="saude-funil" className="flex flex-col gap-4">
         <Titulo id="saude-funil" detalhe="Valor que ainda pode virar venda e a velocidade do fechamento">Saúde das vendas</Titulo>
         <GradeMetas>
-          <CartaoNumero titulo="Propostas em aberto" valor={formatarCentavos(p.saude.valorAbertoCentavos)} detalhe={`${p.saude.propostasAbertas} aguardando o cliente · ${p.saude.paradasMais7Dias} há mais de 7 dias`} />
-          <CartaoNumero titulo="Ticket médio" valor={p.saude.ticketMedioCentavos == null ? "—" : formatarCentavos(p.saude.ticketMedioCentavos)} detalhe="Vendas em R$ ÷ quantidade de vendas no mês" />
-          <CartaoNumero titulo="Ciclo de venda" valor={p.saude.cicloVendaDias == null ? "—" : `${Math.round(p.saude.cicloVendaDias)} dias`} detalhe="Mediana do envio da proposta ao aceite" />
-          <CartaoNumero titulo="Proposta → venda" valor={p.saude.conversao == null ? "—" : `${Math.round(p.saude.conversao * 100)}%`} detalhe="Vendas fechadas ÷ propostas enviadas no mês" pct={p.saude.conversao} />
+          <CartaoNumero href="/comercial/orcamentos?f=ENVIADO" titulo="Propostas em aberto" valor={formatarCentavos(p.saude.valorAbertoCentavos)} detalhe={`${p.saude.propostasAbertas} aguardando o cliente · ${p.saude.paradasMais7Dias} há mais de 7 dias`} />
+          <CartaoNumero href={hrefDetalhe("VENDAS", p.mes)} titulo="Ticket médio" valor={p.saude.ticketMedioCentavos == null ? "—" : formatarCentavos(p.saude.ticketMedioCentavos)} detalhe="Vendas em R$ ÷ quantidade de vendas no mês" />
+          <CartaoNumero href={hrefDetalhe("VENDAS", p.mes)} titulo="Ciclo de venda" valor={p.saude.cicloVendaDias == null ? "—" : `${Math.round(p.saude.cicloVendaDias)} dias`} detalhe="Mediana do envio da proposta ao aceite" />
+          <CartaoNumero href={hrefDetalhe("PROPOSTAS", p.mes)} titulo="Proposta → venda" valor={p.saude.conversao == null ? "—" : `${Math.round(p.saude.conversao * 100)}%`} detalhe="Vendas fechadas ÷ propostas enviadas no mês" pct={p.saude.conversao} />
         </GradeMetas>
       </section>
 

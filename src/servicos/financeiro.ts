@@ -83,6 +83,8 @@ export type Movimento = {
   referencia: string | null;
   /** Obra a que o custo pertence (margem por obra). */
   projetoId?: string | null;
+  /** Tela de origem do valor (OS, obra, contrato, laudo, veículo). */
+  href?: string | null;
 };
 
 /** Tempo de OS para custo e produtividade: o real, limitado a 3× o previsto (OS esquecida aberta não vira dias de custo). */
@@ -129,29 +131,29 @@ export async function movimentos(empresaId: string, de: Date, ate: Date): Promis
     // OS de obra e de contrato não somam receita própria: a receita vem da obra e do contrato.
     if (!o.projetoId && !o.contratoId && o.tipo !== "RETORNO_GARANTIA") {
       const v = soma(o.itens, "precoUnitCentavos");
-      if (v > 0) out.push({ data: o.concluidaEm!, tipo: "RECEITA", origem: "OS", descricao: o.titulo, linhaId, cliente: nome(o.clienteId), valorCentavos: v, referencia: ref });
+      if (v > 0) out.push({ data: o.concluidaEm!, tipo: "RECEITA", origem: "OS", descricao: o.titulo, linhaId, cliente: nome(o.clienteId), valorCentavos: v, referencia: ref, href: `/ordens-de-servico/${o.id}` });
     }
     const material = soma(o.itens, "custoUnitCentavos");
-    if (material > 0) out.push({ data: o.concluidaEm!, tipo: "CUSTO", origem: "MATERIAL", descricao: o.titulo, linhaId, cliente: nome(o.clienteId), valorCentavos: material, referencia: ref, projetoId: o.projetoId });
+    if (material > 0) out.push({ data: o.concluidaEm!, tipo: "CUSTO", origem: "MATERIAL", descricao: o.titulo, linhaId, cliente: nome(o.clienteId), valorCentavos: material, referencia: ref, projetoId: o.projetoId, href: `/ordens-de-servico/${o.id}` });
     const custoHora = custos.find((u) => u.id === o.tecnicoId)?.custoHoraCentavos;
     if (custoHora) {
       const v = Math.round((minutosOS(o) / 60) * custoHora);
-      if (v > 0) out.push({ data: o.concluidaEm!, tipo: "CUSTO", origem: "MAO_DE_OBRA", descricao: o.titulo, linhaId, cliente: nome(o.clienteId), valorCentavos: v, referencia: ref, projetoId: o.projetoId });
+      if (v > 0) out.push({ data: o.concluidaEm!, tipo: "CUSTO", origem: "MAO_DE_OBRA", descricao: o.titulo, linhaId, cliente: nome(o.clienteId), valorCentavos: v, referencia: ref, projetoId: o.projetoId, href: `/ordens-de-servico/${o.id}` });
     }
   }
-  for (const p of obras) out.push({ data: p.concluidoEm!, tipo: "RECEITA", origem: "OBRA", descricao: p.titulo, linhaId: p.linhaId, cliente: nome(p.clienteId), valorCentavos: p.valorCentavos, referencia: `Obra ${p.numero}`, projetoId: p.id });
+  for (const p of obras) out.push({ data: p.concluidoEm!, tipo: "RECEITA", origem: "OBRA", descricao: p.titulo, linhaId: p.linhaId, cliente: nome(p.clienteId), valorCentavos: p.valorCentavos, referencia: `Obra ${p.numero}`, projetoId: p.id, href: `/projetos/${p.id}` });
   for (const m of meses) {
-    if (m.contrato.valorMensalCentavos > 0) out.push({ data: m.mes, tipo: "RECEITA", origem: "CONTRATO", descricao: m.contrato.titulo, linhaId: m.contrato.linhaId, cliente: nome(m.contrato.clienteId), valorCentavos: m.contrato.valorMensalCentavos, referencia: `Contrato ${m.contrato.numero}` });
+    if (m.contrato.valorMensalCentavos > 0) out.push({ data: m.mes, tipo: "RECEITA", origem: "CONTRATO", descricao: m.contrato.titulo, linhaId: m.contrato.linhaId, cliente: nome(m.contrato.clienteId), valorCentavos: m.contrato.valorMensalCentavos, referencia: `Contrato ${m.contrato.numero}`, href: `/contratos/${m.contrato.id}` });
   }
   for (const l of laudos) {
-    if (l.valorCentavos > 0) out.push({ data: l.emitidoEm!, tipo: "RECEITA", origem: "LAUDO", descricao: l.titulo, linhaId: linhaLaudo?.id ?? null, cliente: nome(l.clienteId), valorCentavos: l.valorCentavos, referencia: `Laudo ${l.numero}` });
+    if (l.valorCentavos > 0) out.push({ data: l.emitidoEm!, tipo: "RECEITA", origem: "LAUDO", descricao: l.titulo, linhaId: linhaLaudo?.id ?? null, cliente: nome(l.clienteId), valorCentavos: l.valorCentavos, referencia: `Laudo ${l.numero}`, href: `/laudos/${l.id}` });
   }
   for (const l of manuais) {
     out.push({ data: l.competencia, tipo: l.tipo === "RECEITA" ? "RECEITA" : "CUSTO", origem: "MANUAL", descricao: `${l.categoria}: ${l.descricao}`, linhaId: l.linhaId, cliente: nome(l.clienteId), valorCentavos: l.valorCentavos, referencia: l.referencia });
   }
   const placa = (id: string) => veiculos.find((v) => v.id === id)?.placa ?? "?";
-  for (const a of abast) out.push({ data: a.em, tipo: "CUSTO", origem: "FROTA", descricao: `Combustível ${placa(a.veiculoId)}`, linhaId: null, cliente: null, valorCentavos: a.valorCentavos, referencia: null });
-  for (const m of manut) out.push({ data: m.em, tipo: "CUSTO", origem: "FROTA", descricao: `Manutenção ${placa(m.veiculoId)}: ${m.descricao}`, linhaId: null, cliente: null, valorCentavos: m.valorCentavos, referencia: null });
+  for (const a of abast) out.push({ data: a.em, tipo: "CUSTO", origem: "FROTA", descricao: `Combustível ${placa(a.veiculoId)}`, linhaId: null, cliente: null, valorCentavos: a.valorCentavos, referencia: null, href: `/frota/${a.veiculoId}` });
+  for (const m of manut) out.push({ data: m.em, tipo: "CUSTO", origem: "FROTA", descricao: `Manutenção ${placa(m.veiculoId)}: ${m.descricao}`, linhaId: null, cliente: null, valorCentavos: m.valorCentavos, referencia: null, href: `/frota/${m.veiculoId}` });
   return out.sort((a, b) => a.data.getTime() - b.data.getTime());
 }
 

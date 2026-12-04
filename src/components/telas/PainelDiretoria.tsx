@@ -7,6 +7,7 @@ import type { painelAtendimento, painelEngenharia, painelTecnicos } from "@/serv
 import type { pessoasEFrota } from "@/servicos/diretoria";
 import { Anel, faixaPct } from "./Metas";
 import { iniciais } from "./PainelMetasComercial";
+import { hrefDetalhe } from "./PlacarMetas";
 
 type Comercial = Awaited<ReturnType<typeof painelComercial>>;
 type Tecnicos = Awaited<ReturnType<typeof painelTecnicos>>;
@@ -29,10 +30,11 @@ function Area({ id, titulo, href, rotuloLink, children }: { id: string; titulo: 
   );
 }
 
-function Numero({ rotulo, valor, detalhe, tom }: { rotulo: string; valor: string; detalhe?: string; tom?: Tom }) {
+/** Número do raio-x; com `href`, o cartão inteiro abre a tela de onde o número vem. */
+function Numero({ rotulo, valor, detalhe, tom, href }: { rotulo: string; valor: string; detalhe?: string; tom?: Tom; href?: string }) {
   return (
-    <div className="min-w-0 rounded-2xl bg-fundo p-3">
-      <dt className="flex items-center justify-between gap-1 text-[11px] font-semibold tracking-wide text-texto-suave uppercase">{rotulo}</dt>
+    <div className={`relative min-w-0 rounded-2xl bg-fundo p-3 ${href ? "hover:bg-borda/40" : ""}`}>
+      <dt className="flex items-center justify-between gap-1 text-[11px] font-semibold tracking-wide text-texto-suave uppercase">{href ? <Link href={href} className="after:absolute after:inset-0 after:rounded-2xl">{rotulo}</Link> : rotulo}</dt>
       <dd className="numeros mt-0.5 flex flex-wrap items-center gap-2 text-xl font-extrabold">{valor}{tom && <Selo tom={tom}>{tom === "perigo" ? "Atenção" : tom === "destaque" ? "Acompanhar" : "OK"}</Selo>}</dd>
       {detalhe && <dd className="text-[11.5px] text-texto-suave">{detalhe}</dd>}
     </div>
@@ -58,7 +60,7 @@ function LinhaPessoa({ nome, pct: p, detalhe }: { nome: string; pct: number | nu
   );
 }
 
-export function RaioXComercial({ c }: { c: Comercial }) {
+export function RaioXComercial({ c, mes }: { c: Comercial; mes: string }) {
   const fat = c.empresa.find((x) => x.indicador === "FATURAMENTO")!.progresso;
   const vendas = c.funil[c.funil.length - 1].quantidade;
   const ranking = [...c.vendedores]
@@ -69,10 +71,10 @@ export function RaioXComercial({ c }: { c: Comercial }) {
   return (
     <Area id="rx-comercial" titulo="Comercial" href="/comercial/desempenho" rotuloLink="Ver equipe comercial">
       <Grade>
-        <Numero rotulo="Vendas × meta" valor={pct(fat.pct)} detalhe={`${formatarCentavos(fat.realizado)} de ${formatarCentavos(fat.meta)}`} />
-        <Numero rotulo="Ticket médio" valor={c.saude.ticketMedioCentavos == null ? "—" : formatarCentavos(c.saude.ticketMedioCentavos)} detalhe={`${vendas} venda(s) no mês`} />
-        <Numero rotulo="Projeção" valor={formatarCentavos(fat.projecao)} detalhe="No ritmo atual" tom={fat.meta && fat.projecao < fat.meta ? "destaque" : undefined} />
-        <Numero rotulo="Proposta → venda" valor={pct(c.funil[3].conversao)} detalhe="Conversão do mês" />
+        <Numero href={hrefDetalhe("VENDAS", mes)} rotulo="Vendas × meta" valor={pct(fat.pct)} detalhe={`${formatarCentavos(fat.realizado)} de ${formatarCentavos(fat.meta)}`} />
+        <Numero href={hrefDetalhe("VENDAS", mes)} rotulo="Ticket médio" valor={c.saude.ticketMedioCentavos == null ? "—" : formatarCentavos(c.saude.ticketMedioCentavos)} detalhe={`${vendas} venda(s) no mês`} />
+        <Numero href={`/comercial/desempenho?mes=${mes}`} rotulo="Projeção" valor={formatarCentavos(fat.projecao)} detalhe="No ritmo atual" tom={fat.meta && fat.projecao < fat.meta ? "destaque" : undefined} />
+        <Numero href="/comercial/funil" rotulo="Proposta → venda" valor={pct(c.funil[3].conversao)} detalhe="Conversão do mês" />
       </Grade>
       <div className="grid gap-4 md:grid-cols-2">
         <div>
@@ -98,16 +100,16 @@ export function RaioXComercial({ c }: { c: Comercial }) {
   );
 }
 
-export function RaioXOperacao({ t, a }: { t: Tecnicos; a: Atendimento }) {
+export function RaioXOperacao({ t, a, mes }: { t: Tecnicos; a: Atendimento; mes: string }) {
   const ranking = [...t.tecnicos].sort((x, y) => (y.meta.pct ?? -1) - (x.meta.pct ?? -1)).slice(0, 5);
   const metaChegada = a.metas.chegadaNoPrazo;
   return (
     <Area id="rx-operacao" titulo="Operação de campo e plantão" href="/ordens-de-servico/desempenho" rotuloLink="Ver equipe técnica">
       <Grade>
-        <Numero rotulo="OS concluídas" valor={pct(t.equipe.pct)} detalhe={`${t.equipe.realizado} de ${t.equipe.meta} na meta da equipe`} />
-        <Numero rotulo="Sem retorno em garantia" valor={pct(t.primeiraVisita)} detalhe={`${t.retornos} retorno(s) em garantia`} tom={t.primeiraVisita != null && t.primeiraVisita < 0.9 ? "destaque" : undefined} />
-        <Numero rotulo="Plantão no prazo" valor={pct(a.total.chegadaNoPrazo)} detalhe={`Meta ${pct(metaChegada)} · ${a.total.abertos} chamado(s)`} tom={a.total.chegadaNoPrazo != null && a.total.chegadaNoPrazo < metaChegada ? "perigo" : "primaria"} />
-        <Numero rotulo="Despacho (mediana)" valor={min(a.total.despachoMedianoMin)} detalhe={`Meta ${a.metas.despachoMin} min · ${a.total.emAberto} em aberto agora`} tom={a.total.despachoMedianoMin != null && a.total.despachoMedianoMin > a.metas.despachoMin ? "destaque" : undefined} />
+        <Numero href={hrefDetalhe("OS_CONCLUIDAS", mes)} rotulo="OS concluídas" valor={pct(t.equipe.pct)} detalhe={`${t.equipe.realizado} de ${t.equipe.meta} na meta da equipe`} />
+        <Numero href={hrefDetalhe("RETRABALHO", mes)} rotulo="Sem retorno em garantia" valor={pct(t.primeiraVisita)} detalhe={`${t.retornos} retorno(s) em garantia`} tom={t.primeiraVisita != null && t.primeiraVisita < 0.9 ? "destaque" : undefined} />
+        <Numero href={hrefDetalhe("CHEGADA", mes)} rotulo="Plantão no prazo" valor={pct(a.total.chegadaNoPrazo)} detalhe={`Meta ${pct(metaChegada)} · ${a.total.abertos} chamado(s)`} tom={a.total.chegadaNoPrazo != null && a.total.chegadaNoPrazo < metaChegada ? "perigo" : "primaria"} />
+        <Numero href={`/atendimento/desempenho?mes=${mes}`} rotulo="Despacho (mediana)" valor={min(a.total.despachoMedianoMin)} detalhe={`Meta ${a.metas.despachoMin} min · ${a.total.emAberto} em aberto agora`} tom={a.total.despachoMedianoMin != null && a.total.despachoMedianoMin > a.metas.despachoMin ? "destaque" : undefined} />
       </Grade>
       <div>
         <h4 className="text-[11px] font-bold tracking-wide text-texto-suave uppercase">Técnicos: % da meta de OS</h4>
@@ -119,20 +121,20 @@ export function RaioXOperacao({ t, a }: { t: Tecnicos; a: Atendimento }) {
   );
 }
 
-export function RaioXEngenharia({ e }: { e: Engenharia }) {
+export function RaioXEngenharia({ e, mes }: { e: Engenharia; mes: string }) {
   const urgentes = e.carteira.vencidos.quantidade + e.carteira.ate30.quantidade + e.carteira.ate60.quantidade;
   const valor = e.carteira.vencidos.valorCentavos + e.carteira.ate30.valorCentavos + e.carteira.ate60.valorCentavos + e.carteira.ate90.valorCentavos;
   return (
     <Area id="rx-engenharia" titulo="Engenharia, laudos e obras" href="/laudos/desempenho" rotuloLink="Ver engenharia">
       <div className="flex items-center gap-4">
         <Anel pct={e.laudos.pct ?? 0} tamanho={72} />
-        <p className="text-sm"><b className="numeros text-lg">{e.laudos.realizado}</b> de <b className="numeros">{e.laudos.meta}</b> laudos da meta do mês<br /><span className="text-xs text-texto-suave">Projeção {e.laudos.projecao} · {e.engenheiros.reduce((s, x) => s + x.rascunhos, 0)} rascunho(s) parados</span></p>
+        <p className="text-sm"><Link href={hrefDetalhe("LAUDOS", mes)} className="float-right inline-flex min-h-11 items-center text-xs font-semibold text-primaria-texto underline">Ver laudos do mês →</Link><b className="numeros text-lg">{e.laudos.realizado}</b> de <b className="numeros">{e.laudos.meta}</b> laudos da meta do mês<br /><span className="text-xs text-texto-suave">Projeção {e.laudos.projecao} · {e.engenheiros.reduce((s, x) => s + x.rascunhos, 0)} rascunho(s) parados</span></p>
       </div>
       <Grade>
-        <Numero rotulo="Laudos a renovar" valor={String(urgentes)} detalhe="Vencidos ou vencendo em 60 dias" tom={urgentes ? "destaque" : "primaria"} />
-        <Numero rotulo="Renovações possíveis" valor={formatarCentavos(valor)} detalhe="Valor dos laudos que vencem em até 90 dias" />
-        <Numero rotulo="Processos em órgãos" valor={String(e.processos.emAndamento)} detalhe={`${e.processos.emExigencia} em exigência · ${e.processos.prazoVencido} com prazo vencido`} tom={e.processos.prazoVencido ? "perigo" : undefined} />
-        <Numero rotulo="Obras" valor={String(e.obras.ativas)} detalhe={`${e.obras.atrasadas} atrasada(s) · aprovação de 1ª ${pct(e.processos.aprovacaoDePrimeira)}`} tom={e.obras.atrasadas ? "perigo" : "primaria"} />
+        <Numero href="/laudos/vencimentos" rotulo="Laudos a renovar" valor={String(urgentes)} detalhe="Vencidos ou vencendo em 60 dias" tom={urgentes ? "destaque" : "primaria"} />
+        <Numero href="/laudos/vencimentos" rotulo="Renovações possíveis" valor={formatarCentavos(valor)} detalhe="Valor dos laudos que vencem em até 90 dias" />
+        <Numero href="/orgaos" rotulo="Processos em órgãos" valor={String(e.processos.emAndamento)} detalhe={`${e.processos.emExigencia} em exigência · ${e.processos.prazoVencido} com prazo vencido`} tom={e.processos.prazoVencido ? "perigo" : undefined} />
+        <Numero href="/projetos" rotulo="Obras" valor={String(e.obras.ativas)} detalhe={`${e.obras.atrasadas} atrasada(s) · aprovação de 1ª ${pct(e.processos.aprovacaoDePrimeira)}`} tom={e.obras.atrasadas ? "perigo" : "primaria"} />
       </Grade>
     </Area>
   );
@@ -142,14 +144,14 @@ export function RaioXPessoas({ p }: { p: Pessoas }) {
   return (
     <Area id="rx-pessoas" titulo="Pessoas, segurança e frota" href="/pessoas" rotuloLink="Ver pessoas">
       <Grade>
-        <Numero rotulo="NR10 em dia" valor={`${p.nr10EmDia}/${p.tecnicos}`} detalhe="Técnicos aptos a operar" tom={p.nr10EmDia < p.tecnicos ? "perigo" : "primaria"} />
-        <Numero rotulo="Treinamentos" valor={String(p.treinamentosVencidos)} detalhe={`vencido(s) · ${p.treinamentosVencendo} vencendo em 30 dias`} tom={p.treinamentosVencidos ? "perigo" : p.treinamentosVencendo ? "destaque" : "primaria"} />
-        <Numero rotulo="Correções de ponto" valor={String(p.correcoesPonto)} detalhe="Aguardando aprovação" tom={p.correcoesPonto ? "destaque" : undefined} />
-        <Numero rotulo="Equipe ativa" valor={String(p.equipe)} detalhe={`${p.tecnicos} técnico(s) em campo`} />
-        <Numero rotulo="Veículos parados" valor={`${p.veiculosParados}/${p.veiculos}`} detalhe="Bloqueados ou em manutenção" tom={p.veiculosParados ? "perigo" : "primaria"} />
-        <Numero rotulo="Documentos da frota" valor={String(p.documentosVencendo)} detalhe="Licenciamento ou seguro em 30 dias" tom={p.documentosVencendo ? "destaque" : undefined} />
-        <Numero rotulo="Revisão por km" valor={String(p.revisaoPorKm)} detalhe="Veículos perto da revisão" tom={p.revisaoPorKm ? "destaque" : undefined} />
-        <Numero rotulo="Ferramentas" valor={String(p.ferramentasIndisponiveis)} detalhe={`indisponível(is) · ${p.calibracaoVencendo} calibração vencendo`} tom={p.ferramentasIndisponiveis || p.calibracaoVencendo ? "destaque" : undefined} />
+        <Numero href="/pessoas" rotulo="NR10 em dia" valor={`${p.nr10EmDia}/${p.tecnicos}`} detalhe="Técnicos aptos a operar" tom={p.nr10EmDia < p.tecnicos ? "perigo" : "primaria"} />
+        <Numero href="/pessoas" rotulo="Treinamentos" valor={String(p.treinamentosVencidos)} detalhe={`vencido(s) · ${p.treinamentosVencendo} vencendo em 30 dias`} tom={p.treinamentosVencidos ? "perigo" : p.treinamentosVencendo ? "destaque" : "primaria"} />
+        <Numero href="/pessoas" rotulo="Correções de ponto" valor={String(p.correcoesPonto)} detalhe="Aguardando aprovação" tom={p.correcoesPonto ? "destaque" : undefined} />
+        <Numero href="/configuracoes/usuarios" rotulo="Equipe ativa" valor={String(p.equipe)} detalhe={`${p.tecnicos} técnico(s) em campo`} />
+        <Numero href="/frota" rotulo="Veículos parados" valor={`${p.veiculosParados}/${p.veiculos}`} detalhe="Bloqueados ou em manutenção" tom={p.veiculosParados ? "perigo" : "primaria"} />
+        <Numero href="/frota" rotulo="Documentos da frota" valor={String(p.documentosVencendo)} detalhe="Licenciamento ou seguro em 30 dias" tom={p.documentosVencendo ? "destaque" : undefined} />
+        <Numero href="/frota" rotulo="Revisão por km" valor={String(p.revisaoPorKm)} detalhe="Veículos perto da revisão" tom={p.revisaoPorKm ? "destaque" : undefined} />
+        <Numero href="/ferramentas" rotulo="Ferramentas" valor={String(p.ferramentasIndisponiveis)} detalhe={`indisponível(is) · ${p.calibracaoVencendo} calibração vencendo`} tom={p.ferramentasIndisponiveis || p.calibracaoVencendo ? "destaque" : undefined} />
       </Grade>
     </Area>
   );

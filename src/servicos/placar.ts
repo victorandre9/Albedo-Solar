@@ -6,7 +6,7 @@ import { diasUteisDoMes, lerIndicador, mesesAte, type Leitura, type Sentido } fr
 import type { Perfil } from "@/lib/perfis";
 import { exigirDono, type Contexto } from "./contexto";
 import { limitesMes } from "./comissoes";
-import { minutosOS, movimentos } from "./financeiro";
+import { minutosOS, movimentos, type Movimento } from "./financeiro";
 import { retornosNaJanela } from "./ordens";
 import { ErroDominio, proibido, validar } from "./erros";
 
@@ -82,6 +82,162 @@ export function areasPermitidas(perfis: readonly Perfil[]): Area[] {
 
 export type Desperdicio = { retrabalhoCentavos: number; retornos: number; perdasEstoqueCentavos: number; frotaEvitavelCentavos: number; ferramentasPerdidas: number };
 
+/** Uma parcela do número: o registro que entrou na conta (com a tela de onde veio). */
+export type LinhaFonte = {
+  data: Date;
+  descricao: string;
+  cliente: string | null;
+  /** valor em centavos (REAIS) ou 1 por registro (QTD e percentuais) */
+  valor: number;
+  /** subtotal a que pertence: origem da receita, "No prazo", "Voltou em garantia"… */
+  grupo: string;
+  referencia: string | null;
+  href: string | null;
+};
+
+/** Numerador dos percentuais: grupo que conta a favor. Denominador: todas as linhas (margem: receita). */
+const GRUPO_NUMERADOR: Record<string, string> = { CHEGADA: "No prazo", RETRABALHO: "Voltou em garantia" };
+export const GRUPO_RECEITA = "Receita";
+
+/** Mesmo cálculo para o placar e para o detalhe: o número é sempre a soma das linhas mostradas. */
+export function agregar(chave: string, linhas: readonly LinhaFonte[]): number | null {
+  const soma = (xs: readonly LinhaFonte[]) => xs.reduce((s, l) => s + l.valor, 0);
+  if (chave === "MARGEM") {
+    const rec = soma(linhas.filter((l) => l.grupo === GRUPO_RECEITA));
+    return rec ? (rec - soma(linhas.filter((l) => l.grupo !== GRUPO_RECEITA))) / rec : null;
+  }
+  const num = GRUPO_NUMERADOR[chave];
+  if (num) return linhas.length ? linhas.filter((l) => l.grupo === num).length / linhas.length : null;
+  return soma(linhas);
+}
+
+const ROTULO_ORIGEM_RECEITA: Partial<Record<Movimento["origem"], string>> = { OS: "Serviços concluídos", OBRA: "Obras entregues", CONTRATO: "Contratos (mensalidade)", LAUDO: "Laudos emitidos", MANUAL: "Lançamentos manuais" };
+const ROTULO_ORIGEM_CUSTO: Partial<Record<Movimento["origem"], string>> = { MATERIAL: "Material em OS", MAO_DE_OBRA: "Mão de obra em OS", FROTA: "Frota", MANUAL: "Despesas lançadas" };
+
+/** Registros por indicador no período [ini, fim), das áreas pedidas. */
+async function fontes(empresaId: string, areas: readonly Area[], ini: Date, fim: Date, ferramentasDe: Date) {
+  const db = dbDaEmpresa(empresaId);
+  const tem = (a: Area) => areas.includes(a);
+  const out: Record<string, LinhaFonte[]> = {};
+  const nomes = new Map<string, string>();
+  const clientesPendentes = new Set<string>();
+  const cli = (id: string | null | undefined) => { if (id) clientesPendentes.add(id); return id ?? null; };
+  // cliente é resolvido no fim (um select só); até lá a linha guarda o id
+  const comCliente: { linha: LinhaFonte; clienteId: string | null }[] = [];
+  const push = (chave: string, l: Omit<LinhaFonte, "cliente">, clienteId: string | null = null, cliente: string | null = null) => {
+    const linha = { ...l, cliente };
+    (out[chave] ??= []).push(linha);
+    if (clienteId) comCliente.push({ linha, clienteId: cli(clienteId) });
+  };
+  let ferramentasPerdidas = 0;
+  const tarefas: Promise<void>[] = [];
+
+  if (tem("FINANCEIRO")) tarefas.push((async () => {
+    const [mov, abast, veiculos] = await Promise.all([
+      movimentos(empresaId, ini, fim),
+      db.abastecimento.findMany({ where: { em: { gte: ini, lt: fim } }, select: { em: true, valorCentavos: true, veiculoId: true, litros: true } }),
+      db.veiculo.findMany({ select: { id: true, placa: true } }),
+    ]);
+    const placa = (id: string) => veiculos.find((v) => v.id === id)?.placa ?? "?";
+    for (const a of abast) push("COMBUSTIVEL", { data: a.em, descricao: `Abastecimento ${placa(a.veiculoId)} (${a.litros.toLocaleString("pt-BR")} L)`, valor: a.valorCentavos, grupo: placa(a.veiculoId), referencia: null, href: `/frota/${a.veiculoId}` });
+    for (const m of mov) {
+      const base = { data: m.data, descricao: m.descricao, valor: m.valorCentavos, referencia: m.referencia, href: m.href ?? (m.origem === "MANUAL" ? "/financeiro" : null) };
+      if (m.tipo === "RECEITA") {
+        push("RECEITA", { ...base, grupo: ROTULO_ORIGEM_RECEITA[m.origem] ?? "Outras" }, null, m.cliente);
+        push("MARGEM", { ...base, grupo: GRUPO_RECEITA }, null, m.cliente);
+        if (m.origem === "CONTRATO") push("RECORRENTE", { ...base, grupo: "Contratos" }, null, m.cliente);
+      } else {
+        push("DESPESAS", { ...base, grupo: ROTULO_ORIGEM_CUSTO[m.origem] ?? "Outros" }, null, m.cliente);
+        push("MARGEM", { ...base, grupo: ROTULO_ORIGEM_CUSTO[m.origem] ?? "Custos" }, null, m.cliente);
+      }
+    }
+    for (const k of ["COMBUSTIVEL", "RECEITA", "MARGEM", "RECORRENTE", "DESPESAS"]) out[k] ??= [];
+  })());
+
+  if (tem("COMERCIAL")) tarefas.push((async () => {
+    const [aprovados, enviados, visitas, vendedores] = await Promise.all([
+      db.orcamento.findMany({
+        where: { status: "APROVADO", aprovadoEm: { gte: ini, lt: fim } },
+        select: { id: true, numero: true, titulo: true, clienteId: true, vendedorId: true, aprovadoEm: true, opcaoAprovadaId: true, opcoes: { select: { id: true, itens: { select: { quantidade: true, precoUnitCentavos: true, custoUnitCentavos: true } } } } },
+      }),
+      db.orcamento.findMany({ where: { enviadoEm: { gte: ini, lt: fim } }, select: { id: true, numero: true, titulo: true, clienteId: true, vendedorId: true, enviadoEm: true, status: true } }),
+      db.visita.findMany({ where: { status: "FEITA", checkoutEm: { gte: ini, lt: fim } }, select: { clienteId: true, vendedorId: true, checkoutEm: true, objetivo: true } }),
+      db.usuario.findMany({ select: { id: true, nome: true } }),
+    ]);
+    const vend = (id: string) => vendedores.find((u) => u.id === id)?.nome ?? "Vendedor";
+    for (const o of aprovados) {
+      const total = totaisOpcao(o.opcoes.find((x) => x.id === o.opcaoAprovadaId)?.itens ?? []).totalCentavos;
+      const base = { data: o.aprovadoEm!, descricao: o.titulo, grupo: vend(o.vendedorId), referencia: `Orçamento ${o.numero}`, href: `/comercial/orcamentos/${o.id}` };
+      push("VENDAS", { ...base, valor: total }, o.clienteId);
+      push("CONTRATOS", { ...base, valor: 1 }, o.clienteId);
+    }
+    for (const o of enviados) push("PROPOSTAS", { data: o.enviadoEm!, descricao: o.titulo, valor: 1, grupo: vend(o.vendedorId), referencia: `Orçamento ${o.numero}`, href: `/comercial/orcamentos/${o.id}` }, o.clienteId);
+    for (const v of visitas) push("VISITAS", { data: v.checkoutEm!, descricao: v.objetivo, valor: 1, grupo: vend(v.vendedorId), referencia: null, href: `/clientes/${v.clienteId}` }, v.clienteId);
+    for (const k of ["VENDAS", "CONTRATOS", "PROPOSTAS", "VISITAS"]) out[k] ??= [];
+  })());
+
+  if (tem("OPERACAO")) tarefas.push((async () => {
+    const [concluidas, laudos, chamados, pessoas] = await Promise.all([
+      db.ordemServico.findMany({ where: { status: "CONCLUIDA", concluidaEm: { gte: ini, lt: fim }, tipo: { not: "RETORNO_GARANTIA" } }, select: { id: true, numero: true, titulo: true, clienteId: true, tecnicoId: true, concluidaEm: true } }),
+      db.laudo.findMany({ where: { status: "EMITIDO", emitidoEm: { gte: ini, lt: fim } }, select: { id: true, numero: true, titulo: true, clienteId: true, responsavelId: true, emitidoEm: true } }),
+      // Chegaram no período, ou venceram o prazo no período sem ninguém chegar (contam como fora do prazo).
+      db.chamado.findMany({ where: { OR: [{ chegadaEm: { gte: ini, lt: fim } }, { chegadaEm: null, status: { not: "CANCELADO" }, prazoChegada: { gte: ini, lt: fim } }] }, select: { id: true, numero: true, clienteId: true, nomeContato: true, sintoma: true, chegadaEm: true, prazoChegada: true } }),
+      db.usuario.findMany({ select: { id: true, nome: true } }),
+    ]);
+    const nome = (id: string | null) => (id ? pessoas.find((u) => u.id === id)?.nome ?? "—" : "Sem responsável");
+    for (const o of concluidas) push("OS_CONCLUIDAS", { data: o.concluidaEm!, descricao: o.titulo, valor: 1, grupo: nome(o.tecnicoId), referencia: `OS ${o.numero}`, href: `/ordens-de-servico/${o.id}` }, o.clienteId);
+    for (const l of laudos) push("LAUDOS", { data: l.emitidoEm!, descricao: l.titulo, valor: 1, grupo: nome(l.responsavelId), referencia: `Laudo ${l.numero}`, href: `/laudos/${l.id}` }, l.clienteId);
+    for (const c of chamados) {
+      const noPrazo = Boolean(c.chegadaEm && c.chegadaEm <= c.prazoChegada);
+      push("CHEGADA", { data: c.chegadaEm ?? c.prazoChegada, descricao: `${c.sintoma}${c.chegadaEm ? "" : " (ninguém chegou no prazo)"}`, valor: 1, grupo: noPrazo ? "No prazo" : "Fora do prazo", referencia: `Chamado ${c.numero}`, href: `/atendimento/${c.id}` }, c.clienteId, c.clienteId ? null : c.nomeContato);
+    }
+    for (const k of ["OS_CONCLUIDAS", "LAUDOS", "CHEGADA"]) out[k] ??= [];
+  })());
+
+  if (tem("DESPERDICIO")) tarefas.push((async () => {
+    const [retornos, concluidas, ajustes, manut, cautelas, custosHora, veiculos] = await Promise.all([
+      db.ordemServico.findMany({ where: { tipo: "RETORNO_GARANTIA", status: { not: "CANCELADA" }, criadaEm: { gte: ini, lt: fim } }, select: { id: true, numero: true, titulo: true, clienteId: true, criadaEm: true, status: true, concluidaEm: true, iniciadaEm: true, duracaoMin: true, tecnicoId: true, itens: { select: { quantidade: true, custoUnitCentavos: true } } } }),
+      db.ordemServico.findMany({ where: { status: "CONCLUIDA", concluidaEm: { gte: ini, lt: fim }, tipo: { not: "RETORNO_GARANTIA" } }, select: { id: true, numero: true, titulo: true, clienteId: true, concluidaEm: true } }),
+      db.movimentoEstoque.findMany({ where: { tipo: "AJUSTE", quantidade: { lt: 0 }, em: { gte: ini, lt: fim } }, select: { em: true, quantidade: true, custoUnitCentavos: true, itemId: true, motivo: true } }),
+      db.manutencaoVeiculo.findMany({ where: { tipo: { in: ["CORRETIVA", "AVARIA", "MULTA"] }, em: { gte: ini, lt: fim } }, select: { em: true, valorCentavos: true, veiculoId: true, tipo: true, descricao: true } }),
+      db.cautelaFerramenta.count({ where: { devolvidaEm: { gte: ferramentasDe, lt: fim }, estadoDevolucao: { in: ["AVARIADO", "PERDIDO"] } } }),
+      db.usuario.findMany({ where: { custoHoraCentavos: { not: null } }, select: { id: true, custoHoraCentavos: true } }),
+      db.veiculo.findMany({ select: { id: true, placa: true } }),
+    ]);
+    ferramentasPerdidas = cautelas;
+    // Taxa: regra única (OS do mês que voltaram na janela de garantia). Custo: quando o retorno aconteceu.
+    const { comRetorno } = await retornosNaJanela(db, concluidas);
+    const itens = await db.itemCatalogo.findMany({ where: { id: { in: [...new Set(ajustes.map((a) => a.itemId))] } }, select: { id: true, nome: true, custoCentavos: true } });
+    for (const o of retornos) {
+      const material = o.itens.reduce((s, i) => s + i.quantidade * i.custoUnitCentavos, 0);
+      const ch = custosHora.find((u) => u.id === o.tecnicoId)?.custoHoraCentavos ?? 0;
+      const mao = o.status === "CONCLUIDA" ? (minutosOS(o) / 60) * ch : 0;
+      push("DESPERDICIO", { data: o.criadaEm, descricao: o.titulo, valor: Math.round(material + mao), grupo: GRUPO_DESPERDICIO.RETRABALHO, referencia: `OS ${o.numero}`, href: `/ordens-de-servico/${o.id}` }, o.clienteId);
+    }
+    for (const a of ajustes) {
+      const item = itens.find((i) => i.id === a.itemId);
+      push("DESPERDICIO", { data: a.em, descricao: `${item?.nome ?? "Item"}: ${-a.quantidade} un.${a.motivo ? ` (${a.motivo})` : ""}`, valor: Math.round(-a.quantidade * (a.custoUnitCentavos ?? item?.custoCentavos ?? 0)), grupo: GRUPO_DESPERDICIO.PERDAS, referencia: null, href: `/estoque/${a.itemId}` });
+    }
+    const placa = (id: string) => veiculos.find((v) => v.id === id)?.placa ?? "?";
+    for (const m of manut) push("DESPERDICIO", { data: m.em, descricao: `${placa(m.veiculoId)}: ${m.descricao}`, valor: m.valorCentavos, grupo: GRUPO_DESPERDICIO.FROTA, referencia: null, href: `/frota/${m.veiculoId}` });
+    for (const o of concluidas) push("RETRABALHO", { data: o.concluidaEm!, descricao: o.titulo, valor: 1, grupo: comRetorno.has(o.id) ? "Voltou em garantia" : "Sem retorno", referencia: `OS ${o.numero}`, href: `/ordens-de-servico/${o.id}` }, o.clienteId);
+    for (const k of ["DESPERDICIO", "RETRABALHO"]) out[k] ??= [];
+  })());
+
+  await Promise.all(tarefas);
+  if (clientesPendentes.size) {
+    for (const c of await db.cliente.findMany({ where: { id: { in: [...clientesPendentes] } }, select: { id: true, nome: true } })) nomes.set(c.id, c.nome);
+    for (const x of comCliente) if (x.clienteId) x.linha.cliente = nomes.get(x.clienteId) ?? null;
+  }
+  return { linhas: out, ferramentasPerdidas };
+}
+
+export const GRUPO_DESPERDICIO = { RETRABALHO: "Retrabalho (garantia)", PERDAS: "Perdas de estoque", FROTA: "Frota evitável" } as const;
+
+const mesDe = (meses: readonly string[], d: Date) => meses.find((m) => { const l = limitesMes(m); return d >= l.ini && d < l.fim; }) ?? null;
+/** Realizado é o que já aconteceu: o mês corrente vai até agora. */
+const fimAteAgora = (ini: Date, mes: string, agora: Date) => new Date(Math.max(ini.getTime() + 1, Math.min(limitesMes(mes).fim.getTime(), agora.getTime())));
+
 /** Placar das áreas pedidas (só as que o perfil pode ver), nos 3 meses até `mes`. */
 export async function placar(ctx: Contexto, mes: string, pedidas: readonly Area[] = AREAS, agora = new Date()) {
   validar(mesValido, mes);
@@ -89,121 +245,80 @@ export async function placar(ctx: Contexto, mes: string, pedidas: readonly Area[
   if (!areas.length) throw proibido();
   const meses = mesesAte(mes, 3);
   const ini = limitesMes(meses[0]).ini;
-  // Realizado é o que já aconteceu: contas lançadas para depois de hoje ainda não contam.
-  const fim = new Date(Math.max(ini.getTime() + 1, Math.min(limitesMes(mes).fim.getTime(), agora.getTime())));
+  const fim = fimAteAgora(ini, mes, agora);
   const db = dbDaEmpresa(ctx.empresaId);
-  const tem = (a: Area) => areas.includes(a);
-  const doMes = (d: Date | null | undefined) => (d ? meses.find((m) => { const l = limitesMes(m); return d >= l.ini && d < l.fim; }) ?? null : null);
-  const contar = <T,>(xs: T[], data: (x: T) => Date | null | undefined, valor: (x: T) => number = () => 1) => {
-    const r: Record<string, number> = Object.fromEntries(meses.map((m) => [m, 0]));
-    for (const x of xs) { const m = doMes(data(x)); if (m) r[m] += valor(x); }
-    return r;
-  };
 
-  const [gerais, empresa] = await Promise.all([
-    db.metaEmpresa.findMany({ where: { mes: { in: meses } }, select: { mes: true, indicador: true, valor: true } }),
-    db.empresa.findFirst({ select: { metaChegadaNoPrazoPct: true } }),
-  ]);
-  const metaGeral = (m: string, i: IndicadorEmpresa, pct = false) => {
-    const v = gerais.find((g) => g.mes === m && g.indicador === i)?.valor;
-    return v == null ? null : pct ? v / 100 : v;
-  };
-  const real: Record<string, Record<string, number | null>> = {};
-  const metas: Record<string, Record<string, number | null>> = {};
-  const por = (chave: string, r: Record<string, number | null>, mt: Record<string, number | null>) => { real[chave] = r; metas[chave] = mt; };
-  const cadaMes = (f: (m: string) => number | null) => Object.fromEntries(meses.map((m) => [m, f(m)]));
-  let desperdicio: Desperdicio | null = null;
+  const [{ linhas, ferramentasPerdidas }, metas] = await Promise.all([fontes(ctx.empresaId, areas, ini, fim, limitesMes(mes).ini), metasDoIndicador(db, meses)]);
+  const porMes = (xs: readonly LinhaFonte[], m: string) => xs.filter((l) => mesDe(meses, l.data) === m);
 
-  const tarefas: Promise<void>[] = [];
-
-  if (tem("FINANCEIRO")) tarefas.push((async () => {
-    const [mov, abast] = await Promise.all([movimentos(ctx.empresaId, ini, fim), db.abastecimento.findMany({ where: { em: { gte: ini, lt: fim } }, select: { em: true, valorCentavos: true } })]);
-    por("COMBUSTIVEL", contar(abast, (x) => x.em, (x) => x.valorCentavos), cadaMes((m) => metaGeral(m, "COMBUSTIVEL")));
-    const rec = contar(mov.filter((x) => x.tipo === "RECEITA"), (x) => x.data, (x) => x.valorCentavos);
-    const cus = contar(mov.filter((x) => x.tipo === "CUSTO"), (x) => x.data, (x) => x.valorCentavos);
-    const ctr = contar(mov.filter((x) => x.origem === "CONTRATO"), (x) => x.data, (x) => x.valorCentavos);
-    por("RECEITA", rec, cadaMes((m) => metaGeral(m, "RECEITA")));
-    por("MARGEM", cadaMes((m) => (rec[m] ? (rec[m]! - cus[m]!) / rec[m]! : null)), cadaMes((m) => metaGeral(m, "MARGEM", true)));
-    por("RECORRENTE", ctr, cadaMes((m) => metaGeral(m, "RECORRENTE")));
-    por("DESPESAS", cus, cadaMes((m) => metaGeral(m, "DESPESAS")));
-  })());
-
-  if (tem("COMERCIAL")) tarefas.push((async () => {
-    const [metasR$, metasQtd, aprovados, enviados, visitas] = await Promise.all([
-      db.meta.findMany({ where: { mes: { in: meses } }, select: { mes: true, valorCentavos: true } }),
-      db.metaIndicador.findMany({ where: { mes: { in: meses }, indicador: { in: ["CONTRATOS", "PROPOSTAS", "VISITAS"] } }, select: { mes: true, indicador: true, valor: true } }),
-      db.orcamento.findMany({
-        where: { status: "APROVADO", aprovadoEm: { gte: ini, lt: fim } },
-        select: { aprovadoEm: true, opcaoAprovadaId: true, opcoes: { select: { id: true, itens: { select: { quantidade: true, precoUnitCentavos: true, custoUnitCentavos: true } } } } },
-      }),
-      db.orcamento.findMany({ where: { enviadoEm: { gte: ini, lt: fim } }, select: { enviadoEm: true } }),
-      db.visita.findMany({ where: { status: "FEITA", checkoutEm: { gte: ini, lt: fim } }, select: { checkoutEm: true } }),
-    ]);
-    const somaQtd = (i: string) => cadaMes((m) => metasQtd.filter((x) => x.mes === m && x.indicador === i).reduce((s, x) => s + x.valor, 0) || null);
-    por("VENDAS", contar(aprovados, (o) => o.aprovadoEm, (o) => totaisOpcao(o.opcoes.find((x) => x.id === o.opcaoAprovadaId)?.itens ?? []).totalCentavos),
-      cadaMes((m) => metasR$.filter((x) => x.mes === m).reduce((s, x) => s + x.valorCentavos, 0) || null));
-    por("CONTRATOS", contar(aprovados, (o) => o.aprovadoEm), somaQtd("CONTRATOS"));
-    por("PROPOSTAS", contar(enviados, (o) => o.enviadoEm), somaQtd("PROPOSTAS"));
-    por("VISITAS", contar(visitas, (v) => v.checkoutEm), somaQtd("VISITAS"));
-  })());
-
-  if (tem("OPERACAO")) tarefas.push((async () => {
-    const [metasQtd, concluidas, laudos, chamados] = await Promise.all([
-      db.metaIndicador.findMany({ where: { mes: { in: meses }, indicador: { in: ["OS_CONCLUIDAS", "LAUDOS"] } }, select: { mes: true, indicador: true, valor: true } }),
-      db.ordemServico.findMany({ where: { status: "CONCLUIDA", concluidaEm: { gte: ini, lt: fim }, tipo: { not: "RETORNO_GARANTIA" } }, select: { concluidaEm: true } }),
-      db.laudo.findMany({ where: { status: "EMITIDO", emitidoEm: { gte: ini, lt: fim } }, select: { emitidoEm: true } }),
-      // Chegaram no período, ou venceram o prazo no período sem ninguém chegar (contam como fora do prazo).
-      db.chamado.findMany({ where: { OR: [{ chegadaEm: { gte: ini, lt: fim } }, { chegadaEm: null, status: { not: "CANCELADO" }, prazoChegada: { gte: ini, lt: fim } }] }, select: { chegadaEm: true, prazoChegada: true } }),
-    ]);
-    const somaQtd = (i: string) => cadaMes((m) => metasQtd.filter((x) => x.mes === m && x.indicador === i).reduce((s, x) => s + x.valor, 0) || null);
-    por("OS_CONCLUIDAS", contar(concluidas, (o) => o.concluidaEm), somaQtd("OS_CONCLUIDAS"));
-    por("LAUDOS", contar(laudos, (l) => l.emitidoEm), somaQtd("LAUDOS"));
-    const chegaram = contar(chamados, (c) => c.chegadaEm ?? c.prazoChegada);
-    const noPrazo = contar(chamados.filter((c) => c.chegadaEm && c.chegadaEm <= c.prazoChegada), (c) => c.chegadaEm);
-    por("CHEGADA", cadaMes((m) => (chegaram[m] ? noPrazo[m]! / chegaram[m]! : null)), cadaMes(() => (empresa?.metaChegadaNoPrazoPct ?? 90) / 100));
-  })());
-
-  if (tem("DESPERDICIO")) tarefas.push((async () => {
-    const [retornos, concluidas, ajustes, manut, cautelas, custosHora] = await Promise.all([
-      db.ordemServico.findMany({ where: { tipo: "RETORNO_GARANTIA", status: { not: "CANCELADA" }, criadaEm: { gte: ini, lt: fim } }, select: { criadaEm: true, status: true, concluidaEm: true, iniciadaEm: true, duracaoMin: true, tecnicoId: true, itens: { select: { quantidade: true, custoUnitCentavos: true } } } }),
-      db.ordemServico.findMany({ where: { status: "CONCLUIDA", concluidaEm: { gte: ini, lt: fim }, tipo: { not: "RETORNO_GARANTIA" } }, select: { id: true, concluidaEm: true } }),
-      db.movimentoEstoque.findMany({ where: { tipo: "AJUSTE", quantidade: { lt: 0 }, em: { gte: ini, lt: fim } }, select: { em: true, quantidade: true, custoUnitCentavos: true, itemId: true } }),
-      db.manutencaoVeiculo.findMany({ where: { tipo: { in: ["CORRETIVA", "AVARIA", "MULTA"] }, em: { gte: ini, lt: fim } }, select: { em: true, valorCentavos: true } }),
-      db.cautelaFerramenta.findMany({ where: { devolvidaEm: { gte: limitesMes(mes).ini, lt: fim }, estadoDevolucao: { in: ["AVARIADO", "PERDIDO"] } }, select: { id: true } }),
-      db.usuario.findMany({ where: { custoHoraCentavos: { not: null } }, select: { id: true, custoHoraCentavos: true } }),
-    ]);
-    // Taxa: regra única (OS do mês que voltaram na janela de garantia). Custo: quando o retorno aconteceu.
-    const { comRetorno } = await retornosNaJanela(db, concluidas);
-    const itens = await db.itemCatalogo.findMany({ where: { id: { in: [...new Set(ajustes.map((a) => a.itemId))] } }, select: { id: true, custoCentavos: true } });
-    const custoRetorno = (o: (typeof retornos)[number]) => {
-      const material = o.itens.reduce((s, i) => s + i.quantidade * i.custoUnitCentavos, 0);
-      const ch = custosHora.find((u) => u.id === o.tecnicoId)?.custoHoraCentavos ?? 0;
-      const mao = o.status === "CONCLUIDA" ? (minutosOS(o) / 60) * ch : 0;
-      return Math.round(material + mao);
-    };
-    const retrab = contar(retornos, (o) => o.criadaEm, custoRetorno);
-    const perdas = contar(ajustes, (a) => a.em, (a) => Math.round(-a.quantidade * (a.custoUnitCentavos ?? itens.find((i) => i.id === a.itemId)?.custoCentavos ?? 0)));
-    const frota = contar(manut, (x) => x.em, (x) => x.valorCentavos);
-    const qtdRetornos = contar(retornos, (o) => o.criadaEm);
-    const feitas = contar(concluidas, (o) => o.concluidaEm);
-    const voltaram = contar(concluidas.filter((o) => comRetorno.has(o.id)), (o) => o.concluidaEm);
-    por("DESPERDICIO", cadaMes((m) => retrab[m]! + perdas[m]! + frota[m]!), cadaMes((m) => metaGeral(m, "DESPERDICIO")));
-    por("RETRABALHO", cadaMes((m) => (feitas[m] ? voltaram[m]! / feitas[m]! : null)), cadaMes((m) => metaGeral(m, "RETRABALHO", true)));
-    desperdicio = { retrabalhoCentavos: retrab[mes]!, retornos: qtdRetornos[mes]!, perdasEstoqueCentavos: perdas[mes]!, frotaEvitavelCentavos: frota[mes]!, ferramentasPerdidas: cautelas.length };
-  })());
-
-  await Promise.all(tarefas);
   const dias = diasUteisDoMes(mes, agora);
   const fracao = dias.total ? dias.decorridos / dias.total : 1;
-  const itens: ItemPlacar[] = DEFS.filter((d) => tem(d.area) && real[d.chave]).map((d) => {
-    const serie = meses.map((m) => ({ mes: m, meta: metas[d.chave][m] ?? null, realizado: real[d.chave][m] ?? null }));
+  const itens: ItemPlacar[] = DEFS.filter((d) => areas.includes(d.area) && linhas[d.chave]).map((d) => {
+    const serie = meses.map((m) => ({ mes: m, meta: metas(d.chave, m), realizado: agregar(d.chave, porMes(linhas[d.chave], m)) }));
     const ult = serie[serie.length - 1];
     return {
       chave: d.chave, rotulo: d.rotulo, detalhe: d.detalhe, area: d.area, unidade: d.unidade, sentido: d.sentido, acumula: d.acumula, serie,
       atual: lerIndicador({ meta: ult.meta, realizado: ult.realizado, sentido: d.sentido, acumula: d.acumula, fracaoMes: fracao }),
     };
   });
-  return { mes, dias, areas, itens, desperdicio: desperdicio as Desperdicio | null };
+  let desperdicio: Desperdicio | null = null;
+  if (linhas.DESPERDICIO) {
+    const doMes = porMes(linhas.DESPERDICIO, mes);
+    const g = (k: string) => doMes.filter((l) => l.grupo === k);
+    desperdicio = {
+      retrabalhoCentavos: agregar("DESPERDICIO", g(GRUPO_DESPERDICIO.RETRABALHO))!, retornos: g(GRUPO_DESPERDICIO.RETRABALHO).length,
+      perdasEstoqueCentavos: agregar("DESPERDICIO", g(GRUPO_DESPERDICIO.PERDAS))!, frotaEvitavelCentavos: agregar("DESPERDICIO", g(GRUPO_DESPERDICIO.FROTA))!, ferramentasPerdidas,
+    };
+  }
+  return { mes, dias, areas, itens, desperdicio };
+}
+
+/** Meta de cada indicador no mês: gerais da diretoria ou soma das metas individuais. */
+async function metasDoIndicador(db: ReturnType<typeof dbDaEmpresa>, meses: readonly string[]) {
+  const [gerais, metasR$, metasQtd, empresa] = await Promise.all([
+    db.metaEmpresa.findMany({ where: { mes: { in: [...meses] } }, select: { mes: true, indicador: true, valor: true } }),
+    db.meta.findMany({ where: { mes: { in: [...meses] } }, select: { mes: true, valorCentavos: true } }),
+    db.metaIndicador.findMany({ where: { mes: { in: [...meses] } }, select: { mes: true, indicador: true, valor: true } }),
+    db.empresa.findFirst({ select: { metaChegadaNoPrazoPct: true } }),
+  ]);
+  const PCT = new Set(["MARGEM", "RETRABALHO"]);
+  return (chave: string, m: string): number | null => {
+    if (chave === "CHEGADA") return (empresa?.metaChegadaNoPrazoPct ?? 90) / 100;
+    if (chave === "VENDAS") return metasR$.filter((x) => x.mes === m).reduce((s, x) => s + x.valorCentavos, 0) || null;
+    const geral = gerais.find((g) => g.mes === m && g.indicador === chave);
+    if (geral) return PCT.has(chave) ? geral.valor / 100 : geral.valor;
+    if (["CONTRATOS", "PROPOSTAS", "VISITAS", "OS_CONCLUIDAS", "LAUDOS"].includes(chave)) return metasQtd.filter((x) => x.mes === m && x.indicador === chave).reduce((s, x) => s + x.valor, 0) || null;
+    return null;
+  };
+}
+
+/** De onde vem o número: os registros de um indicador num mês, com subtotais por grupo e por cliente. */
+export async function detalheIndicador(ctx: Contexto, chave: string, mes: string, agora = new Date()) {
+  validar(mesValido, mes);
+  const def = DEFS.find((d) => d.chave === chave);
+  if (!def) throw new ErroDominio("NAO_ENCONTRADO", "Indicador não encontrado.");
+  if (!areasPermitidas(ctx.perfis).includes(def.area)) throw proibido();
+  const { ini } = limitesMes(mes);
+  const fim = fimAteAgora(ini, mes, agora);
+  const [{ linhas }, metas] = await Promise.all([fontes(ctx.empresaId, [def.area], ini, fim, ini), metasDoIndicador(dbDaEmpresa(ctx.empresaId), [mes])]);
+  const xs = (linhas[chave] ?? []).sort((a, b) => b.data.getTime() - a.data.getTime());
+  const subtotal = (chaveDe: (l: LinhaFonte) => string) => {
+    const m = new Map<string, { nome: string; registros: number; valor: number }>();
+    for (const l of xs) {
+      const k = chaveDe(l);
+      const g = m.get(k) ?? { nome: k, registros: 0, valor: 0 };
+      g.registros++;
+      g.valor += l.valor;
+      m.set(k, g);
+    }
+    return [...m.values()].sort((a, b) => b.valor - a.valor || b.registros - a.registros);
+  };
+  return {
+    ...def, mes, meta: metas(chave, mes), realizado: agregar(chave, xs), linhas: xs,
+    grupos: subtotal((l) => l.grupo),
+    clientes: subtotal((l) => l.cliente ?? "Sem cliente"),
+    emAndamento: fim < limitesMes(mes).fim,
+  };
 }
 
 /** Metas gerais do mês (diretoria). */

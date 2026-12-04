@@ -37,15 +37,15 @@ export default async function Pagina({ searchParams }: PageProps<"/painel/execut
       <AbasPainel atual="/painel/executivo" perfis={ctx.perfis} />
       <ResumoPlacar p={p} />
       {extra && <DecidaHoje itens={extra[5]} />}
-      <PainelExecutivo v={v} />
+      <PainelExecutivo v={v} perfis={ctx.perfis} />
       {p.areas.map((a) => <PlacarArea key={a} p={p} area={a} link={a !== "DESPERDICIO" || podeAcessarModulo(ctx.perfis, "frota")} />)}
       {extra && (
         <>
           <h2 className="font-titulo text-lg font-extrabold tracking-tight">Raio-x das áreas</h2>
           <div className="grid gap-4 xl:grid-cols-2">
-            <RaioXComercial c={extra[0]} />
-            <RaioXOperacao t={extra[1]} a={extra[2]} />
-            <RaioXEngenharia e={extra[3]} />
+            <RaioXComercial c={extra[0]} mes={mes} />
+            <RaioXOperacao t={extra[1]} a={extra[2]} mes={mes} />
+            <RaioXEngenharia e={extra[3]} mes={mes} />
             <RaioXPessoas p={extra[4]} />
           </div>
         </>

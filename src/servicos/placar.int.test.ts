@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db";
 import { limparBanco } from "@/test/banco";
 import { provisionarEmpresa } from "./empresa";
 import { criarUsuario } from "./usuarios";
-import { copiarMetasGerais, definirMetasGerais, metasGerais, placar } from "./placar";
+import { copiarMetasGerais, definirMetasGerais, detalheIndicador, metasGerais, placar } from "./placar";
 import type { Contexto } from "./contexto";
 
 const SENHA = "senha-de-teste-123";
@@ -83,6 +83,28 @@ describe("placar de metas", () => {
     expect(item("RETRABALHO").atual.situacao).toBe("Acima do teto");
     expect(item("OS_CONCLUIDAS").atual.realizado).toBe(4);
     expect(item("OS_CONCLUIDAS").atual.situacao).toBe("Sem meta");
+
+    // Detalhe: mesmo número do cartão, com os registros e subtotais que o formam.
+    for (const k of ["RECEITA", "MARGEM", "COMBUSTIVEL", "DESPERDICIO", "RETRABALHO", "OS_CONCLUIDAS"]) {
+      expect((await detalheIndicador(c.dono, k, "2026-12", AGORA)).realizado).toBeCloseTo(item(k).atual.realizado!);
+    }
+    const d = await detalheIndicador(c.dono, "DESPERDICIO", "2026-12", AGORA);
+    expect(d.grupos.map((g) => [g.nome, g.valor])).toEqual([["Frota evitável", 30_000], ["Retrabalho (garantia)", 10_000]]);
+    expect(d.linhas.find((l) => l.grupo === "Retrabalho (garantia)")).toMatchObject({ cliente: "Loja", referencia: "OS 9" });
+    const dOs = await detalheIndicador(c.dono, "OS_CONCLUIDAS", "2026-12", AGORA);
+    expect(dOs.clientes).toEqual([{ nome: "Loja", registros: 4, valor: 4 }]);
+    expect(dOs.linhas[0].href).toMatch(/^\/ordens-de-servico\//);
+    const out = await detalheIndicador(c.dono, "RECEITA", "2026-10", AGORA);
+    expect(out.realizado).toBe(100_000);
+  });
+
+  it("detalhe respeita o perfil e o indicador", async () => {
+    const c = await cenario("ph");
+    await expect(detalheIndicador(c.gestor, "RECEITA", "2026-12", AGORA)).rejects.toMatchObject({ codigo: "PROIBIDO" });
+    await expect(detalheIndicador(c.tec, "OS_CONCLUIDAS", "2026-12", AGORA)).rejects.toMatchObject({ codigo: "PROIBIDO" });
+    await expect(detalheIndicador(c.dono, "XYZ", "2026-12", AGORA)).rejects.toMatchObject({ codigo: "NAO_ENCONTRADO" });
+    await expect(detalheIndicador(c.dono, "RECEITA", "2026-13", AGORA)).rejects.toMatchObject({ codigo: "INVALIDO" });
+    expect((await detalheIndicador(c.gestor, "VENDAS", "2026-12", AGORA)).linhas).toEqual([]);
   });
 
   it("não mistura empresas", async () => {
