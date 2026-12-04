@@ -7,6 +7,8 @@ import { AbasConfiguracao } from "@/components/telas/AbasConfiguracao";
 import { exigirModulo } from "@/lib/sessao";
 import { listarLinhas, obterEmpresa } from "@/servicos/configuracao";
 import { salvarEmpresa, trocarLinha } from "./acoes";
+import { salvarEstiloEmpresa } from "@/app/acoes/estilo";
+import { temaDaEmpresaAtual } from "@/lib/tema/empresa";
 
 export const metadata: Metadata = { title: "Configurações" };
 
@@ -27,7 +29,7 @@ const FLUXO: Record<string, string> = {
 
 export default async function Configuracoes() {
   const ctx = await exigirModulo("configuracoes");
-  const [empresa, linhas] = await Promise.all([obterEmpresa(ctx), listarLinhas(ctx)]);
+  const [empresa, linhas, tema] = await Promise.all([obterEmpresa(ctx), listarLinhas(ctx), temaDaEmpresaAtual()]);
   return (
     <>
       <CabecalhoPagina sobretitulo={empresa.nome} titulo="Configurações" />
@@ -49,6 +51,22 @@ export default async function Configuracoes() {
                 <BotaoEnviar>Salvar</BotaoEnviar>
               </div>
             </>
+        </Formulario>
+      </Cartao>
+
+      <Cartao titulo="Aparência" idTitulo="aparencia">
+        <Formulario acao={salvarEstiloEmpresa} className="grid gap-4 sm:grid-cols-3" rotulo="Visual padrão da empresa">
+          <>
+            <div className="sm:col-span-2">
+              <Selecao rotulo="Visual padrão do app" nome="estilo" defaultValue={tema.estilo} opcoes={[
+                { valor: "moderno", rotulo: "Moderno (vidro claro)" },
+                { valor: "classico", rotulo: "Clássico (verde profundo)" },
+              ]} ajuda="Vale para toda a equipe. Cada pessoa ainda pode trocar o próprio visual no menu do perfil." />
+            </div>
+            <div className="flex items-end">
+              <BotaoEnviar>Salvar</BotaoEnviar>
+            </div>
+          </>
         </Formulario>
       </Cartao>
 

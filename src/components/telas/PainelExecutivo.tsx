@@ -25,7 +25,7 @@ export function AbasPainel({ atual, perfis }: { atual: string; perfis: readonly 
     ...(perfis.includes("DONO") ? [{ href: "/painel/metas", rotulo: "Metas" }] : []),
   ];
   if (abas.length < 2) return null;
-  return <Segmentado rotulo="Seções do painel" itens={abas.map((a) => ({ ...a, atual: a.href === atual }))} />;
+  return <Segmentado largo rotulo="Seções do painel" itens={abas.map((a) => ({ ...a, atual: a.href === atual }))} />;
 }
 
 function Kpi({ titulo, valor, detalhe, selo, anel, href }: { titulo: string; valor: string; detalhe: string; selo?: { texto: string; tom: "primaria" | "perigo" | "neutro" | "destaque" | "secundaria" }; anel?: number | null; href?: string }) {

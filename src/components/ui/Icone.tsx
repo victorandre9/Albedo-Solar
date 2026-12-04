@@ -1,5 +1,5 @@
 import {
-  BadgeDollarSign, Building2, CalendarDays, Car, CirclePlus, ClipboardList, Clock, Ellipsis,
+  BadgeDollarSign, BarChart3, Building2, House, CalendarDays, Car, CirclePlus, ClipboardList, Clock, Ellipsis,
   FileCheck2, FileText, Handshake, HardHat, IdCard, Landmark, LayoutDashboard, Package, Repeat,
   Settings, Siren, Truck, Users, Wallet, Wrench, Zap, type LucideProps,
 } from "lucide-react";
@@ -30,6 +30,8 @@ const ICONES: Record<NomeIcone, React.ComponentType<LucideProps>> = {
   novo: CirclePlus,
   propostas: FileText,
   comissao: BadgeDollarSign,
+  inicio: House,
+  indicadores: BarChart3,
 };
 
 export function Icone({ nome, ...props }: { nome: NomeIcone } & LucideProps) {

@@ -91,3 +91,36 @@ describe("criarTema: validação de cores", () => {
     ).toThrow(/cor inválida/i);
   });
 });
+
+describe("visual clássico e moderno", () => {
+  it("empresa sem escolha abre no moderno", () => {
+    expect(TEMA_GREENSOL.estilo).toBe("moderno");
+    expect(criarTema({ ...TEMA_GREENSOL.base, estilo: undefined }).estilo).toBe("moderno");
+    expect(criarTema({ ...TEMA_GREENSOL.base, estilo: "classico" }).estilo).toBe("classico");
+  });
+
+  it("moderno usa a paleta Light Glass; clássico continua a atual", () => {
+    const m = temaParaVariaveisCss(TEMA_GREENSOL, "moderno");
+    expect(m["--cor-fundo"]).toBe("#F8F9F6");
+    expect(m["--cor-primaria"]).toBe("#58A832");
+    expect(m["--cor-primaria-texto"]).toBe("#246B20");
+    expect(m["--cor-acao"]).toBe("#246B20");
+    expect(temaParaVariaveisCss(TEMA_GREENSOL, "classico")["--cor-primaria"]).toBe("#30885A");
+  });
+
+  it("sem paleta moderna própria, o moderno reaproveita as cores do clássico", () => {
+    const t = criarTema({ ...TEMA_GREENSOL.base, moderno: undefined });
+    expect(t.variantes.moderno.cores.primaria).toBe(t.cores.primaria);
+  });
+
+  it("todo par de texto do moderno passa AA", () => {
+    for (const par of paresDeTexto({ ...TEMA_GREENSOL, ...TEMA_GREENSOL.variantes.moderno })) {
+      expect(passaAA(par.texto, par.fundo), par.nome).toBe(true);
+    }
+  });
+
+  it("recusa paleta moderna sem contraste", () => {
+    const b = TEMA_GREENSOL.base;
+    expect(() => criarTema({ ...b, moderno: { ...b.moderno!, cores: { ...b.moderno!.cores, textoSuave: "#C0C0C0" } } })).toThrow(/contraste/i);
+  });
+});

@@ -66,3 +66,33 @@ describe("MenuLateral com usuário", () => {
     expect(screen.getByText("Ana")).toBeInTheDocument();
   });
 });
+
+describe("MenuLateral no visual moderno (celular)", () => {
+  beforeEach(() => {
+    rota.atual = "/painel";
+  });
+  const abas = [
+    { slug: "inicio", rotulo: "Início", href: "/painel/executivo", icone: "inicio" as const, fase: 0 as const, descricao: "" },
+    { slug: "painel", rotulo: "Indicadores", href: "/painel", icone: "indicadores" as const, fase: 0 as const, descricao: "" },
+  ];
+
+  it("menu inferior com os atalhos do perfil e o Mais, que abre o menu completo", async () => {
+    render(<MenuLateral estilo="moderno" abasInferior={abas} marca={marca} grupos={MENU_COMPUTADOR} />);
+    const barra = screen.getByRole("navigation", { name: "Atalhos" });
+    expect(barra).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Indicadores" })).toHaveAttribute("aria-current", "page");
+    const mais = screen.getByRole("button", { name: "Mais" });
+    expect(mais).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(mais);
+    expect(mais).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("button", { name: /abrir menu|fechar menu/i })).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("menu do perfil traz nome, papel e o que for passado (visual, trocar usuário)", async () => {
+    render(<MenuLateral estilo="moderno" abasInferior={abas} marca={marca} grupos={MENU_COMPUTADOR}
+      usuario={{ nome: "Ana (exemplo)", papel: "Dono" }} extraPerfil={<p>Visual do app</p>} />);
+    await userEvent.click(screen.getByText("Perfil", { selector: "span" }));
+    expect(screen.getAllByText("Ana (exemplo)").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Visual do app").length).toBeGreaterThan(0);
+  });
+});

@@ -1,4 +1,4 @@
-import { MENU_COMPUTADOR } from "./navegacao";
+import { MENU_COMPUTADOR, type ItemMenu, type NomeIcone } from "./navegacao";
 import type { Perfil } from "./perfis";
 
 /** Quem vê cada módulo do computador. Dono vê tudo. */
@@ -47,4 +47,30 @@ export function rotaInicial(perfis: readonly Perfil[]): string {
   if (temPerfil(perfis, "VENDEDOR_EXTERNO")) return "/vendedor";
   if (temPerfil(perfis, "TECNICO")) return "/tecnico";
   return "/entrar";
+}
+
+/** Atalhos do menu inferior do escritório, em ordem de prioridade (só entram os que o perfil abre). */
+const ATALHOS: { slug: string; rotulo: string; icone: NomeIcone; href: string }[] = [
+  { slug: "painel", rotulo: "Indicadores", icone: "indicadores", href: "/painel" },
+  { slug: "ordens-de-servico", rotulo: "Operações", icone: "hoje", href: "/ordens-de-servico" },
+  { slug: "atendimento", rotulo: "Plantão", icone: "plantao", href: "/atendimento" },
+  { slug: "comercial", rotulo: "Comercial", icone: "comercial", href: "/comercial" },
+  { slug: "projetos", rotulo: "Obras", icone: "projetos", href: "/projetos" },
+  { slug: "financeiro", rotulo: "Financeiro", icone: "financeiro", href: "/financeiro" },
+  { slug: "clientes", rotulo: "Clientes", icone: "clientes", href: "/clientes" },
+];
+
+/**
+ * Menu inferior do escritório no celular (visual moderno): Início + até dois atalhos do perfil.
+ * O "Mais" (menu completo) é um botão à parte. Nada aqui libera acesso: só reflete o que o perfil já abre.
+ */
+export function abasEscritorio(perfis: readonly Perfil[]): ItemMenu[] {
+  const inicio = rotaInicial(perfis);
+  const abas: ItemMenu[] = [{ slug: "inicio", rotulo: "Início", href: inicio, icone: "inicio", fase: 0, descricao: "Tela inicial do perfil." }];
+  for (const a of ATALHOS) {
+    if (abas.length >= 3) break;
+    if (a.href === inicio || !podeAcessarModulo(perfis, a.slug)) continue;
+    abas.push({ ...a, fase: 0, descricao: a.rotulo });
+  }
+  return abas;
 }

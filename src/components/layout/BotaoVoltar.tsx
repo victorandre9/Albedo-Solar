@@ -28,7 +28,7 @@ export function BotaoVoltar({ inicio, inicios = [inicio] }: { inicio: string; in
       type="button"
       onClick={voltar}
       aria-label="Voltar à tela anterior"
-      className="fixed top-[max(0.625rem,env(safe-area-inset-top))] left-2.5 z-40 flex size-11 items-center justify-center rounded-full border border-borda-forte bg-superficie/90 text-texto backdrop-blur shadow-md print:hidden lg:hidden"
+      className="fixed top-[max(0.625rem,env(safe-area-inset-top))] left-2.5 z-50 flex size-11 items-center justify-center rounded-full border border-borda-forte bg-superficie/90 text-texto backdrop-blur shadow-md moderno:vidro-flutuante print:hidden lg:hidden"
     >
       <ArrowLeft aria-hidden="true" size={20} />
     </button>

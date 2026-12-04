@@ -61,18 +61,39 @@ export type Marca = {
   iconeApple: string;
 };
 
+/** Dois visuais do app: clássico (chapado, verde profundo) e moderno (Light Glass). */
+export type Estilo = "classico" | "moderno";
+export const ESTILOS: readonly Estilo[] = ["classico", "moderno"];
+/** Empresa que não escolheu abre no moderno. */
+export const ESTILO_PADRAO: Estilo = "moderno";
+
+export type Paleta = { cores: CoresBase; gradientes: Gradientes };
+
 export type TemaBase = {
   empresa: string;
   marca: Marca;
+  /** Paleta do visual clássico. */
   cores: CoresBase;
   gradientes: Gradientes;
+  /** Visual padrão da empresa (cada pessoa pode trocar o seu). */
+  estilo?: Estilo;
+  /** Paleta do visual moderno. Sem ela, o moderno usa as cores do clássico. */
+  moderno?: Paleta;
 };
 
-export type Tema = Omit<TemaBase, "cores"> & { cores: Cores; base: TemaBase };
+type PaletaPronta = { cores: Cores; gradientes: Gradientes };
+
+/** `cores`/`gradientes` são os do clássico; `variantes` traz os dois visuais já validados. */
+export type Tema = Omit<TemaBase, "cores" | "estilo" | "moderno"> & {
+  cores: Cores;
+  estilo: Estilo;
+  variantes: Record<Estilo, PaletaPronta>;
+  base: TemaBase;
+};
 
 const BRANCO = "#FFFFFF";
 
-export function paresDeTexto(tema: Tema) {
+export function paresDeTexto(tema: PaletaPronta) {
   const c = tema.cores;
   return [
     { nome: "texto/fundo", texto: c.texto, fundo: c.fundo },
@@ -104,34 +125,42 @@ function paradas(nome: string, textos: string[], fundos: string[]) {
   return textos.flatMap((texto) => fundos.map((fundo, i) => ({ nome: `${nome}[${i}] ${texto}`, texto, fundo })));
 }
 
-export function criarTema(base: TemaBase): Tema {
-  Object.values(base.cores).forEach(validarCor);
-  Object.values(base.gradientes).flat().forEach(validarCor);
-  const acao = passaAA(BRANCO, base.cores.primaria) ? base.cores.primaria : base.cores.primariaTexto;
-  const tema: Tema = {
-    empresa: base.empresa,
-    marca: base.marca,
-    gradientes: base.gradientes,
-    cores: { ...base.cores, acao, textoSobreAcao: BRANCO },
-    base,
-  };
-  const reprovados = paresDeTexto(tema).filter((p) => !passaAA(p.texto, p.fundo));
+function prepararPaleta(empresa: string, nome: string, p: Paleta): PaletaPronta {
+  Object.values(p.cores).forEach(validarCor);
+  Object.values(p.gradientes).flat().forEach(validarCor);
+  const acao = passaAA(BRANCO, p.cores.primaria) ? p.cores.primaria : p.cores.primariaTexto;
+  const pronta = { gradientes: p.gradientes, cores: { ...p.cores, acao, textoSobreAcao: BRANCO } };
+  const reprovados = paresDeTexto(pronta).filter((x) => !passaAA(x.texto, x.fundo));
   if (reprovados.length > 0) {
     throw new Error(
-      `Tema "${base.empresa}" sem contraste AA em: ${reprovados.map((p) => p.nome).join(", ")}`,
+      `Tema "${empresa}" (${nome}) sem contraste AA em: ${reprovados.map((x) => x.nome).join(", ")}`,
     );
   }
-  return tema;
+  return pronta;
+}
+
+export function criarTema(base: TemaBase): Tema {
+  const classico = prepararPaleta(base.empresa, "clássico", base);
+  const moderno = base.moderno ? prepararPaleta(base.empresa, "moderno", base.moderno) : classico;
+  return {
+    empresa: base.empresa,
+    marca: base.marca,
+    ...classico,
+    estilo: base.estilo ?? ESTILO_PADRAO,
+    variantes: { classico, moderno },
+    base,
+  };
 }
 
 function kebab(nome: string): string {
   return nome.replace(/[A-Z]/g, (l) => `-${l.toLowerCase()}`);
 }
 
-export function temaParaVariaveisCss(tema: Tema): Record<string, string> {
+export function temaParaVariaveisCss(tema: Tema, estilo: Estilo = "classico"): Record<string, string> {
+  const p = tema.variantes[estilo];
   return Object.fromEntries([
-    ...Object.entries(tema.cores).map(([nome, valor]) => [`--cor-${kebab(nome)}`, valor]),
-    ...Object.entries(tema.gradientes).map(([nome, cores]) => [`--grad-${kebab(nome)}`, cores.join(", ")]),
+    ...Object.entries(p.cores).map(([nome, valor]) => [`--cor-${kebab(nome)}`, valor]),
+    ...Object.entries(p.gradientes).map(([nome, cores]) => [`--grad-${kebab(nome)}`, cores.join(", ")]),
   ]);
 }
 
@@ -180,5 +209,34 @@ export const TEMA_GREENSOL = criarTema({
     destaque: ["#E9B949", "#E9B949"],
     primariaSuave: ["#E3EFE7", "#E3EFE7"],
     destaqueSuave: ["#FBF2DA", "#FBF2DA"],
+  },
+  // GreenSol Light Glass: branco mineral, verde institucional, verde dos indicadores e amarelo solar.
+  moderno: {
+    cores: {
+      primaria: "#58A832",
+      primariaTexto: "#246B20",
+      primariaSuave: "#EAF4E2",
+      destaque: "#EAC52B",
+      destaqueTexto: "#6B4A00",
+      destaqueSuave: "#FBF6DF",
+      secundaria: "#0050C0",
+      secundariaTexto: "#0040B0",
+      secundariaSuave: "#E3ECF8",
+      perigo: "#B42318",
+      perigoSuave: "#FDECEA",
+      fundo: "#F8F9F6",
+      superficie: "#FFFFFF",
+      texto: "#142219",
+      textoSuave: "#5C635C",
+      borda: "#E0E5DD",
+      bordaForte: "#C8D0C4",
+    },
+    gradientes: {
+      acao: ["#2E7A28", "#246B20"],
+      marca: ["#7BC043", "#58A832"],
+      destaque: ["#F0D04A", "#EAC52B"],
+      primariaSuave: ["#F2F8EC", "#EAF4E2"],
+      destaqueSuave: ["#FDF9E9", "#FBF6DF"],
+    },
   },
 });

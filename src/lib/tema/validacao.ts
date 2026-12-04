@@ -14,6 +14,15 @@ const CORES = [
   "fundo", "superficie", "texto", "textoSuave", "borda", "bordaForte",
 ] as const;
 
+const cores = z.strictObject(Object.fromEntries(CORES.map((c) => [c, hex])) as Record<(typeof CORES)[number], typeof hex>);
+const gradientes = z.strictObject({
+  acao: z.array(hex).min(2).max(4),
+  marca: z.array(hex).min(2).max(4),
+  destaque: z.array(hex).min(2).max(4),
+  primariaSuave: z.array(hex).min(2).max(4),
+  destaqueSuave: z.array(hex).min(2).max(4),
+});
+
 const esquema = z.strictObject({
   empresa: z.string().min(1).max(120),
   marca: z.strictObject({
@@ -25,14 +34,10 @@ const esquema = z.strictObject({
     favicon: caminhoMarca,
     iconeApple: caminhoMarca,
   }),
-  cores: z.strictObject(Object.fromEntries(CORES.map((c) => [c, hex])) as Record<(typeof CORES)[number], typeof hex>),
-  gradientes: z.strictObject({
-    acao: z.array(hex).min(2).max(4),
-    marca: z.array(hex).min(2).max(4),
-    destaque: z.array(hex).min(2).max(4),
-    primariaSuave: z.array(hex).min(2).max(4),
-    destaqueSuave: z.array(hex).min(2).max(4),
-  }),
+  cores,
+  gradientes,
+  estilo: z.enum(["classico", "moderno"]).optional(),
+  moderno: z.strictObject({ cores, gradientes }).optional(),
 });
 
 /** Valida o tema guardado no banco: só chaves conhecidas, cores hex e arquivos em /marcas/. */

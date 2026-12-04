@@ -14,6 +14,7 @@ export function ShellCelular({
   rotuloSair = "Sair",
   usuarioId,
   inicio,
+  extra,
   children,
 }: {
   abas: ItemMenu[];
@@ -23,6 +24,8 @@ export function ShellCelular({
   usuarioId: string;
   /** Tela inicial do app (ali o botão voltar some). */
   inicio: string;
+  /** Fim da página, antes do sair (ex.: troca de visual). */
+  extra?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -31,8 +34,9 @@ export function ShellCelular({
       <BotaoVoltar inicio={inicio} />
       <IndicadorFila usuarioId={usuarioId} />
       {/* Espaço do menu fixo do rodapé, para o fim da página não ficar escondido atrás dele. */}
-      <div className="flex-1 pb-[calc(4.5rem+env(safe-area-inset-bottom))]">
+      <div className="flex-1 pb-[calc(4.5rem+env(safe-area-inset-bottom))] moderno:pb-[calc(6.5rem+env(safe-area-inset-bottom))]">
         {children}
+        {extra && <div className="px-4 pt-4">{extra}</div>}
         {acaoSair && (
           <div className="px-4 pt-2 pb-6 text-center">
             <BotaoSair acao={acaoSair} rotulo={rotuloSair} className="min-h-11 px-4 text-sm text-texto-suave underline" />

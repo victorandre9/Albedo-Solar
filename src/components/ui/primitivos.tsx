@@ -120,7 +120,7 @@ export function CabecalhoPagina({
     <header className="flex flex-wrap items-end justify-between gap-3">
       <div>
         <div className="flex flex-wrap items-center gap-2 text-[13px] text-texto-suave">{sobretitulo}</div>
-        <h1 className="mt-0.5 text-[24px] leading-tight font-extrabold sm:text-[28px]">{titulo}</h1>
+        <h1 className="mt-0.5 text-[24px] leading-tight font-extrabold sm:text-[28px] moderno:text-[28px] moderno:tracking-tight sm:moderno:text-[30px]">{titulo}</h1>
       </div>
       {acoes && <div className="flex flex-wrap gap-2">{acoes}</div>}
     </header>

@@ -3,6 +3,8 @@ import { dbDaEmpresa, prisma } from "@/lib/db";
 import { exigirDono, type Contexto } from "./contexto";
 import { naoEncontrado, validar } from "./erros";
 import { PRAZOS_PADRAO } from "@/lib/catalogo";
+import { ESTILOS, TEMA_GREENSOL, criarTema, type Estilo, type TemaBase } from "@/lib/tema/tema";
+import { lerTemaBase } from "@/lib/tema/validacao";
 
 export async function obterEmpresa(ctx: Contexto) {
   return prisma.empresa.findUniqueOrThrow({ where: { id: ctx.empresaId } });
@@ -91,4 +93,26 @@ export async function atualizarConfigEmpresa(ctx: Contexto, entrada: z.input<typ
   exigirDono(ctx);
   const d = validar(configEmpresa, entrada);
   return prisma.empresa.update({ where: { id: ctx.empresaId }, data: d });
+}
+
+/**
+ * Visual padrão da empresa (clássico ou moderno). Só muda o campo `estilo` do tema guardado;
+ * marca e cores ficam como estão. Empresa sem tema guardado parte do tema padrão.
+ */
+export async function definirEstiloEmpresa(ctx: Contexto, estilo: Estilo) {
+  exigirDono(ctx);
+  const valido = validar(z.enum(ESTILOS as [Estilo, ...Estilo[]], { message: "Visual inválido." }), estilo);
+  const atual = await prisma.empresa.findUniqueOrThrow({ where: { id: ctx.empresaId }, select: { tema: true } });
+  let base: TemaBase = TEMA_GREENSOL.base;
+  if (atual.tema) {
+    try {
+      base = lerTemaBase(atual.tema);
+    } catch {
+      // Tema guardado inválido já cai no padrão na tela; aqui também.
+    }
+  }
+  const novo: TemaBase = { ...base, estilo: valido };
+  criarTema(novo);
+  await prisma.empresa.update({ where: { id: ctx.empresaId }, data: { tema: novo as object } });
+  return valido;
 }

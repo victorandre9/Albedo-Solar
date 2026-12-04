@@ -44,7 +44,7 @@ export default async function MinhaComissao() {
         <h2 className="px-1 pt-3 text-[12px] font-bold tracking-wide text-texto-suave uppercase">Comissão</h2>
         <section className="vidro vidro-verde rounded-3xl text-primaria-texto">
           <div className="px-4 pt-4 pb-3">
-            <p className="text-[12px] font-bold tracking-wide uppercase opacity-80">Liberada para receber</p>
+            <p className="text-[12px] font-bold tracking-wide uppercase">Liberada para receber</p>
             <p className="numeros font-titulo text-[32px] leading-tight font-extrabold tracking-tight">{formatarCentavos(ex.resumo.aReceberCentavos)}</p>
           </div>
           <dl className="grid grid-cols-2 divide-x divide-primaria-texto/15 border-t border-primaria-texto/15 bg-superficie/45 text-texto">

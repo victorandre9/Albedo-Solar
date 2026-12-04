@@ -14,7 +14,7 @@ export type NomeIcone =
   | "painel" | "plantao" | "comercial" | "os" | "projetos" | "orgaos" | "laudos" | "contratos"
   | "clientes" | "estoque" | "frota" | "ferramentas" | "pessoas" | "patrimonio" | "financeiro"
   | "configuracoes" | "hoje" | "chamado" | "ponto" | "veiculo" | "mais" | "novo" | "propostas"
-  | "comissao";
+  | "comissao" | "inicio" | "indicadores";
 
 function item(slug: string, rotulo: string, icone: NomeIcone, fase: Fase, descricao: string, href = `/${slug}`): ItemMenu {
   return { slug, rotulo, href, icone, fase, descricao };

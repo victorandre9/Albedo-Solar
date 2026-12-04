@@ -59,4 +59,25 @@ describe("Painel do dono", () => {
     expect(screen.getByText("−10 p.p.")).toBeInTheDocument();
     expect(screen.getAllByText("em relação a mesmo período de Novembro")).toHaveLength(3);
   });
+
+  it("visual moderno: mesma informação, composição da referência", () => {
+    render(<PainelDoDono estilo="moderno" dados={DADOS} decida={[]} periodo={{ chave: "mes", rotulo: "Dezembro de 2026" }} exportar="/financeiro/exportar?p=mes" />);
+    expect(screen.getByRole("heading", { level: 1, name: "Desempenho" })).toBeInTheDocument();
+    expect(screen.getByText("Visão executiva")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Exportar planilha" })).toHaveAttribute("href", "/financeiro/exportar?p=mes");
+    // Receita com o anel da margem real (36%) e a chegada média em minutos.
+    expect(screen.getByText("Margem geral 36%")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Margem geral: 36%" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Chegada média" })).toBeInTheDocument();
+    expect(screen.getByText("75% dentro do prazo · 4 chamado(s)")).toBeInTheDocument();
+    // Barra (clássico) e anel (moderno) ficam no HTML; o CSS mostra só o do visual atual.
+    expect(screen.getAllByRole("img", { name: "Conversão de orçamentos: 40%" }).some((el) => el.querySelector("svg"))).toBe(true);
+    expect(screen.getByRole("region", { name: "Performance operacional" })).toBeInTheDocument();
+    // Período em menu suspenso, com todas as opções.
+    const periodo = screen.getByRole("navigation", { name: "Período" });
+    expect(within(periodo).getAllByRole("link").length).toBeGreaterThanOrEqual(3);
+    // Tabelas e "Decida hoje" continuam.
+    expect(screen.getByRole("region", { name: "Decida hoje" })).toBeInTheDocument();
+    expect(within(screen.getAllByRole("table")[0]).getAllByRole("row")).toHaveLength(3);
+  });
 });

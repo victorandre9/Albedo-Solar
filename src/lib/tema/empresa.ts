@@ -1,10 +1,11 @@
 import "server-only";
 import { cache } from "react";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { unstable_rethrow } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
-import { criarTema, TEMA_GREENSOL, type Tema } from "./tema";
+import { criarTema, TEMA_GREENSOL, type Estilo, type Tema } from "./tema";
+import { COOKIE_ESTILO, lerPreferencia, resolverEstilo } from "./estilo";
 import { lerTemaBase } from "./validacao";
 
 /** Tema usado sem empresa identificada (login sem domínio próprio). */
@@ -61,4 +62,25 @@ export const temaDaEmpresaAtual = cache(async (): Promise<Tema> => {
     console.error("Falha ao carregar tema da empresa.", e);
     return TEMA_PADRAO;
   }
+});
+
+/** Esquece o tema guardado em memória (depois de a empresa mudar o tema ou o visual padrão). */
+export function esquecerTemasEmMemoria() {
+  memoria.clear();
+}
+
+/** Escolha de visual da pessoa neste aparelho (null = segue a empresa). */
+export const preferenciaDeEstilo = cache(async (): Promise<Estilo | null> => {
+  try {
+    return lerPreferencia((await cookies()).get(COOKIE_ESTILO)?.value);
+  } catch (e) {
+    unstable_rethrow(e);
+    return null;
+  }
+});
+
+/** Visual desta tela: a escolha da pessoa ou, sem ela, o padrão da empresa. */
+export const estiloAtual = cache(async (): Promise<Estilo> => {
+  const [tema, pref] = await Promise.all([temaDaEmpresaAtual(), preferenciaDeEstilo()]);
+  return resolverEstilo(pref, tema.estilo);
 });

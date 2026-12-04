@@ -26,7 +26,7 @@ export default async function Clientes({ searchParams }: PageProps<"/clientes">)
       />
       <form role="search" className="flex gap-2" action="/clientes">
         <label htmlFor="q" className="sr-only">Buscar cliente</label>
-        <input id="q" name="q" defaultValue={q} placeholder="Nome, telefone, CPF/CNPJ, rua ou bairro" className="min-h-11 flex-1 rounded-xl border border-borda-forte bg-superficie px-3" />
+        <input id="q" name="q" defaultValue={q} placeholder="Nome, telefone, CPF/CNPJ, rua ou bairro" className="min-h-11 min-w-0 flex-1 rounded-xl border border-borda-forte bg-superficie px-3" />
         <button type="submit" className="fundo-acao inline-flex min-h-11 items-center gap-2 rounded-xl px-4 font-semibold text-sobre-acao">
           <Search aria-hidden="true" size={18} /> Buscar
         </button>

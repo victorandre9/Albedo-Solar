@@ -37,3 +37,39 @@ Fontes: **Manrope** (títulos e números grandes) e **Inter** (texto). Ícones: 
 
 Os utilitários antigos (`relevo`, `vidro*`, `fundo-*`) seguem valendo e já usam este visual (ver `src/app/globals.css`).
 Tela de referência: **Indicadores do período** (`/painel`).
+
+## Dois visuais: clássico e moderno (GreenSol Light Glass)
+
+O app tem dois visuais com as mesmas telas, dados, links e permissões. Só muda a aparência.
+
+- **Quem escolhe:** o dono define o padrão da empresa em Configurações › Aparência (fica no campo `estilo` do tema da empresa, sem mudança de banco). Cada pessoa pode trocar o seu no menu do perfil (computador) ou no fim das telas do app (técnico e vendedor). A escolha fica no aparelho (cookie `albedo-estilo`). Sem escolha, vale o padrão da empresa; empresa sem escolha abre no **moderno**.
+- **Como funciona:** o `<html>` recebe `data-estilo="classico|moderno"`. As cores vêm da paleta do visual (`tema.variantes[estilo]`, ambas validadas em AA). O seed mantém o visual que o dono escolheu.
+- **No código:** use as variantes `moderno:` e `classico:` só para forma (raio, vidro, posição). Telas com composição diferente recebem `estilo` (ex.: `PainelDono`).
+
+### Paleta moderna (GreenSol)
+
+| Token | Valor | Uso |
+|---|---|---|
+| fundo | #F8F9F6 | Fundo off-white, com leve verde e amarelo nos cantos |
+| superficie | #FFFFFF | Cartões |
+| primaria | #58A832 | Verde dos indicadores: anéis, barras, traço de seção (decorativo; não leva texto branco) |
+| primariaTexto / acao | #246B20 | Verde institucional: texto verde, botões |
+| primariaSuave | #EAF4E2 | Caixa de ícone |
+| seleção | primária 20% sobre branco | Aba e item de menu ativos (`fundo-selecao`) |
+| destaque | #EAC52B | Amarelo institucional (anel de conversão, avisos) |
+| texto / textoSuave | #142219 / #5C635C | Texto (AA no fundo e nos suaves) |
+| borda | #E0E5DD | Bordas finas |
+
+### Peças do moderno
+
+- `vidro-flutuante`: vidro claro (82% + blur 18px + saturação 150%), borda fina, sombra difusa. Sem suporte a `backdrop-filter`, fica branco sólido. Uso: menu inferior, cabeçalho, segmentado, seletor de período, botões flutuantes.
+- `vidro-denso`: menus suspensos (perfil, período) ficam sólidos, porque vidro dentro de vidro não desfoca.
+- `fundo-selecao`: item ativo.
+- `AnelProgresso`: anel SVG com o valor real (sem dado: "—"). A cor vem do tom da regra da tela.
+- `CartaoReceita`: cartão principal claro (filete verde, ícone, valor, margem e anel).
+- `CartaoKpi`: no moderno vira linha (ícone, separador, texto e anel); no clássico, coluna com barra.
+- `CabecalhoSecao`: título de seção com traço verde.
+- `SeletorPeriodo`: menu suspenso com calendário (`<details>`, funciona sem JS).
+- `MenuLateral` moderno: cabeçalho de vidro (marca, "Inteligência operacional", menu e perfil). No celular, menu inferior flutuante Início + até dois atalhos do perfil (`abasEscritorio`) + Mais. No computador, lateral clara.
+- `BarraInferior` moderno: cápsula de vidro flutuante, fixa no rodapé. O conteúdo ganha espaço no fim.
+- Raios no moderno: controle 14px, cartão 20px, menus flutuantes 28px. Toque com leve afundada (98%). Tudo respeita `prefers-reduced-motion`.

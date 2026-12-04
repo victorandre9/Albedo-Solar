@@ -58,7 +58,10 @@ async function main() {
     empresa = r.empresa;
     console.log("Empresa GreenSol criada.");
   }
-  await prisma.empresa.update({ where: { id: empresa.id }, data: { tema: TEMA_GREENSOL.base as object } });
+  // Marca e cores sempre do código; o visual padrão (clássico/moderno) que o dono escolheu fica.
+  const estiloGuardado = (empresa.tema as { estilo?: unknown } | null)?.estilo;
+  const estilo = estiloGuardado === "classico" || estiloGuardado === "moderno" ? estiloGuardado : undefined;
+  await prisma.empresa.update({ where: { id: empresa.id }, data: { tema: { ...TEMA_GREENSOL.base, ...(estilo && { estilo }) } as object } });
 
   const senhaHash = await gerarHashSenha(senha);
   for (const u of EQUIPE) {

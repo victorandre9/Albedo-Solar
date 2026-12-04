@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Manrope } from "next/font/google";
 import type { CSSProperties } from "react";
-import { temaDaEmpresaAtual } from "@/lib/tema/empresa";
+import { estiloAtual, temaDaEmpresaAtual } from "@/lib/tema/empresa";
 import { temaParaVariaveisCss } from "@/lib/tema/tema";
 import "./globals.css";
 
@@ -20,17 +20,17 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export async function generateViewport(): Promise<Viewport> {
-  const tema = await temaDaEmpresaAtual();
-  return { themeColor: tema.cores.fundo, width: "device-width", initialScale: 1, viewportFit: "cover" };
+  const [tema, estilo] = await Promise.all([temaDaEmpresaAtual(), estiloAtual()]);
+  return { themeColor: tema.variantes[estilo].cores.fundo, width: "device-width", initialScale: 1, viewportFit: "cover" };
 }
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const tema = await temaDaEmpresaAtual();
+  const [tema, estilo] = await Promise.all([temaDaEmpresaAtual(), estiloAtual()]);
   return (
-    <html lang="pt-BR" className={`${titulo.variable} ${texto.variable} h-full antialiased`}>
+    <html lang="pt-BR" data-estilo={estilo} className={`${titulo.variable} ${texto.variable} h-full antialiased`}>
       <body
         className="min-h-full bg-fundo font-sans text-texto"
-        style={temaParaVariaveisCss(tema) as CSSProperties}
+        style={temaParaVariaveisCss(tema, estilo) as CSSProperties}
       >
         {children}
       </body>

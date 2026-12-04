@@ -16,3 +16,11 @@ describe("lerTemaBase (tema vindo do banco)", () => {
     expect(() => lerTemaBase({ ...TEMA_GREENSOL.base, marca: { ...TEMA_GREENSOL.base.marca, logo: "/marcas/../x" } })).toThrow();
   });
 });
+
+describe("estilo e paleta moderna no tema guardado", () => {
+  it("aceita estilo e paleta moderna; recusa estilo desconhecido", () => {
+    expect(lerTemaBase({ ...TEMA_GREENSOL.base, estilo: "classico" }).estilo).toBe("classico");
+    expect(lerTemaBase(TEMA_GREENSOL.base).moderno?.cores.fundo).toBe("#F8F9F6");
+    expect(() => lerTemaBase({ ...TEMA_GREENSOL.base, estilo: "neon" })).toThrow();
+  });
+});
