@@ -30,7 +30,8 @@ export function ShellCelular({
       <RegistraSW />
       <BotaoVoltar inicio={inicio} />
       <IndicadorFila usuarioId={usuarioId} />
-      <div className="flex-1">
+      {/* Espaço do menu fixo do rodapé, para o fim da página não ficar escondido atrás dele. */}
+      <div className="flex-1 pb-[calc(4.5rem+env(safe-area-inset-bottom))]">
         {children}
         {acaoSair && (
           <div className="px-4 pt-2 pb-6 text-center">

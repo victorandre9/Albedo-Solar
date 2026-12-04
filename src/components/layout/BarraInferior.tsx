@@ -6,12 +6,13 @@ import type { ItemMenu } from "@/lib/navegacao";
 import { Icone } from "@/components/ui/Icone";
 import { estaAtivo } from "./ativo";
 
+/** Menu principal do app: travado no rodapé da tela (não rola com o conteúdo). */
 export function BarraInferior({ abas, rotulo }: { abas: ItemMenu[]; rotulo: string }) {
   const rota = usePathname();
   return (
     <nav
       aria-label={rotulo}
-      className="sticky bottom-0 z-10 border-t border-borda bg-superficie pb-[env(safe-area-inset-bottom)]"
+      className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-md border-t border-borda bg-superficie pb-[env(safe-area-inset-bottom)] sm:border-x"
     >
       <ul className="flex justify-around px-1 pt-1.5 pb-2">
         {abas.map((aba, i) => {
