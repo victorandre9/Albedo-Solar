@@ -9,6 +9,7 @@ import { agoraMs } from "@/lib/tempo";
 import { desempenhoVendedor, painelComercial } from "@/servicos/desempenho";
 import { placar } from "@/servicos/placar";
 import { PlacarArea } from "@/components/telas/PlacarMetas";
+import { SeletorMes } from "@/components/ui/SeletorMes";
 
 export const metadata: Metadata = { title: "Desempenho comercial" };
 
@@ -30,10 +31,7 @@ export default async function Desempenho({ searchParams }: PageProps<"/comercial
   const filtro = (
     <form className="flex items-end gap-2" action="/comercial/desempenho">
       {vendedor && <input type="hidden" name="v" value={vendedor} />}
-      <div>
-        <label htmlFor="mes" className="text-sm font-semibold">Mês</label>
-        <input id="mes" name="mes" type="month" defaultValue={mes} className="mt-1 block min-h-11 rounded-xl border border-borda-forte bg-superficie px-3" />
-      </div>
+      <SeletorMes mes={mes} />
       <button className="min-h-11 rounded-xl border border-borda-forte bg-superficie px-4 font-semibold">Ver</button>
     </form>
   );

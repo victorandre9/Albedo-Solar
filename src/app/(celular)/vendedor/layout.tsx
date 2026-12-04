@@ -7,7 +7,7 @@ import { ABAS_VENDEDOR_EXTERNO } from "@/lib/navegacao";
 export default async function LayoutVendedor({ children }: LayoutProps<"/vendedor">) {
   const ctx = await exigirApp("vendedor");
   return (
-    <ShellCelular acaoSair={sair} rotuloSair={modoDemonstracao() ? "Trocar usuário" : "Sair"} usuarioId={ctx.usuarioId} abas={ABAS_VENDEDOR_EXTERNO} rotulo="Navegação do vendedor">
+    <ShellCelular inicio="/vendedor" acaoSair={sair} rotuloSair={modoDemonstracao() ? "Trocar usuário" : "Sair"} usuarioId={ctx.usuarioId} abas={ABAS_VENDEDOR_EXTERNO} rotulo="Navegação do vendedor">
       {children}
     </ShellCelular>
   );

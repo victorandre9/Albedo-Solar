@@ -32,11 +32,11 @@ export function MenuLateral({
 
   return (
     <aside className="print:hidden border-b border-borda bg-superficie lg:sticky lg:top-0 lg:h-dvh lg:w-60 lg:shrink-0 lg:overflow-y-auto lg:border-r lg:border-b-0">
-      <div className="flex items-center justify-between px-4 py-3 lg:px-5 lg:pt-6 lg:pb-4">
+      <div className="flex items-center justify-between px-4 py-3 lg:px-5 lg:pt-6 lg:pb-4 [body:has(#voltar-flutuante)_&]:max-lg:pl-15">
         <Link href="/painel" className="flex min-h-11 items-center rounded-lg">
           <Marca marca={marca} />
         </Link>
-        <div className="flex items-center gap-2 lg:hidden">
+        <div className="flex shrink-0 items-center gap-2 lg:hidden">
         {acaoSair && rotuloSair !== "Sair" && (
           <BotaoSair acao={acaoSair} rotulo={rotuloSair} className="flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold whitespace-nowrap text-primaria-texto underline" />
         )}
@@ -48,7 +48,7 @@ export function MenuLateral({
           onClick={() => setAberto((v) => !v)}
         >
           {aberto ? <X aria-hidden="true" size={18} /> : <Menu aria-hidden="true" size={18} />}
-          Menu
+          <span className="max-[420px]:sr-only">Menu</span>
         </button>
         </div>
       </div>

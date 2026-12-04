@@ -1,7 +1,8 @@
 import { MenuLateral } from "@/components/layout/MenuLateral";
 import { temaDaEmpresaAtual } from "@/lib/tema/empresa";
 import { obterContexto } from "@/lib/sessao";
-import { modulosVisiveis } from "@/lib/permissoes";
+import { modulosVisiveis, rotaInicial } from "@/lib/permissoes";
+import { BotaoVoltar } from "@/components/layout/BotaoVoltar";
 import { papel } from "@/lib/rotulos";
 import { sair } from "@/app/acoes/sessao";
 import { modoDemonstracao } from "@/lib/demonstracao";
@@ -16,6 +17,7 @@ export default async function LayoutComputador({ children }: LayoutProps<"/">) {
       >
         Pular para o conteúdo
       </a>
+      <BotaoVoltar inicio={rotaInicial(ctx.perfis)} inicios={[rotaInicial(ctx.perfis), "/painel"]} />
       <MenuLateral
         marca={tema.marca}
         grupos={modulosVisiveis(ctx.perfis)}

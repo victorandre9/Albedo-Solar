@@ -9,24 +9,19 @@ import type { DiasUteis, Progresso } from "@/lib/metas-calculo";
 import type { DesempenhoAtendente, DesempenhoEngenheiro, DesempenhoTecnico } from "@/servicos/desempenho-operacao";
 import { Anel, BarraMeta, faixaPct, CartaoMetaVisual, CartaoNumero, DestaqueMeta, SITUACAO, type Acabamento } from "./Metas";
 import { RitmoDoMes, Titulo, iniciais } from "./PainelMetasComercial";
+import { rotuloMes, SeletorMes } from "@/components/ui/SeletorMes";
 
 export const pct = (x: number | null) => (x == null ? "—" : `${Math.round(x * 100)}%`);
 const minutos = (m: number | null) => (m == null ? "—" : m < 60 ? `${Math.round(m)} min` : `${(m / 60).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} h`);
 const diasTxt = (d: number | null) => (d == null ? "—" : `${d.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} ${d === 1 ? "dia" : "dias"}`);
 
-export function nomeMes(m: string) {
-  const t = new Date(`${m}-15T12:00:00-03:00`).toLocaleDateString("pt-BR", { month: "long", year: "numeric", timeZone: "America/Sao_Paulo" });
-  return t.charAt(0).toUpperCase() + t.slice(1);
-}
+export const nomeMes = rotuloMes;
 
 export function FiltroMes({ acao, mes, manter = {} }: { acao: string; mes: string; manter?: Record<string, string | undefined> }) {
   return (
     <form className="flex items-end gap-2" action={acao}>
       {Object.entries(manter).map(([k, v]) => (v ? <input key={k} type="hidden" name={k} value={v} /> : null))}
-      <div>
-        <label htmlFor="mes" className="text-sm font-semibold">Mês</label>
-        <input id="mes" name="mes" type="month" defaultValue={mes} className="mt-1 block min-h-11 rounded-xl border border-borda-forte bg-superficie px-3" />
-      </div>
+      <SeletorMes mes={mes} />
       <button className="min-h-11 rounded-xl border border-borda-forte bg-superficie px-4 font-semibold">Ver</button>
     </form>
   );

@@ -4,6 +4,7 @@ import { BarraInferior } from "./BarraInferior";
 import { IndicadorFila } from "@/components/telas/IndicadorFila";
 import { RegistraSW } from "@/components/telas/RegistraSW";
 import { BotaoSair } from "@/components/telas/BotaoSair";
+import { BotaoVoltar } from "./BotaoVoltar";
 
 /** Moldura do app de celular (PWA). Em tela larga, fica centralizada na largura de um celular. */
 export function ShellCelular({
@@ -12,6 +13,7 @@ export function ShellCelular({
   acaoSair,
   rotuloSair = "Sair",
   usuarioId,
+  inicio,
   children,
 }: {
   abas: ItemMenu[];
@@ -19,11 +21,14 @@ export function ShellCelular({
   acaoSair?: () => Promise<void>;
   rotuloSair?: string;
   usuarioId: string;
+  /** Tela inicial do app (ali o botão voltar some). */
+  inicio: string;
   children: ReactNode;
 }) {
   return (
     <div className="fundo-aurora mx-auto flex min-h-dvh max-w-md flex-col text-[15px] sm:border-x sm:border-borda">
       <RegistraSW />
+      <BotaoVoltar inicio={inicio} />
       <IndicadorFila usuarioId={usuarioId} />
       <div className="flex-1">
         {children}
@@ -41,7 +46,7 @@ export function ShellCelular({
 export function CabecalhoCelular({ linha, titulo, extra }: { linha: ReactNode; titulo: string; extra?: ReactNode }) {
   return (
     <header className="border-b border-white/50 bg-superficie/55 px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-3.5 backdrop-blur-xl backdrop-saturate-150">
-      <div className="flex items-center justify-between gap-2 text-[13px] text-texto-suave">
+      <div className="flex min-h-11 items-center justify-between gap-2 text-[13px] text-texto-suave [body:has(#voltar-flutuante)_&]:pl-12">
         <span>{linha}</span>
         {extra}
       </div>

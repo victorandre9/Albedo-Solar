@@ -35,6 +35,6 @@ export function lerPeriodo(sp: { p?: string | string[]; de?: string | string[]; 
   const desloc = p === "anterior" ? -1 : 0;
   const ini = inicioDia(mes(a, m - 1 + desloc));
   const fim = inicioDia(mes(a, m + desloc));
-  const rot = nomeMes.format(new Date(ini.getTime() + 12 * 3_600_000));
+  const rot = ((t) => t.charAt(0).toUpperCase() + t.slice(1))(nomeMes.format(new Date(ini.getTime() + 12 * 3_600_000)));
   return { chave: p === "anterior" ? "anterior" : "mes", de: ini, ate: fim, deIso: hojeIso(ini), ateIso: hojeIso(new Date(fim.getTime() - 1)), rotulo: rot.charAt(0).toUpperCase() + rot.slice(1) };
 }

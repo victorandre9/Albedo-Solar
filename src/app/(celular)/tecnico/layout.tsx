@@ -7,7 +7,7 @@ import { ABAS_TECNICO } from "@/lib/navegacao";
 export default async function LayoutTecnico({ children }: LayoutProps<"/tecnico">) {
   const ctx = await exigirApp("tecnico");
   return (
-    <ShellCelular acaoSair={sair} rotuloSair={modoDemonstracao() ? "Trocar usuário" : "Sair"} usuarioId={ctx.usuarioId} abas={ABAS_TECNICO} rotulo="Navegação do técnico">
+    <ShellCelular inicio="/tecnico" acaoSair={sair} rotuloSair={modoDemonstracao() ? "Trocar usuário" : "Sair"} usuarioId={ctx.usuarioId} abas={ABAS_TECNICO} rotulo="Navegação do técnico">
       {children}
     </ShellCelular>
   );

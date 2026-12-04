@@ -12,6 +12,7 @@ import { formatarCentavos, centavosParaReais } from "@/lib/dinheiro";
 import { agoraMs } from "@/lib/tempo";
 import { apagarRegra, copiarMetas, pagar, salvarMetas, salvarRegra } from "./acoes";
 import { painelComercial } from "@/servicos/desempenho";
+import { SeletorMes } from "@/components/ui/SeletorMes";
 
 const ROTULO_CAMPO = { VISITAS: "Visitas", PROPOSTAS: "Propostas", CONTRATOS: "Contratos", AGENDAMENTOS: "Agendamentos" } as const;
 
@@ -66,7 +67,7 @@ export default async function Metas({ searchParams }: PageProps<"/comercial/meta
     <>
       <CabecalhoPagina sobretitulo="Comercial" titulo="Metas e comissão" acoes={
         <form className="flex items-end gap-2" action="/comercial/metas">
-          <div><label htmlFor="mes" className="text-sm font-semibold">Mês</label><input id="mes" name="mes" type="month" defaultValue={mes} className="mt-1 block min-h-11 rounded-xl border border-borda-forte bg-superficie px-3" /></div>
+          <SeletorMes mes={mes} />
           <button className="min-h-11 rounded-xl border border-borda-forte bg-superficie px-4 font-semibold">Ver</button>
         </form>
       } />
