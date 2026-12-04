@@ -17,7 +17,7 @@ const ORIGEM: Record<string, string> = {
   WHATSAPP: "WhatsApp", TELEFONE: "Telefone", GOOGLE: "Google", PAGINA_BAIRRO: "Página do bairro", INDICACAO: "Indicação",
   INSTAGRAM: "Instagram", SITE: "Site", OUTRO: "Outro", SEM_ORIGEM: "Sem origem",
 };
-const ORGAO: Record<string, string> = { CEMIG: "CEMIG", PREFEITURA: "Prefeitura", BOMBEIROS: "Bombeiros", OUTRO: "Outro" };
+const ORGAO: Record<string, string> = { CEMIG: "Concessionária", PREFEITURA: "Prefeitura", BOMBEIROS: "Bombeiros", OUTRO: "Outro" };
 
 const horas = (min: number) => `${Math.round(min / 60).toLocaleString("pt-BR")} h`;
 const pct = (v: number | null) => (v === null ? "—" : percentual(v));
@@ -63,7 +63,7 @@ export function PainelDono({ dados: d, decida, periodo, exportar, abas }: { dado
     <>
       <CabecalhoPagina
         sobretitulo={periodo.rotulo}
-        titulo="Visão financeira"
+        titulo="Indicadores do período"
         acoes={exportar ? <BotaoLink href={exportar}>Exportar planilha</BotaoLink> : undefined}
       />
       {abas}

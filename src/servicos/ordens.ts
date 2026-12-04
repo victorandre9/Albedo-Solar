@@ -282,18 +282,30 @@ export async function listarOS(ctx: Contexto, filtro: { status?: ("AGENDADA" | "
   return ordens.map((o) => ({ ...o, cliente: clientes[o.clienteId], tecnico: o.tecnicoId ? tecnicos[o.tecnicoId] : null }));
 }
 
+/**
+ * Regra única de retrabalho: das OS concluídas, quais tiveram retorno em garantia aberto
+ * dentro da janela configurada da empresa (prazo "retrabalho.janela", padrão 30 dias).
+ * Conta na OS de origem (o mês da OS original), não no mês do retorno.
+ */
+export async function retornosNaJanela(db: ReturnType<typeof dbDaEmpresa>, concluidas: { id: string; concluidaEm: Date | null }[]) {
+  const janela = ((await db.prazo.findFirst({ where: { chave: "retrabalho.janela" }, select: { valor: true } }))?.valor ?? 30) * 86_400_000;
+  if (!concluidas.length) return { comRetorno: new Set<string>(), janelaDias: janela / 86_400_000 };
+  const retornos = await db.ordemServico.findMany({ where: { tipo: "RETORNO_GARANTIA", osOrigemId: { in: concluidas.map((c) => c.id) }, status: { not: "CANCELADA" } }, select: { osOrigemId: true, criadaEm: true } });
+  const porId = new Map(concluidas.map((c) => [c.id, c]));
+  const comRetorno = new Set(
+    retornos.filter((r) => {
+      const o = porId.get(r.osOrigemId!);
+      return o?.concluidaEm && r.criadaEm.getTime() - o.concluidaEm.getTime() <= janela;
+    }).map((r) => r.osOrigemId!),
+  );
+  return { comRetorno, janelaDias: janela / 86_400_000 };
+}
+
 /** Resolvido na 1ª visita e retrabalho no período (pelas OS concluídas). */
 export async function metricasOS(ctx: Contexto, de: Date, ate: Date) {
   const db = dbDaEmpresa(ctx.empresaId);
-  const janela = (await db.prazo.findFirst({ where: { chave: "retrabalho.janela" } }))?.valor ?? 30;
   const concluidas = await db.ordemServico.findMany({ where: { status: "CONCLUIDA", concluidaEm: { gte: de, lt: ate }, tipo: { not: "RETORNO_GARANTIA" } }, select: { id: true, concluidaEm: true } });
-  const retornos = await db.ordemServico.findMany({ where: { tipo: "RETORNO_GARANTIA", osOrigemId: { in: concluidas.map((c) => c.id) }, status: { not: "CANCELADA" } }, select: { osOrigemId: true, criadaEm: true } });
-  const comRetorno = new Set(
-    retornos.filter((r) => {
-      const o = concluidas.find((c) => c.id === r.osOrigemId)!;
-      return r.criadaEm.getTime() - o.concluidaEm!.getTime() <= janela * 86_400_000;
-    }).map((r) => r.osOrigemId),
-  );
+  const { comRetorno } = await retornosNaJanela(db, concluidas);
   const n = concluidas.length;
   return { concluidas: n, retornos: comRetorno.size, retrabalho: n ? comRetorno.size / n : 0, primeiraVisita: n ? (n - comRetorno.size) / n : 0 };
 }

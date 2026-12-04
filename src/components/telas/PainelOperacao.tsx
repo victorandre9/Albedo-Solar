@@ -262,8 +262,8 @@ export function PainelAtendimento({ p }: { p: PainelAtd }) {
     <>
       <RitmoDoMes dias={p.dias} />
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-4">
-        <CartaoAlvo titulo="Chegada no prazo" valor={t.chegadaNoPrazo} alvo={p.metas.chegadaNoPrazo} detalhe={`Meta: ${pct(p.metas.chegadaNoPrazo)} dentro da promessa de ${p.metas.promessaMin} min`} />
-        <CartaoAlvo titulo="Despacho na meta" valor={t.despachoNaMeta} alvo={p.metas.chegadaNoPrazo} detalhe={`Chamados enviados ao técnico em até ${p.metas.despachoMin} min`} />
+        <CartaoAlvo titulo="Chegada do técnico no prazo" valor={t.chegadaNoPrazo} alvo={p.metas.chegadaNoPrazo} detalhe={`Meta: ${pct(p.metas.chegadaNoPrazo)} dentro da promessa de ${p.metas.promessaMin} min · inclui os que venceram sem chegada`} />
+        <CartaoAlvo titulo="Despacho na meta" valor={t.despachoNaMeta} alvo={p.metas.chegadaNoPrazo} detalhe={`Enviados ao técnico em até ${p.metas.despachoMin} min · alvo de ${pct(p.metas.chegadaNoPrazo)} dos chamados`} />
         <CartaoAlvo titulo="Tempo até o despacho" valor={t.despachoMedianoMin} alvo={p.metas.despachoMin} menorMelhor texto={minutos(t.despachoMedianoMin)} detalhe={`Mediana do mês · meta ${p.metas.despachoMin} min`} />
         <CartaoNumero titulo="Chamados no mês" valor={String(t.abertos)} detalhe={`${t.emAberto} em andamento agora · ${t.cancelados} cancelado(s)`} />
       </div>
@@ -298,7 +298,7 @@ export function PainelAtendimento({ p }: { p: PainelAtd }) {
           </ul>
         </Bloco>
       </div>
-      <p className="text-sm text-texto-suave">Metas de chegada, despacho e promessa do plantão ficam em Configurações.</p>
+      <p className="text-sm text-texto-suave">Metas de chegada, despacho e promessa do plantão são definidas pela diretoria em Configurações.</p>
     </>
   );
 }

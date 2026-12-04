@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { inicioDeHoje } from "@/lib/datas";
 import { dbDaEmpresa } from "@/lib/db";
 import { totaisOpcao } from "@/lib/orcamento-calculo";
 import { diasUteisDoMes, progressoMeta } from "@/lib/metas-calculo";
@@ -64,6 +65,12 @@ export async function visaoExecutiva(ctx: Contexto, mes: string, agora = new Dat
   });
   const atual = serie[serie.length - 1];
   const anterior = serie[serie.length - 2];
+  // Mês em andamento compara com o mesmo pedaço do mês anterior (dia 1 até o mesmo dia), não com o mês inteiro.
+  const parcial = agora >= ini && agora < fim;
+  const iniAnterior = limitesMes(anterior.mes).ini;
+  const baseComparacao = parcial
+    ? mov.filter((x) => x.tipo === "RECEITA" && x.data >= iniAnterior && x.data < new Date(iniAnterior.getTime() + (agora.getTime() - ini.getTime()))).reduce((t, x) => t + x.valorCentavos, 0)
+    : anterior.receitaCentavos;
 
   // Vendas fechadas no mês × soma das metas de faturamento dos vendedores.
   const vendido = aprovados.reduce((s, o) => s + totaisOpcao(o.opcoes.find((x) => x.id === o.opcaoAprovadaId)?.itens ?? []).totalCentavos, 0);
@@ -97,10 +104,12 @@ export async function visaoExecutiva(ctx: Contexto, mes: string, agora = new Dat
       receitaCentavos: atual.receitaCentavos,
       custoCentavos: atual.custoCentavos,
       margem: atual.margem,
-      variacaoReceita: anterior.receitaCentavos > 0 ? (atual.receitaCentavos - anterior.receitaCentavos) / anterior.receitaCentavos : null,
+      variacaoReceita: baseComparacao > 0 ? (atual.receitaCentavos - baseComparacao) / baseComparacao : null,
+      /** true: a variação compara com os mesmos dias do mês anterior (mês em andamento) */
+      comparacaoParcial: parcial,
     },
     recorrente: { contratos: contratos.length, mensalCentavos: mrr },
-    obras: { ativas: obras.length, carteiraCentavos: somar(obras), atrasadas: obras.filter((o) => o.previsaoEntrega && o.previsaoEntrega < agora).length },
+    obras: { ativas: obras.length, carteiraCentavos: somar(obras), atrasadas: obras.filter((o) => o.previsaoEntrega && o.previsaoEntrega < inicioDeHoje(agora)).length },
     vencidas: {
       receber: { quantidade: vencidas("RECEITA").length, valorCentavos: somar(vencidas("RECEITA")) },
       pagar: { quantidade: vencidas("DESPESA").length, valorCentavos: somar(vencidas("DESPESA")) },

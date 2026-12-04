@@ -35,7 +35,8 @@ export async function indicadoresDono(ctx: Contexto, de: Date, ate: Date, agora 
   const db = dbDaEmpresa(empresaId);
 
   const [mov, obras, os, frota, carteira, orgaos, equipe, chamados, enviados, leads, aprovados, tecnicos, osTecnicos] = await Promise.all([
-    movimentos(empresaId, de, ate),
+    // Realizado só até agora (contas com competência futura não entram), como na diretoria e no placar.
+    movimentos(empresaId, de, new Date(Math.max(de.getTime() + 1, Math.min(ate.getTime(), agora.getTime())))),
     margemPorObra(empresaId, de, ate),
     metricasOS(ctx, de, ate),
     custosFrota(ctx, de, ate),
@@ -45,7 +46,7 @@ export async function indicadoresDono(ctx: Contexto, de: Date, ate: Date, agora 
     db.chamado.findMany({ where: { chegadaEm: { gte: de, lt: ate } }, select: { abertoEm: true, chegadaEm: true, prazoChegada: true } }),
     db.orcamento.findMany({ where: { enviadoEm: { gte: de, lt: ate } }, select: { status: true, linhaId: true, vendedorId: true, clienteId: true } }),
     db.lead.findMany({ where: { criadoEm: { gte: de, lt: ate } }, select: { origem: true, bairro: true } }),
-    db.orcamento.findMany({ where: { aprovadoEm: { gte: de, lt: ate } }, select: { clienteId: true } }),
+    db.orcamento.findMany({ where: { status: "APROVADO", aprovadoEm: { gte: de, lt: ate } }, select: { clienteId: true } }),
     db.usuario.findMany({ where: { ativo: true, perfis: { has: "TECNICO" } }, select: { id: true, nome: true, custoHoraCentavos: true } }),
     db.ordemServico.findMany({ where: { status: "CONCLUIDA", concluidaEm: { gte: de, lt: ate }, tecnicoId: { not: null } }, select: { tecnicoId: true, iniciadaEm: true, concluidaEm: true, duracaoMin: true } }),
   ]);

@@ -27,3 +27,6 @@ export function diaPorExtenso(d: Date): string {
 export function lerMes(valor: unknown, agora = new Date()): string {
   return typeof valor === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(valor) ? valor : hojeIso(agora).slice(0, 7);
 }
+
+/** Início do dia de hoje em Brasília. Algo previsto para hoje só atrasa a partir de amanhã. */
+export const inicioDeHoje = (agora: Date) => new Date(`${hojeIso(agora)}T00:00:00-03:00`);

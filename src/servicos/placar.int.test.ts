@@ -62,8 +62,10 @@ describe("placar de metas", () => {
     await prisma.manutencaoVeiculo.create({ data: { empresaId: e, veiculoId: veiculo.id, tipo: "REVISAO", descricao: "Revisão", valorCentavos: 99_000, em: br("2026-12-06"), registradoPor: c.dono.usuarioId } });
     const os = (numero: number, tipo: "ATENDIMENTO" | "RETORNO_GARANTIA", concluida: string | null, extra: object = {}) =>
       prisma.ordemServico.create({ data: { empresaId: e, numero, tipo, titulo: "OS", clienteId: cliente.id, tecnicoId: c.tec.usuarioId, status: concluida ? "CONCLUIDA" : "AGENDADA", concluidaEm: concluida ? br(concluida) : null, criadoPorId: c.dono.usuarioId, ...extra } });
-    for (let i = 1; i <= 4; i++) await os(i, "ATENDIMENTO", "2026-12-0" + (i + 1));
-    await os(9, "RETORNO_GARANTIA", null, { criadaEm: br("2026-12-08"), itens: { create: { empresaId: e, descricao: "Disjuntor", quantidade: 2, precoUnitCentavos: 0, custoUnitCentavos: 5_000 } } });
+    const feitas = [];
+    for (let i = 1; i <= 4; i++) feitas.push(await os(i, "ATENDIMENTO", "2026-12-0" + (i + 1)));
+    // Retorno de uma OS de dezembro, dentro da janela de garantia: conta na OS de origem.
+    await os(9, "RETORNO_GARANTIA", null, { osOrigemId: feitas[0].id, criadaEm: br("2026-12-08"), itens: { create: { empresaId: e, descricao: "Disjuntor", quantidade: 2, precoUnitCentavos: 0, custoUnitCentavos: 5_000 } } });
 
     const p = await placar(c.dono, "2026-12", undefined, AGORA);
     const item = (k: string) => p.itens.find((i) => i.chave === k)!;
@@ -90,5 +92,17 @@ describe("placar de metas", () => {
     await prisma.lancamento.create({ data: { empresaId: b.empresaId, tipo: "RECEITA", categoria: "X", descricao: "X", valorCentavos: 999, competencia: br("2026-12-02"), criadoPorId: b.dono.usuarioId } });
     const p = await placar(a.dono, "2026-12", ["FINANCEIRO"], AGORA);
     expect(p.itens.find((i) => i.chave === "RECEITA")!.atual).toMatchObject({ meta: null, realizado: 0 });
+  });
+
+  it("plantão: chamado que venceu sem ninguém chegar conta como fora do prazo; cancelado não conta", async () => {
+    const c = await cenario("pg");
+    const e = c.empresaId;
+    const ch = (numero: number, prazo: string, extra: object) =>
+      prisma.chamado.create({ data: { empresaId: e, numero, nomeContato: "X", telefone: "31999999999", endereco: "Rua", sintoma: "Sem luz", urgencia: "EMERGENCIA", atendenteId: c.dono.usuarioId, abertoEm: br("2026-12-10", "08:00"), prazoChegada: br("2026-12-10", prazo), ...extra } });
+    await ch(1, "10:00", { status: "RESOLVIDO", chegadaEm: br("2026-12-10", "09:30") });
+    await ch(2, "10:00", { status: "DESPACHADO" });
+    await ch(3, "10:00", { status: "CANCELADO" });
+    const p = await placar(c.dono, "2026-12", ["OPERACAO"], AGORA);
+    expect(p.itens.find((i) => i.chave === "CHEGADA")!.atual.realizado).toBeCloseTo(0.5);
   });
 });

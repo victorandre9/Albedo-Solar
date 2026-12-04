@@ -5,6 +5,8 @@ import { temPerfil } from "@/lib/permissoes";
 import { exigirDono, exigirPerfil, type Contexto } from "./contexto";
 import { limitesMes } from "./comissoes";
 import { naoEncontrado, proibido, validar } from "./erros";
+import { retornosNaJanela } from "./ordens";
+import { inicioDeHoje } from "@/lib/datas";
 
 const D = 86_400_000;
 const mesValido = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Mês no formato AAAA-MM.");
@@ -41,7 +43,7 @@ export type DesempenhoTecnico = {
 
 async function calcularTecnicos(empresaId: string, mes: string, agora: Date) {
   const { ini, fim, db, dias, empresa } = await base(empresaId, mes, agora);
-  const [tecnicos, metas, concluidas, chegados, janelaPrazo] = await Promise.all([
+  const [tecnicos, metas, concluidas, chegados] = await Promise.all([
     db.usuario.findMany({ where: { ativo: true, perfis: { has: "TECNICO" } }, select: { id: true, nome: true }, orderBy: { nome: "asc" } }),
     db.metaIndicador.findMany({ where: { mes, indicador: "OS_CONCLUIDAS" }, select: { usuarioId: true, valor: true } }),
     db.ordemServico.findMany({
@@ -49,19 +51,8 @@ async function calcularTecnicos(empresaId: string, mes: string, agora: Date) {
       select: { id: true, tecnicoId: true, concluidaEm: true, chamadoId: true, agendadaPara: true, iniciadaEm: true },
     }),
     db.chamado.findMany({ where: { chegadaEm: { gte: ini, lt: fim } }, select: { tecnicoId: true, abertoEm: true, chegadaEm: true, prazoChegada: true } }),
-    db.prazo.findFirst({ where: { chave: "retrabalho.janela" }, select: { valor: true } }),
   ]);
-  const janela = (janelaPrazo?.valor ?? 30) * D;
-  const retornos = await db.ordemServico.findMany({
-    where: { tipo: "RETORNO_GARANTIA", osOrigemId: { in: concluidas.map((c) => c.id) }, status: { not: "CANCELADA" } },
-    select: { osOrigemId: true, criadaEm: true },
-  });
-  const comRetorno = new Set(
-    retornos.filter((r) => {
-      const o = concluidas.find((c) => c.id === r.osOrigemId)!;
-      return r.criadaEm.getTime() - o.concluidaEm!.getTime() <= janela;
-    }).map((r) => r.osOrigemId),
-  );
+  const { comRetorno, janelaDias } = await retornosNaJanela(db, concluidas);
   const tol = empresa.toleranciaAtrasoMin * 60_000;
   const lista: DesempenhoTecnico[] = tecnicos.map((t) => {
     const minhas = concluidas.filter((c) => c.tecnicoId === t.id);
@@ -81,18 +72,27 @@ async function calcularTecnicos(empresaId: string, mes: string, agora: Date) {
       pontualidade: fracao(agendadas.filter((c) => c.iniciadaEm!.getTime() <= c.agendadaPara!.getTime() + tol).length, agendadas.length),
     };
   });
-  return { dias, empresa, lista, janelaDias: janela / D };
+  // Totais da equipe vêm das consultas (OS de técnico desligado ou sem técnico também contam).
+  const totais = {
+    metaOs: metas.reduce((a, m) => a + m.valor, 0),
+    concluidas: concluidas.length,
+    retornos: comRetorno.size,
+    chamados: chegados.length,
+    noPrazo: chegados.filter((c) => c.chegadaEm! <= c.prazoChegada).length,
+  };
+  return { dias, empresa, lista, janelaDias, totais };
 }
 
 /** Equipe técnica do mês. Diretoria e engenharia veem todos. */
 export async function painelTecnicos(ctx: Contexto, mes: string, agora = new Date()) {
   exigirPerfil(ctx, "ENGENHEIRO");
   const r = await calcularTecnicos(ctx.empresaId, mes, agora);
-  const soma = r.lista.reduce((a, t) => ({ meta: a.meta + t.meta.meta, realizado: a.realizado + t.concluidas }), { meta: 0, realizado: 0 });
-  const total = r.lista.reduce((a, t) => a + t.concluidas, 0);
-  const retornos = r.lista.reduce((a, t) => a + t.retornos, 0);
-  const chamados = r.lista.reduce((a, t) => a + t.chamados, 0);
-  const noPrazo = r.lista.reduce((a, t) => a + (t.chegadaNoPrazo ?? 0) * t.chamados, 0);
+  const t = r.totais;
+  const soma = { meta: t.metaOs, realizado: t.concluidas };
+  const total = t.concluidas;
+  const retornos = t.retornos;
+  const chamados = t.chamados;
+  const noPrazo = t.noPrazo;
   return {
     mes,
     dias: r.dias,
@@ -173,7 +173,7 @@ export async function painelEngenharia(ctx: Contexto, mes: string, agora = new D
       rascunhoMaisAntigoDias: maisAntigo ? Math.floor((agora.getTime() - maisAntigo.getTime()) / D) : null,
     };
   });
-  const soma = lista.reduce((a, e) => ({ meta: a.meta + e.meta.meta, realizado: a.realizado + e.emitidos }), { meta: 0, realizado: 0 });
+  const soma = { meta: metas.reduce((a, m) => a + m.valor, 0), realizado: emitidos.length };
   return {
     mes,
     dias,
@@ -193,7 +193,7 @@ export async function painelEngenharia(ctx: Contexto, mes: string, agora = new D
       aprovacaoDePrimeira: fracao(encerrados.filter((p) => p.status === "APROVADO" && p.eventos.length === 0).length, encerrados.length),
       encerrados: encerrados.length,
     },
-    obras: { ativas: obras.length, atrasadas: obras.filter((o) => o.previsaoEntrega && o.previsaoEntrega < agora).length },
+    obras: { ativas: obras.length, atrasadas: obras.filter((o) => o.previsaoEntrega && o.previsaoEntrega < inicioDeHoje(agora)).length },
   };
 }
 
@@ -213,24 +213,29 @@ export type DesempenhoAtendente = {
 export async function painelAtendimento(ctx: Contexto, mes: string, agora = new Date()) {
   exigirPerfil(ctx, "ATENDENTE", "ENGENHEIRO");
   const { ini, fim, db, dias, empresa } = await base(ctx.empresaId, mes, agora);
-  const [atendentes, chamados, emAberto] = await Promise.all([
+  const [atendentes, chamados, emAberto, chegadas] = await Promise.all([
     db.usuario.findMany({ where: { ativo: true, perfis: { has: "ATENDENTE" } }, select: { id: true, nome: true }, orderBy: { nome: "asc" } }),
     db.chamado.findMany({
       where: { abertoEm: { gte: ini, lt: fim } },
       select: { atendenteId: true, urgencia: true, status: true, abertoEm: true, despachadoEm: true, chegadaEm: true, prazoChegada: true },
     }),
     db.chamado.count({ where: { status: { in: ["ABERTO", "DESPACHADO", "A_CAMINHO", "NO_LOCAL"] } } }),
+    // Mesma regra do placar: chegou no mês, ou venceu no mês sem ninguém chegar.
+    db.chamado.findMany({
+      where: { OR: [{ chegadaEm: { gte: ini, lt: fim } }, { chegadaEm: null, status: { not: "CANCELADO" }, prazoChegada: { gte: ini, lt: new Date(Math.min(fim.getTime(), agora.getTime())) } }] },
+      select: { atendenteId: true, chegadaEm: true, prazoChegada: true },
+    }),
   ]);
   const metaDespacho = empresa.minutosMetaDespacho;
-  const resumo = (xs: typeof chamados) => {
+  const resumo = (xs: typeof chamados, atendenteId?: string) => {
     const despachados = xs.filter((c) => c.despachadoEm);
-    const chegados = xs.filter((c) => c.chegadaEm);
+    const chegados = chegadas.filter((c) => atendenteId === undefined || c.atendenteId === atendenteId);
     const tempos = despachados.map((c) => minutos(c.abertoEm, c.despachadoEm!));
     return {
       abertos: xs.length,
       despachoMedianoMin: mediana(tempos),
       despachoNaMeta: fracao(tempos.filter((t) => t <= metaDespacho).length, tempos.length),
-      chegadaNoPrazo: fracao(chegados.filter((c) => c.chegadaEm! <= c.prazoChegada).length, chegados.length),
+      chegadaNoPrazo: fracao(chegados.filter((c) => c.chegadaEm && c.chegadaEm <= c.prazoChegada).length, chegados.length),
       cancelados: xs.filter((c) => c.status === "CANCELADO").length,
     };
   };
@@ -241,7 +246,7 @@ export async function painelAtendimento(ctx: Contexto, mes: string, agora = new 
     metas: { chegadaNoPrazo: empresa.metaChegadaNoPrazoPct / 100, despachoMin: metaDespacho, promessaMin: empresa.minutosPromessaPlantao },
     total: { ...resumo(chamados), emAberto },
     porUrgencia: urgencias.map((u) => ({ urgencia: u, quantidade: chamados.filter((c) => c.urgencia === u).length })),
-    atendentes: atendentes.map((a): DesempenhoAtendente => ({ id: a.id, nome: a.nome, ...resumo(chamados.filter((c) => c.atendenteId === a.id)) })),
+    atendentes: atendentes.map((a): DesempenhoAtendente => ({ id: a.id, nome: a.nome, ...resumo(chamados.filter((c) => c.atendenteId === a.id), a.id) })),
   };
 }
 

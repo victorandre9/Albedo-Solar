@@ -7,7 +7,7 @@ import { DecidaHoje, RaioXComercial, RaioXEngenharia, RaioXOperacao, RaioXPessoa
 import { PlacarArea, ResumoPlacar } from "@/components/telas/PlacarMetas";
 import { FiltroMes, nomeMes } from "@/components/telas/PainelOperacao";
 import { exigirModulo } from "@/lib/sessao";
-import { temPerfil } from "@/lib/permissoes";
+import { podeAcessarModulo, temPerfil } from "@/lib/permissoes";
 import { lerMes } from "@/lib/datas";
 import { agoraMs } from "@/lib/tempo";
 import { pessoasEFrota, visaoExecutiva } from "@/servicos/diretoria";
@@ -38,7 +38,7 @@ export default async function Pagina({ searchParams }: PageProps<"/painel/execut
       <ResumoPlacar p={p} />
       {extra && <DecidaHoje itens={extra[5]} />}
       <PainelExecutivo v={v} />
-      {p.areas.map((a) => <PlacarArea key={a} p={p} area={a} />)}
+      {p.areas.map((a) => <PlacarArea key={a} p={p} area={a} link={a !== "DESPERDICIO" || podeAcessarModulo(ctx.perfis, "frota")} />)}
       {extra && (
         <>
           <h2 className="font-titulo text-lg font-extrabold tracking-tight">Raio-x das áreas</h2>

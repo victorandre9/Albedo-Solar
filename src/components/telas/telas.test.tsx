@@ -31,7 +31,7 @@ const DADOS: DadosPainel = {
 describe("Painel do dono", () => {
   it("dados reais: título, linhas, indicadores e Decida hoje", () => {
     render(<PainelDoDono dados={DADOS} decida={[{ destaque: "2 OS", texto: "atrasadas", href: "/ordens-de-servico" }]} periodo={{ chave: "mes", rotulo: "Dezembro de 2026" }} exportar="/financeiro/exportar?p=mes" />);
-    expect(screen.getByRole("heading", { level: 1, name: "Visão financeira" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Indicadores do período" })).toBeInTheDocument();
     expect(screen.queryByText("Dados de exemplo")).not.toBeInTheDocument();
     const linhas = screen.getAllByRole("table")[0];
     expect(within(linhas).getAllByRole("row")).toHaveLength(3);

@@ -13,8 +13,8 @@ export const INDICADORES_COMERCIAIS = ["FATURAMENTO", "CONTRATOS", "VISITAS", "P
 export type IndicadorComercial = (typeof INDICADORES_COMERCIAIS)[number];
 
 export const ROTULO_INDICADOR: Record<IndicadorComercial, string> = {
-  FATURAMENTO: "Faturamento",
-  CONTRATOS: "Contratos fechados",
+  FATURAMENTO: "Vendas fechadas (R$)",
+  CONTRATOS: "Vendas fechadas (qtd)",
   VISITAS: "Visitas realizadas",
   PROPOSTAS: "Propostas enviadas",
   AGENDAMENTOS: "Visitas agendadas para o externo",
@@ -148,8 +148,13 @@ export async function painelComercial(ctx: Contexto, mes: string, agora = new Da
       const c = v.cartoes.find((x) => x.indicador === i);
       return c ? { meta: acc.meta + c.progresso.meta, realizado: acc.realizado + c.progresso.realizado } : acc;
     }, { meta: 0, realizado: 0 });
+  // Total da empresa: todas as vendas do mês (inclusive de quem saiu ou não é mais vendedor) contra todas as metas do mês.
+  const t0 = r.totais;
+  const realEmpresa: Partial<Record<IndicadorComercial, number>> = { FATURAMENTO: t0.faturamento, CONTRATOS: t0.vendas, VISITAS: t0.visitas, PROPOSTAS: t0.propostas };
+  const metaEmpresa = (i: IndicadorComercial) =>
+    i === "FATURAMENTO" ? r.metas.reais.reduce((a, m) => a + m.valorCentavos, 0) : r.metas.quantidade.filter((m) => m.indicador === i).reduce((a, m) => a + m.valor, 0);
   const empresa: TotalIndicador[] = (["FATURAMENTO", "VISITAS", "PROPOSTAS", "CONTRATOS", "AGENDAMENTOS"] as const).map((i) => {
-    const s = somar(i);
+    const s = { meta: metaEmpresa(i), realizado: realEmpresa[i] ?? somar(i).realizado };
     return { indicador: i, titulo: ROTULO_INDICADOR[i], dinheiro: i === "FATURAMENTO", progresso: progressoMeta({ ...s, dias: r.dias, toleranciaPct: r.tol }) };
   });
   const t = r.totais;
@@ -158,7 +163,7 @@ export async function painelComercial(ctx: Contexto, mes: string, agora = new Da
   const db = dbDaEmpresa(ctx.empresaId);
   const [emAberto, fechados] = await Promise.all([
     db.orcamento.findMany({ where: { status: "ENVIADO" }, select: { enviadoEm: true, opcoes: { select: { nivel: true, itens: { select: { quantidade: true, precoUnitCentavos: true, custoUnitCentavos: true } } } } } }),
-    db.orcamento.findMany({ where: { status: "APROVADO", aprovadoEm: { gte: ini, lt: fim } }, select: { criadoEm: true, aprovadoEm: true } }),
+    db.orcamento.findMany({ where: { status: "APROVADO", aprovadoEm: { gte: ini, lt: fim } }, select: { enviadoEm: true, criadoEm: true, aprovadoEm: true } }),
   ]);
   const valorAberto = emAberto.reduce((s, o) => s + totaisOpcao((o.opcoes.find((x) => x.nivel === "RECOMENDADA") ?? o.opcoes[0])?.itens ?? []).totalCentavos, 0);
   const parados = emAberto.filter((o) => o.enviadoEm && agora.getTime() - o.enviadoEm.getTime() > 7 * 86_400_000).length;
@@ -167,7 +172,7 @@ export async function painelComercial(ctx: Contexto, mes: string, agora = new Da
     propostasAbertas: emAberto.length,
     valorAbertoCentavos: valorAberto,
     paradasMais7Dias: parados,
-    cicloVendaDias: mediana(fechados.map((o) => (o.aprovadoEm!.getTime() - o.criadoEm.getTime()) / 86_400_000)),
+    cicloVendaDias: mediana(fechados.map((o) => Math.max(0, (o.aprovadoEm!.getTime() - (o.enviadoEm ?? o.criadoEm).getTime()) / 86_400_000))),
     conversao: t.propostas ? t.vendas / t.propostas : null,
   };
   const etapa = (nome: string, quantidade: number, anterior: number | null) => ({ nome, quantidade, conversao: anterior ? quantidade / anterior : null });

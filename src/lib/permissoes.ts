@@ -39,7 +39,8 @@ export function modulosVisiveis(perfis: readonly Perfil[]) {
 /** Para onde a pessoa vai depois do login. Perfil de escritório tem prioridade. */
 export function rotaInicial(perfis: readonly Perfil[]): string {
   if (temPerfil(perfis, "DONO", "FINANCEIRO")) return "/painel/executivo";
-  if (temPerfil(perfis, "GESTOR_COMERCIAL")) return "/painel";
+  // Gestor comercial abre no painel da equipe (o painel geral tem financeiro e RH, fora do perfil).
+  if (temPerfil(perfis, "GESTOR_COMERCIAL")) return "/comercial/desempenho";
   if (temPerfil(perfis, "VENDEDOR_INTERNO")) return "/comercial";
   if (temPerfil(perfis, "ATENDENTE")) return "/atendimento";
   if (temPerfil(perfis, "ENGENHEIRO")) return "/projetos";

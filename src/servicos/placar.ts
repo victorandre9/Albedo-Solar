@@ -7,6 +7,7 @@ import type { Perfil } from "@/lib/perfis";
 import { exigirDono, type Contexto } from "./contexto";
 import { limitesMes } from "./comissoes";
 import { minutosOS, movimentos } from "./financeiro";
+import { retornosNaJanela } from "./ordens";
 import { ErroDominio, proibido, validar } from "./erros";
 
 /**
@@ -48,16 +49,16 @@ const DEFS: Def[] = [
   { chave: "MARGEM", rotulo: "Margem", detalhe: "Receita menos custos, sobre a receita", area: "FINANCEIRO", unidade: "PCT", sentido: "MAIOR", acumula: false },
   { chave: "RECORRENTE", rotulo: "Receita recorrente", detalhe: "Mensalidades dos contratos de manutenção", area: "FINANCEIRO", unidade: "REAIS", sentido: "MAIOR", acumula: false },
   { chave: "DESPESAS", rotulo: "Custos e despesas", detalhe: "Teto do mês: material, mão de obra, frota e fixas", area: "FINANCEIRO", unidade: "REAIS", sentido: "MENOR", acumula: true },
-  { chave: "VENDAS", rotulo: "Vendas fechadas", detalhe: "Soma das metas de faturamento dos vendedores", area: "COMERCIAL", unidade: "REAIS", sentido: "MAIOR", acumula: true },
-  { chave: "CONTRATOS", rotulo: "Contratos fechados", detalhe: "Orçamentos aprovados no mês", area: "COMERCIAL", unidade: "QTD", sentido: "MAIOR", acumula: true },
+  { chave: "COMBUSTIVEL", rotulo: "Combustível", detalhe: "Teto de gasto com abastecimento", area: "FINANCEIRO", unidade: "REAIS", sentido: "MENOR", acumula: true },
+  { chave: "VENDAS", rotulo: "Vendas fechadas (R$)", detalhe: "Orçamentos aprovados; meta = soma das metas dos vendedores", area: "COMERCIAL", unidade: "REAIS", sentido: "MAIOR", acumula: true },
+  { chave: "CONTRATOS", rotulo: "Vendas fechadas (qtd)", detalhe: "Quantidade de orçamentos aprovados no mês", area: "COMERCIAL", unidade: "QTD", sentido: "MAIOR", acumula: true },
   { chave: "PROPOSTAS", rotulo: "Propostas enviadas", detalhe: "Orçamentos enviados ao cliente", area: "COMERCIAL", unidade: "QTD", sentido: "MAIOR", acumula: true },
   { chave: "VISITAS", rotulo: "Visitas realizadas", detalhe: "Visitas comerciais com check-in", area: "COMERCIAL", unidade: "QTD", sentido: "MAIOR", acumula: true },
   { chave: "OS_CONCLUIDAS", rotulo: "OS concluídas", detalhe: "Soma das metas dos técnicos (sem retornos)", area: "OPERACAO", unidade: "QTD", sentido: "MAIOR", acumula: true },
   { chave: "LAUDOS", rotulo: "Laudos emitidos", detalhe: "Soma das metas dos engenheiros", area: "OPERACAO", unidade: "QTD", sentido: "MAIOR", acumula: true },
-  { chave: "CHEGADA", rotulo: "Plantão: chegada no prazo", detalhe: "Chamados atendidos dentro da promessa", area: "OPERACAO", unidade: "PCT", sentido: "MAIOR", acumula: false },
-  { chave: "DESPERDICIO", rotulo: "Desperdício", detalhe: "Teto: retrabalho, perdas de estoque e frota evitável", area: "DESPERDICIO", unidade: "REAIS", sentido: "MENOR", acumula: true },
-  { chave: "RETRABALHO", rotulo: "Retrabalho", detalhe: "Teto: OS que voltaram em garantia", area: "DESPERDICIO", unidade: "PCT", sentido: "MENOR", acumula: false },
-  { chave: "COMBUSTIVEL", rotulo: "Combustível", detalhe: "Teto de gasto com abastecimento", area: "DESPERDICIO", unidade: "REAIS", sentido: "MENOR", acumula: true },
+  { chave: "CHEGADA", rotulo: "Plantão: chegada no prazo", detalhe: "Inclui chamados que venceram sem chegada", area: "OPERACAO", unidade: "PCT", sentido: "MAIOR", acumula: false },
+  { chave: "DESPERDICIO", rotulo: "Custo de falhas e perdas", detalhe: "Teto: retrabalho, perdas de estoque, avarias e multas", area: "DESPERDICIO", unidade: "REAIS", sentido: "MENOR", acumula: true },
+  { chave: "RETRABALHO", rotulo: "Retrabalho", detalhe: "Teto: OS do mês que voltaram em garantia na janela", area: "DESPERDICIO", unidade: "PCT", sentido: "MENOR", acumula: false },
 ];
 
 /** Metas gerais definidas pela diretoria (o resto vem das metas individuais). */
@@ -66,7 +67,7 @@ export const METAS_GERAIS: { chave: IndicadorEmpresa; rotulo: string; unidade: "
   { chave: "MARGEM", rotulo: "Margem (%)", unidade: "PCT", ajuda: "Margem mínima sobre a receita." },
   { chave: "RECORRENTE", rotulo: "Receita recorrente", unidade: "REAIS", ajuda: "Mensalidades de contratos." },
   { chave: "DESPESAS", rotulo: "Teto de custos e despesas", unidade: "REAIS", ajuda: "Gasto máximo no mês." },
-  { chave: "DESPERDICIO", rotulo: "Teto de desperdício", unidade: "REAIS", ajuda: "Retrabalho, perdas de estoque e frota evitável." },
+  { chave: "DESPERDICIO", rotulo: "Teto de falhas e perdas", unidade: "REAIS", ajuda: "Retrabalho, perdas de estoque, avarias e multas." },
   { chave: "RETRABALHO", rotulo: "Teto de retrabalho (%)", unidade: "PCT", ajuda: "OS que voltam em garantia." },
   { chave: "COMBUSTIVEL", rotulo: "Teto de combustível", unidade: "REAIS", ajuda: "Gasto máximo com abastecimento." },
 ];
@@ -116,7 +117,8 @@ export async function placar(ctx: Contexto, mes: string, pedidas: readonly Area[
   const tarefas: Promise<void>[] = [];
 
   if (tem("FINANCEIRO")) tarefas.push((async () => {
-    const mov = await movimentos(ctx.empresaId, ini, fim);
+    const [mov, abast] = await Promise.all([movimentos(ctx.empresaId, ini, fim), db.abastecimento.findMany({ where: { em: { gte: ini, lt: fim } }, select: { em: true, valorCentavos: true } })]);
+    por("COMBUSTIVEL", contar(abast, (x) => x.em, (x) => x.valorCentavos), cadaMes((m) => metaGeral(m, "COMBUSTIVEL")));
     const rec = contar(mov.filter((x) => x.tipo === "RECEITA"), (x) => x.data, (x) => x.valorCentavos);
     const cus = contar(mov.filter((x) => x.tipo === "CUSTO"), (x) => x.data, (x) => x.valorCentavos);
     const ctr = contar(mov.filter((x) => x.origem === "CONTRATO"), (x) => x.data, (x) => x.valorCentavos);
@@ -150,26 +152,28 @@ export async function placar(ctx: Contexto, mes: string, pedidas: readonly Area[
       db.metaIndicador.findMany({ where: { mes: { in: meses }, indicador: { in: ["OS_CONCLUIDAS", "LAUDOS"] } }, select: { mes: true, indicador: true, valor: true } }),
       db.ordemServico.findMany({ where: { status: "CONCLUIDA", concluidaEm: { gte: ini, lt: fim }, tipo: { not: "RETORNO_GARANTIA" } }, select: { concluidaEm: true } }),
       db.laudo.findMany({ where: { status: "EMITIDO", emitidoEm: { gte: ini, lt: fim } }, select: { emitidoEm: true } }),
-      db.chamado.findMany({ where: { chegadaEm: { gte: ini, lt: fim } }, select: { chegadaEm: true, prazoChegada: true } }),
+      // Chegaram no período, ou venceram o prazo no período sem ninguém chegar (contam como fora do prazo).
+      db.chamado.findMany({ where: { OR: [{ chegadaEm: { gte: ini, lt: fim } }, { chegadaEm: null, status: { not: "CANCELADO" }, prazoChegada: { gte: ini, lt: fim } }] }, select: { chegadaEm: true, prazoChegada: true } }),
     ]);
     const somaQtd = (i: string) => cadaMes((m) => metasQtd.filter((x) => x.mes === m && x.indicador === i).reduce((s, x) => s + x.valor, 0) || null);
     por("OS_CONCLUIDAS", contar(concluidas, (o) => o.concluidaEm), somaQtd("OS_CONCLUIDAS"));
     por("LAUDOS", contar(laudos, (l) => l.emitidoEm), somaQtd("LAUDOS"));
-    const chegaram = contar(chamados, (c) => c.chegadaEm);
-    const noPrazo = contar(chamados.filter((c) => c.chegadaEm! <= c.prazoChegada), (c) => c.chegadaEm);
+    const chegaram = contar(chamados, (c) => c.chegadaEm ?? c.prazoChegada);
+    const noPrazo = contar(chamados.filter((c) => c.chegadaEm && c.chegadaEm <= c.prazoChegada), (c) => c.chegadaEm);
     por("CHEGADA", cadaMes((m) => (chegaram[m] ? noPrazo[m]! / chegaram[m]! : null)), cadaMes(() => (empresa?.metaChegadaNoPrazoPct ?? 90) / 100));
   })());
 
   if (tem("DESPERDICIO")) tarefas.push((async () => {
-    const [retornos, concluidas, ajustes, manut, abast, cautelas, custosHora] = await Promise.all([
+    const [retornos, concluidas, ajustes, manut, cautelas, custosHora] = await Promise.all([
       db.ordemServico.findMany({ where: { tipo: "RETORNO_GARANTIA", status: { not: "CANCELADA" }, criadaEm: { gte: ini, lt: fim } }, select: { criadaEm: true, status: true, concluidaEm: true, iniciadaEm: true, duracaoMin: true, tecnicoId: true, itens: { select: { quantidade: true, custoUnitCentavos: true } } } }),
-      db.ordemServico.findMany({ where: { status: "CONCLUIDA", concluidaEm: { gte: ini, lt: fim }, tipo: { not: "RETORNO_GARANTIA" } }, select: { concluidaEm: true } }),
+      db.ordemServico.findMany({ where: { status: "CONCLUIDA", concluidaEm: { gte: ini, lt: fim }, tipo: { not: "RETORNO_GARANTIA" } }, select: { id: true, concluidaEm: true } }),
       db.movimentoEstoque.findMany({ where: { tipo: "AJUSTE", quantidade: { lt: 0 }, em: { gte: ini, lt: fim } }, select: { em: true, quantidade: true, custoUnitCentavos: true, itemId: true } }),
       db.manutencaoVeiculo.findMany({ where: { tipo: { in: ["CORRETIVA", "AVARIA", "MULTA"] }, em: { gte: ini, lt: fim } }, select: { em: true, valorCentavos: true } }),
-      db.abastecimento.findMany({ where: { em: { gte: ini, lt: fim } }, select: { em: true, valorCentavos: true } }),
       db.cautelaFerramenta.findMany({ where: { devolvidaEm: { gte: limitesMes(mes).ini, lt: fim }, estadoDevolucao: { in: ["AVARIADO", "PERDIDO"] } }, select: { id: true } }),
       db.usuario.findMany({ where: { custoHoraCentavos: { not: null } }, select: { id: true, custoHoraCentavos: true } }),
     ]);
+    // Taxa: regra única (OS do mês que voltaram na janela de garantia). Custo: quando o retorno aconteceu.
+    const { comRetorno } = await retornosNaJanela(db, concluidas);
     const itens = await db.itemCatalogo.findMany({ where: { id: { in: [...new Set(ajustes.map((a) => a.itemId))] } }, select: { id: true, custoCentavos: true } });
     const custoRetorno = (o: (typeof retornos)[number]) => {
       const material = o.itens.reduce((s, i) => s + i.quantidade * i.custoUnitCentavos, 0);
@@ -182,9 +186,9 @@ export async function placar(ctx: Contexto, mes: string, pedidas: readonly Area[
     const frota = contar(manut, (x) => x.em, (x) => x.valorCentavos);
     const qtdRetornos = contar(retornos, (o) => o.criadaEm);
     const feitas = contar(concluidas, (o) => o.concluidaEm);
+    const voltaram = contar(concluidas.filter((o) => comRetorno.has(o.id)), (o) => o.concluidaEm);
     por("DESPERDICIO", cadaMes((m) => retrab[m]! + perdas[m]! + frota[m]!), cadaMes((m) => metaGeral(m, "DESPERDICIO")));
-    por("RETRABALHO", cadaMes((m) => (feitas[m] ? qtdRetornos[m]! / feitas[m]! : null)), cadaMes((m) => metaGeral(m, "RETRABALHO", true)));
-    por("COMBUSTIVEL", contar(abast, (x) => x.em, (x) => x.valorCentavos), cadaMes((m) => metaGeral(m, "COMBUSTIVEL")));
+    por("RETRABALHO", cadaMes((m) => (feitas[m] ? voltaram[m]! / feitas[m]! : null)), cadaMes((m) => metaGeral(m, "RETRABALHO", true)));
     desperdicio = { retrabalhoCentavos: retrab[mes]!, retornos: qtdRetornos[mes]!, perdasEstoqueCentavos: perdas[mes]!, frotaEvitavelCentavos: frota[mes]!, ferramentasPerdidas: cautelas.length };
   })());
 

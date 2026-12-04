@@ -61,18 +61,18 @@ export function PainelExecutivo({ v }: { v: Visao }) {
       <DestaqueMeta titulo="Vendas fechadas no mês" progresso={v.vendas} dinheiro legenda="de meta de vendas da empresa" />
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-4">
-        <Kpi titulo="Receita do mês" valor={formatarCentavos(r.receitaCentavos)}
-          detalhe="Serviços concluídos, obras entregues, contratos e laudos"
-          selo={r.variacaoReceita == null ? undefined : { texto: `${r.variacaoReceita >= 0 ? "+" : ""}${Math.round(r.variacaoReceita * 100)}% sobre o mês anterior`, tom: r.variacaoReceita >= 0 ? "primaria" : "perigo" }} />
+        <Kpi titulo="Receita reconhecida" valor={formatarCentavos(r.receitaCentavos)}
+          detalhe="Serviços concluídos, obras entregues, contratos e laudos (não é dinheiro recebido)"
+          selo={r.variacaoReceita == null ? undefined : { texto: `${r.variacaoReceita >= 0 ? "+" : ""}${Math.round(r.variacaoReceita * 100)}% ${r.comparacaoParcial ? "sobre os mesmos dias do mês anterior" : "sobre o mês anterior"}`, tom: r.variacaoReceita >= 0 ? "primaria" : "perigo" }} />
         <Kpi titulo="Margem do mês" valor={pct(r.margem)} detalhe={`Custo de ${formatarCentavos(r.custoCentavos)} no mês`} anel={r.margem} />
-        <Kpi titulo="Receita recorrente" valor={formatarCentavos(v.recorrente.mensalCentavos)} detalhe={`${v.recorrente.contratos} contrato(s) de manutenção ativos por mês`} />
-        <Kpi titulo="Carteira de obras" valor={formatarCentavos(v.obras.carteiraCentavos)} detalhe={`${v.obras.ativas} obra(s) em andamento`}
+        <Kpi titulo="Mensalidades de contratos" valor={formatarCentavos(v.recorrente.mensalCentavos)} detalhe={`${v.recorrente.contratos} contrato(s) de manutenção ativos hoje`} />
+        <Kpi titulo="Obras em andamento" valor={formatarCentavos(v.obras.carteiraCentavos)} detalhe={`Valor contratado de ${v.obras.ativas} obra(s)`}
           selo={v.obras.atrasadas ? { texto: `${v.obras.atrasadas} atrasada(s)`, tom: "perigo" } : { texto: "Em dia", tom: "primaria" }} />
       </div>
 
       <div className="grid gap-4 xl:grid-cols-2">
         <section aria-labelledby="resultado" className="relevo flex flex-col gap-4 rounded-3xl border border-borda bg-superficie p-6">
-          <Titulo id="resultado" detalhe="Últimos 3 meses, gerencial">Receita × custo</Titulo>
+          <Titulo id="resultado" detalhe="Últimos 3 meses, gerencial; mês atual até hoje">Receita × custo</Titulo>
           <ul className="flex h-56 items-end justify-around gap-6 border-b border-borda px-2">
             {v.serie.map((s) => (
               <li key={s.mes} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5" role="img"
@@ -96,7 +96,7 @@ export function PainelExecutivo({ v }: { v: Visao }) {
         </section>
 
         <section aria-labelledby="fluxo" className="relevo flex flex-col gap-4 rounded-3xl border border-borda bg-superficie p-6">
-          <Titulo id="fluxo" detalhe="Contas lançadas e mensalidades de contrato">Fluxo previsto</Titulo>
+          <Titulo id="fluxo" detalhe="Contas lançadas, contratos, serviços agendados e obras">Estimativa de caixa</Titulo>
           <ul className="flex flex-col gap-4">
             {v.fluxo.map((f) => (
               <li key={f.rotulo} className="flex flex-col gap-1.5">
@@ -112,6 +112,9 @@ export function PainelExecutivo({ v }: { v: Visao }) {
                   <div className="h-2.5 rounded-full bg-fundo"><div className="h-full rounded-full bg-perigo/80" style={{ width: `${(f.saidasCentavos / maiorFluxo) * 100}%` }} /></div>
                   <span className="numeros text-right font-bold">{formatarCentavos(f.saidasCentavos)}</span>
                 </div>
+                <p className="numeros text-[11px] text-texto-suave">
+                  Entradas: contas {curto(f.entradasCentavos - f.contratosCentavos - f.servicosCentavos - f.obrasCentavos)} · contratos {curto(f.contratosCentavos)} · serviços agendados {curto(f.servicosCentavos)} · obras {curto(f.obrasCentavos)}
+                </p>
               </li>
             ))}
           </ul>

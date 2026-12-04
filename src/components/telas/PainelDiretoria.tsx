@@ -69,8 +69,8 @@ export function RaioXComercial({ c }: { c: Comercial }) {
   return (
     <Area id="rx-comercial" titulo="Comercial" href="/comercial/desempenho" rotuloLink="Ver equipe comercial">
       <Grade>
-        <Numero rotulo="Faturamento" valor={pct(fat.pct)} detalhe={`${formatarCentavos(fat.realizado)} de ${formatarCentavos(fat.meta)}`} />
-        <Numero rotulo="Ticket médio" valor={vendas ? formatarCentavos(Math.round(fat.realizado / vendas)) : "—"} detalhe={`${vendas} venda(s) no mês`} />
+        <Numero rotulo="Vendas × meta" valor={pct(fat.pct)} detalhe={`${formatarCentavos(fat.realizado)} de ${formatarCentavos(fat.meta)}`} />
+        <Numero rotulo="Ticket médio" valor={c.saude.ticketMedioCentavos == null ? "—" : formatarCentavos(c.saude.ticketMedioCentavos)} detalhe={`${vendas} venda(s) no mês`} />
         <Numero rotulo="Projeção" valor={formatarCentavos(fat.projecao)} detalhe="No ritmo atual" tom={fat.meta && fat.projecao < fat.meta ? "destaque" : undefined} />
         <Numero rotulo="Proposta → venda" valor={pct(c.funil[3].conversao)} detalhe="Conversão do mês" />
       </Grade>
@@ -88,7 +88,7 @@ export function RaioXComercial({ c }: { c: Comercial }) {
           </ol>
         </div>
         <div>
-          <h4 className="text-[11px] font-bold tracking-wide text-texto-suave uppercase">Vendedores: % da meta de faturamento</h4>
+          <h4 className="text-[11px] font-bold tracking-wide text-texto-suave uppercase">Vendedores: % da meta de vendas</h4>
           <ul className="mt-1 divide-y divide-borda">
             {ranking.map(({ v, p }) => <LinhaPessoa key={v.id} nome={v.nome} pct={p.pct} detalhe={formatarCentavos(p.realizado)} />)}
           </ul>
@@ -105,7 +105,7 @@ export function RaioXOperacao({ t, a }: { t: Tecnicos; a: Atendimento }) {
     <Area id="rx-operacao" titulo="Operação de campo e plantão" href="/ordens-de-servico/desempenho" rotuloLink="Ver equipe técnica">
       <Grade>
         <Numero rotulo="OS concluídas" valor={pct(t.equipe.pct)} detalhe={`${t.equipe.realizado} de ${t.equipe.meta} na meta da equipe`} />
-        <Numero rotulo="Resolvido na 1ª visita" valor={pct(t.primeiraVisita)} detalhe={`${t.retornos} retorno(s) em garantia`} tom={t.primeiraVisita != null && t.primeiraVisita < 0.9 ? "destaque" : undefined} />
+        <Numero rotulo="Sem retorno em garantia" valor={pct(t.primeiraVisita)} detalhe={`${t.retornos} retorno(s) em garantia`} tom={t.primeiraVisita != null && t.primeiraVisita < 0.9 ? "destaque" : undefined} />
         <Numero rotulo="Plantão no prazo" valor={pct(a.total.chegadaNoPrazo)} detalhe={`Meta ${pct(metaChegada)} · ${a.total.abertos} chamado(s)`} tom={a.total.chegadaNoPrazo != null && a.total.chegadaNoPrazo < metaChegada ? "perigo" : "primaria"} />
         <Numero rotulo="Despacho (mediana)" valor={min(a.total.despachoMedianoMin)} detalhe={`Meta ${a.metas.despachoMin} min · ${a.total.emAberto} em aberto agora`} tom={a.total.despachoMedianoMin != null && a.total.despachoMedianoMin > a.metas.despachoMin ? "destaque" : undefined} />
       </Grade>
@@ -120,7 +120,7 @@ export function RaioXOperacao({ t, a }: { t: Tecnicos; a: Atendimento }) {
 }
 
 export function RaioXEngenharia({ e }: { e: Engenharia }) {
-  const urgentes = e.carteira.vencidos.quantidade + e.carteira.ate30.quantidade;
+  const urgentes = e.carteira.vencidos.quantidade + e.carteira.ate30.quantidade + e.carteira.ate60.quantidade;
   const valor = e.carteira.vencidos.valorCentavos + e.carteira.ate30.valorCentavos + e.carteira.ate60.valorCentavos + e.carteira.ate90.valorCentavos;
   return (
     <Area id="rx-engenharia" titulo="Engenharia, laudos e obras" href="/laudos/desempenho" rotuloLink="Ver engenharia">
@@ -129,8 +129,8 @@ export function RaioXEngenharia({ e }: { e: Engenharia }) {
         <p className="text-sm"><b className="numeros text-lg">{e.laudos.realizado}</b> de <b className="numeros">{e.laudos.meta}</b> laudos da meta do mês<br /><span className="text-xs text-texto-suave">Projeção {e.laudos.projecao} · {e.engenheiros.reduce((s, x) => s + x.rascunhos, 0)} rascunho(s) parados</span></p>
       </div>
       <Grade>
-        <Numero rotulo="Laudos a renovar" valor={String(urgentes)} detalhe="Vencidos ou vencendo em 30 dias" tom={urgentes ? "destaque" : "primaria"} />
-        <Numero rotulo="Carteira 90 dias" valor={formatarCentavos(valor)} detalhe="Renovações para vender" />
+        <Numero rotulo="Laudos a renovar" valor={String(urgentes)} detalhe="Vencidos ou vencendo em 60 dias" tom={urgentes ? "destaque" : "primaria"} />
+        <Numero rotulo="Renovações possíveis" valor={formatarCentavos(valor)} detalhe="Valor dos laudos que vencem em até 90 dias" />
         <Numero rotulo="Processos em órgãos" valor={String(e.processos.emAndamento)} detalhe={`${e.processos.emExigencia} em exigência · ${e.processos.prazoVencido} com prazo vencido`} tom={e.processos.prazoVencido ? "perigo" : undefined} />
         <Numero rotulo="Obras" valor={String(e.obras.ativas)} detalhe={`${e.obras.atrasadas} atrasada(s) · aprovação de 1ª ${pct(e.processos.aprovacaoDePrimeira)}`} tom={e.obras.atrasadas ? "perigo" : "primaria"} />
       </Grade>

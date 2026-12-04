@@ -106,20 +106,20 @@ export function PainelGestorComercial({ p }: { p: Painel }) {
         <Titulo id="saude-funil" detalhe="Valor que ainda pode virar venda e a velocidade do fechamento">Saúde das vendas</Titulo>
         <GradeMetas>
           <CartaoNumero titulo="Propostas em aberto" valor={formatarCentavos(p.saude.valorAbertoCentavos)} detalhe={`${p.saude.propostasAbertas} aguardando o cliente · ${p.saude.paradasMais7Dias} há mais de 7 dias`} />
-          <CartaoNumero titulo="Ticket médio" valor={p.saude.ticketMedioCentavos == null ? "—" : formatarCentavos(p.saude.ticketMedioCentavos)} detalhe="Faturamento ÷ vendas fechadas no mês" />
-          <CartaoNumero titulo="Ciclo de venda" valor={p.saude.cicloVendaDias == null ? "—" : `${Math.round(p.saude.cicloVendaDias)} dias`} detalhe="Mediana da criação do orçamento ao aceite" />
+          <CartaoNumero titulo="Ticket médio" valor={p.saude.ticketMedioCentavos == null ? "—" : formatarCentavos(p.saude.ticketMedioCentavos)} detalhe="Vendas em R$ ÷ quantidade de vendas no mês" />
+          <CartaoNumero titulo="Ciclo de venda" valor={p.saude.cicloVendaDias == null ? "—" : `${Math.round(p.saude.cicloVendaDias)} dias`} detalhe="Mediana do envio da proposta ao aceite" />
           <CartaoNumero titulo="Proposta → venda" valor={p.saude.conversao == null ? "—" : `${Math.round(p.saude.conversao * 100)}%`} detalhe="Vendas fechadas ÷ propostas enviadas no mês" pct={p.saude.conversao} />
         </GradeMetas>
       </section>
 
       <section aria-labelledby="por-vendedor" className="relevo overflow-hidden rounded-3xl border border-borda bg-superficie">
-        <div className="px-6 pt-5 pb-3"><Titulo id="por-vendedor" detalhe="Ordenado pelo faturamento em relação à meta">Equipe</Titulo></div>
+        <div className="px-6 pt-5 pb-3"><Titulo id="por-vendedor" detalhe="Ordenado pelas vendas em relação à meta">Equipe</Titulo></div>
         <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Metas por vendedor">
           <table className="w-full min-w-[980px] text-sm">
             <thead>
               <tr className="border-y border-borda bg-fundo/70 text-left text-[11px] tracking-[0.08em] text-texto-suave uppercase">
                 <th className="py-2.5 pr-3 pl-6 font-bold">Vendedor</th>
-                <th className="px-3 font-bold">Faturamento</th>
+                <th className="px-3 font-bold">Vendas (R$)</th>
                 <th className="px-3 font-bold">Visitas</th>
                 <th className="px-3 font-bold">Propostas</th>
                 <th className="px-3 font-bold">Contratos</th>
@@ -150,7 +150,7 @@ export function PainelGestorComercial({ p }: { p: Painel }) {
                             <span className="numeros font-extrabold">{formatarValor(f.progresso.realizado, true)}</span>
                             <Selo tom={faixaPct(f.progresso.pct).tom}>{Math.round((f.progresso.pct ?? 0) * 100)}%</Selo>
                           </div>
-                          <div className="mt-1.5"><BarraMeta progresso={f.progresso} rotulo={`Faturamento de ${v.nome}`} fina /></div>
+                          <div className="mt-1.5"><BarraMeta progresso={f.progresso} rotulo={`Vendas de ${v.nome}`} fina /></div>
                           <span className="numeros mt-1 block text-xs text-texto-suave">meta {f.progresso.meta ? formatarValor(f.progresso.meta, true) : "não definida"} · {sf.rotulo.toLowerCase()}</span>
                         </>
                       ) : "—"}

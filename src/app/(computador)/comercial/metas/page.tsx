@@ -102,7 +102,7 @@ export default async function Metas({ searchParams }: PageProps<"/comercial/meta
           <Cartao titulo="Metas do mês" idTitulo="metas" acao={
             <Formulario acao={copiarMetas}><input type="hidden" name="mes" value={mes} /><BotaoEnviar variante="contorno" className="text-sm">Copiar do mês anterior</BotaoEnviar></Formulario>
           }>
-            <p className="mb-3 text-sm text-texto-suave">Campo vazio mantém a meta atual; zero remove. Externos: faturamento, visitas, propostas e contratos. Internos: visitas agendadas para o externo, propostas, faturamento e contratos.</p>
+            <p className="mb-3 text-sm text-texto-suave">Campo vazio mantém a meta atual; zero remove. Externos: vendas (R$), visitas, propostas e vendas (qtd). Internos: visitas agendadas para o externo, propostas, vendas (R$) e vendas (qtd).</p>
             <ul className="flex flex-col gap-3">
               {(painel?.vendedores ?? []).map((v) => {
                 const meta = (i: string) => v.cartoes.find((c) => c.indicador === i)?.progresso.meta ?? 0;
@@ -113,7 +113,7 @@ export default async function Metas({ searchParams }: PageProps<"/comercial/meta
                       <input type="hidden" name="vendedorId" value={v.id} /><input type="hidden" name="mes" value={mes} />
                       <p className="mb-2 text-sm font-semibold">{v.nome} <span className="font-normal text-texto-suave">· {v.tipo === "EXTERNO" ? "externo" : "interno"}</span></p>
                       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                        <Campo rotulo="Faturamento (R$)" nome="FATURAMENTO" idCampo={`meta-${v.id}-fat`} inputMode="decimal" defaultValue={meta("FATURAMENTO") ? centavosParaReais(meta("FATURAMENTO")) : ""} />
+                        <Campo rotulo="Vendas (R$)" nome="FATURAMENTO" idCampo={`meta-${v.id}-fat`} inputMode="decimal" defaultValue={meta("FATURAMENTO") ? centavosParaReais(meta("FATURAMENTO")) : ""} />
                         {campos.map((i) => (
                           <Campo key={i} rotulo={ROTULO_CAMPO[i]} nome={i} idCampo={`meta-${v.id}-${i}`} inputMode="numeric" defaultValue={meta(i) ? String(meta(i)) : ""} />
                         ))}
